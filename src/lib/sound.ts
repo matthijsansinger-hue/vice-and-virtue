@@ -36,6 +36,13 @@ function getCtx(): AudioContext | null {
   }
 }
 
+// The shared context, for audio that isn't synthesized here: the main-menu
+// music (lib/menuMusic.ts) routes through it so its volume and fades work on
+// iOS, where an <audio> element's own volume is read-only.
+export function audioContext(): AudioContext | null {
+  return getCtx();
+}
+
 // Snappy wooden "tock" — a dry contact tick over a short warm body.
 export function playClick(): void {
   const c = getCtx();

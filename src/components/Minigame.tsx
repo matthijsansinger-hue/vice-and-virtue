@@ -176,7 +176,7 @@ export function Minigame({
   if (myPlayer?.dead) {
     return (
       <MotionConfig reducedMotion="user">
-      <main className="flex min-h-screen flex-col items-center constellations-bg px-6 py-12 text-cream">
+      <main className="flex min-h-screen flex-col items-center castle-void-bg px-6 py-12 text-cream">
         <StatePanel accentRgb="153,27,27">
           <p className={`text-xs uppercase tracking-[0.3em] text-gold ${heading}`}>
             Day {room.day}
@@ -210,7 +210,7 @@ export function Minigame({
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="flex min-h-screen flex-col items-center constellations-bg px-4 pb-8 pt-16 text-cream">
+    <main className="flex min-h-screen flex-col items-center castle-void-bg px-4 pb-8 pt-16 text-cream">
       <motion.div
         className="w-full max-w-3xl"
         initial="hidden"

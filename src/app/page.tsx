@@ -31,6 +31,7 @@ import {
   IconChevronRight,
   IconDeviceGamepad2,
   IconAdjustmentsHorizontal,
+  IconMusic,
 } from "@tabler/icons-react";
 import { createRoom, joinRoom } from "@/lib/room";
 import { PartyStage, type StageMember, type StageSlot } from "@/components/PartyStage";
@@ -48,6 +49,7 @@ import {
   type QueueKind,
 } from "@/lib/matchmaking";
 import { useStoredString } from "@/lib/useStoredString";
+import { useMenuMusic, useMusicPref } from "@/lib/menuMusic";
 import { WishlistPrompt } from "@/components/WishlistPrompt";
 import {
   acceptFriendInvite,
@@ -119,6 +121,8 @@ const DISCORD_URL = "https://discord.gg/Ju5K2cZquH";
 export default function HomePage() {
   const router = useRouter();
   const { profile, loading: authLoading } = useAuth();
+  // The main-menu song, while the hub is open (Settings can turn it off).
+  useMenuMusic();
 
   const [section, setSection] = useState<Section>("play");
   const [joinCode, setJoinCode] = useState("");
@@ -840,6 +844,7 @@ export default function HomePage() {
           </div>
 
           <div className="space-y-2">
+            <MusicToggle />
             <SettingsRow
               Icon={IconHelp}
               title="How to play"
@@ -2118,6 +2123,36 @@ function SignUpPrompt({ onSignUp, onLogIn }: { onSignUp: () => void; onLogIn: ()
 
 // One row of the Settings modal: an in-app action (onClick), an external
 // link (href, new tab) or an internal page (link).
+// Settings: the main-menu music on/off (remembered on this device).
+function MusicToggle() {
+  const [on, setOn] = useMusicPref();
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => setOn(!on)}
+      className="flex w-full items-center justify-between gap-3 rounded-xl border border-gold/40 bg-black/20 px-4 py-3 text-left text-cream transition-colors hover:bg-cream/5"
+    >
+      <span className="flex items-center gap-3">
+        <IconMusic size={20} aria-hidden className="shrink-0 text-gold" />
+        <span>
+          <span className="block text-sm font-semibold">Music</span>
+          <span className="block text-xs text-cream/55">Background music on the main menu.</span>
+        </span>
+      </span>
+      <span
+        aria-hidden
+        className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${on ? "border-gold bg-gold/80" : "border-cream/30 bg-black/30"}`}
+      >
+        <span
+          className={`absolute top-0.5 h-[18px] w-[18px] rounded-full shadow transition-[left] ${on ? "left-[22px] bg-home-bg" : "left-0.5 bg-cream/70"}`}
+        />
+      </span>
+    </button>
+  );
+}
+
 function SettingsRow({
   Icon,
   iconClass = "text-gold",

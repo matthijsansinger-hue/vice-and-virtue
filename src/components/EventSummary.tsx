@@ -40,7 +40,7 @@ export function EventSummary({
 
   if (!myPlayer) {
     return (
-      <main className="wood-desk-startscreen flex min-h-screen items-center justify-center bg-home-bg px-6 text-center text-cream">
+      <main className="castle-void-bg flex min-h-screen items-center justify-center px-6 text-center text-cream">
         This game is already in progress.
       </main>
     );
@@ -51,7 +51,7 @@ export function EventSummary({
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="wood-desk-startscreen min-h-screen bg-home-bg px-5 py-20 text-cream">
+    <main className="castle-void-bg min-h-screen px-5 py-20 text-cream">
       <motion.div
         className="mx-auto w-full max-w-sm"
         initial="hidden"

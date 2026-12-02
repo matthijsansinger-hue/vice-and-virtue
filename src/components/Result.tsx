@@ -56,7 +56,7 @@ export function Result({
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="wood-desk-startscreen flex min-h-screen flex-col items-center bg-home-bg px-6 pb-12 pt-16 text-cream">
+    <main className="castle-void-bg flex min-h-screen flex-col items-center px-6 pb-12 pt-16 text-cream">
       <motion.div
         className="w-full max-w-md"
         initial="hidden"

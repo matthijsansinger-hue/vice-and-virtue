@@ -164,11 +164,12 @@ Three layers, all in place:
 
 ### Sound design (`lib/sound.ts`)
 
-All sounds are **synthesized with the Web Audio API** (no audio files), through one shared `AudioContext` (unlocked by the first click). Fail-silent.
+All sounds are **synthesized with the Web Audio API** (no audio files — except the main-menu music below), through one shared `AudioContext` (unlocked by the first click). Fail-silent.
 - **`playClick`** — a snappy wooden "tock" on every button/link (`ClickSound` is a global document-click listener mounted in `layout.tsx`).
 - **`playWhoosh(ms)`** — deep "rushing through space" whoosh, used by the Soul Fragment reveal (the lore intro used it for the castle flight until 2026-12-02).
 - **`playVictoryMusic("vice"|"virtue")`** — ~10s songs on the win screens: Virtue = regal brass fanfare over a cheering crowd + timpani; Vice = a Brawl-Stars-lose-style descending minor dirge with a sad-trombone bend. Fired once on the victory-intro screens.
 - **`playPrisonDoor`** — gate slam + metallic clang + latch, played by `Consultation` when the vote resolves to an imprisonment.
+- **Main-menu music (2026-12-02)** — the one real audio file: Matthijs's track "Vice & Virtue 1" (`public/music/main-menu.mp3`, 320 kbps, ~3:42, 8.9 MB; his `.mpeg` was an MP3, renamed so it's served as `audio/mpeg`, ID3 tags stripped). `lib/menuMusic.ts`: `useMenuMusic()` (called in the hub's `HomePage`) loops it **on the hub only** at 35% with a 1.5 s fade-in, via one module-level `<audio>` (so leaving for a game and coming back **resumes where it was**) routed through the shared Web Audio context (`audioContext()` in sound.ts) into a gain node — volume + fades then also work on iOS, where `<audio>.volume` is read-only. Browsers block sound until a tap, so it tries on arrival and again on the first pointer/key/touch (play + context resume are called synchronously inside the tap for iOS). Fades out + pauses when the hub unmounts or the tab is hidden; `preload="none"`, so nothing downloads until it plays. A turn counter makes an older waiting start back off instead of pausing what a newer one did. **Settings → Music** switch (`MusicToggle` in page.tsx), remembered per device in localStorage `vv_music` (`"off"` = muted). Shrinking the file to ~128 kbps (~3.5 MB) would need an encoder (no ffmpeg on the dev PC).
 
 ### Character art (hand-drawn, 2026-11-03)
 
@@ -265,12 +266,12 @@ Goal: stop wasting desktop side-space (every phase used to be one centered `max-
 
 | Phase / screen | Background |
 |---|---|
-| **Home (the hub)**, Role Select, Role Overview (the cast), Lore Intro (entering the castle), Role Reveal, **Role Action** | `castle-void-bg` — the hand-drawn **castle in the void** (`public/castle-void-bg.webp`, 2026-12-02) under a light night wash. Landscape screens: `cover`. Portrait screens: the whole drawing at 172vw wide (the island just fills the width), its top and bottom edges feathered into the sky colour `#131222` |
-| Lobby, Game Overview, Event Summary, Result, Market (Store) | wood-desk-startscreen (`public/start-bg.png` + brand-brown wash) |
+| **Home (the hub)**, Role Select, Role Overview (the cast), Lore Intro (entering the castle), Role Reveal, **Role Action**, **the Quiz** (Minigame), and **every result screen**: role-action results (Event Summary), Quiz results (Result), Market recap (Store Summary) | `castle-void-bg` — the hand-drawn **castle in the void** (`public/castle-void-bg.webp`, 2026-12-02) under a light night wash. Landscape screens: `cover`. Portrait screens: the whole drawing at 172vw wide (the island just fills the width), its top and bottom edges feathered into the sky colour `#131222` |
+| Lobby, Game Overview, Market (Store) | wood-desk-startscreen (`public/start-bg.png` + brand-brown wash) |
 | Lore Intro (until 2026-12-02) | was: lore card over the paused `abyss-flight.mp4`, then the flight on Continue. Now the ~4 s castle entry (castle → dive into its dark heart → black) — see "Castle entry" below |
-| Minigame / Murder Succession / New Day | `constellations-bg` — purple sky image (`public/minigame-bg.png`) with brand-purple wash (Role Action moved to the castle 2026-12-02) |
+| Murder Succession / New Day | `constellations-bg` — purple sky image (`public/minigame-bg.png`) with brand-purple wash (Role Action and the Quiz moved to the castle 2026-12-02) |
 | Outreach | `outreach-whisper-bg` — the hand-drawn **blue + red hooded pair whispering** on black (`public/outreach-whisper-bg.webp`, 2026-12-02) under a 30% dark wash; desktop `cover` at 75% height, portrait screens 125vw wide anchored to the bottom (the cloaks run off the bottom edge; the rest is black). The Outreach text that sits on it was re-inked for dark: cream header/timer, a solid parchment rules slip, solid parchment chat panels, a dark "Done — waiting" box, `BlockedStrip dark` |
-| Store summary | `outreach-castle-bg` — courtyard sketch (`public/outreach-bg.png`) multiplied against the grey-green outreach palette (it was the whole Action phase's background until 2026-12-02) |
+| Store summary (until 2026-12-02) | was `outreach-castle-bg` (the courtyard sketch, dark-brown text); now the castle with the role-action recap's cream/gold styling. `outreach-castle-bg` is no longer used by any screen |
 | Consultation (imprisonment vote) | `consultation-council-bg` — throne-room sketch (`public/consultation-bg.png`) on cream `#F4EEA9` with brown `#4E3624` outlines |
 | Vice victory intro | `public/vice-victory.webp` ("VICE VICTORY" on blurred red, 2026-11-22) over a gradient of its edge colours |
 | Virtue victory intro | `public/virtue-victory.webp` ("VIRTUE VICTORY" on blurred blue-grey, 2026-11-22) over a gradient of its edge colours |

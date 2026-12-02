@@ -36,7 +36,7 @@ export function StoreSummary({
 
   if (!myPlayer) {
     return (
-      <main className="outreach-castle-bg flex min-h-screen items-center justify-center px-6 text-center text-home-bg">
+      <main className="castle-void-bg flex min-h-screen items-center justify-center px-6 text-center text-cream">
         This game is already in progress.
       </main>
     );
@@ -47,7 +47,7 @@ export function StoreSummary({
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="outreach-castle-bg min-h-screen px-5 py-20 text-home-bg">
+    <main className="castle-void-bg min-h-screen px-5 py-20 text-cream">
       <motion.div
         className="mx-auto w-full max-w-sm"
         initial="hidden"
@@ -55,10 +55,10 @@ export function StoreSummary({
         variants={tollContainer}
       >
         <motion.div variants={fadeUp}>
-          <h1 className={`text-center text-base uppercase tracking-[0.3em] text-home-bg ${heading}`}>
+          <h1 className={`text-center text-base uppercase tracking-[0.3em] text-gold ${heading}`}>
             Day {room.day} &mdash; the market closes
           </h1>
-          <p className="mt-1 text-center text-xs text-home-bg/60">
+          <p className="mt-1 text-center text-xs text-cream/60">
             Deals were struck, and not all of them in coin.
           </p>
         </motion.div>
@@ -67,7 +67,7 @@ export function StoreSummary({
           {events.length === 0 && (
             <motion.li
               variants={fadeUp}
-              className="rounded-xl border border-home-bg/30 bg-cream/60 px-4 py-3 text-center text-sm text-home-bg/70"
+              className="rounded-xl border border-gold/30 bg-black/25 px-4 py-3 text-center text-sm text-cream/70"
             >
               Nothing notable happened.
             </motion.li>
@@ -126,7 +126,7 @@ export function StoreSummary({
         <motion.div variants={fadeUp} className="mt-8 flex flex-col items-center gap-2">
           {iAmActive ? (
             myPlayer.ready ? (
-              <p className="rounded-full border border-home-bg/30 bg-cream/60 px-4 py-2 text-sm text-home-bg/70">
+              <p className="rounded-full border border-gold/30 bg-black/25 px-4 py-2 text-sm text-cream/70">
                 You&rsquo;re ready &mdash; waiting for the others ({readyCount}/
                 {total})
               </p>
@@ -142,12 +142,12 @@ export function StoreSummary({
               </motion.button>
             )
           ) : (
-            <p className="text-sm text-home-bg/70">
+            <p className="text-sm text-cream/70">
               Waiting for the others to continue&hellip;
             </p>
           )}
           {remainingSec !== null && (
-            <p className={`text-xs font-semibold text-[#6b3f1e] ${heading}`}>
+            <p className={`text-xs font-semibold text-gold ${heading}`}>
               Most are ready &mdash; continuing in {remainingSec}s
             </p>
           )}
