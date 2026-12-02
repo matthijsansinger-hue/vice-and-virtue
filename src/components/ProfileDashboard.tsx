@@ -122,8 +122,11 @@ export function ProfileDashboard({
   }
 
   function handleCharacter(c: CharacterConfig) {
+    const before = character;
     setCharacter(c);
-    saveCharacter(c).catch(() => {});
+    // A failed save puts the old one back rather than showing a pick that
+    // didn't stick (a successful one refreshes every useAuth — lib/profile.ts).
+    saveCharacter(c).catch(() => setCharacter(before));
   }
 
   const initials = profile.username.slice(0, 2).toUpperCase();

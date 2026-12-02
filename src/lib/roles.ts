@@ -43,8 +43,9 @@ export type RoleDef = {
   // to no class: they fill seats once every class has been dealt. Hidden from
   // the hub Roles collection; still documented in How to play.
   filler?: boolean;
-  // Wrath and Love can't convert these. Was "is S-tier"; now explicit, so the
-  // rule survives the tiers being removed.
+  // Wrath and Love can't convert these: since 2026-12-02 only each other
+  // (migration 152; it used to be the four old S-tier roles, Murder and
+  // Empathy included). The server's rule is vv_role_immune().
   immuneToConversion?: boolean;
   // Whether more than one player can hold this role in a single game.
   multipleAllowed: boolean;
@@ -53,6 +54,9 @@ export type RoleDef = {
   // gallery + role-config and excluded from camp/tier iterations.
   anomaly?: boolean;
   description: string;
+  // An in-world note shown in italics under the card text (RoleDisclaimer),
+  // wherever the role's card is shown.
+  disclaimer?: string;
   // One-line ability summary shown on the Game Overview screen (next
   // to the cost). Keep it short — the full description below is shown
   // when a player expands the entry.
@@ -67,7 +71,6 @@ export const ROLES: Record<string, RoleDef> = {
     id: "murder",
     name: "Murder",
     camp: "vice",
-    immuneToConversion: true,
     roleClass: "exterminator",
     multipleAllowed: false,
     description: "Role action — spend 200 Soul Energy to kill any player outright.",
@@ -78,7 +81,6 @@ export const ROLES: Record<string, RoleDef> = {
     id: "empathy",
     name: "Empathy",
     camp: "virtue",
-    immuneToConversion: true,
     roleClass: "seeker",
     multipleAllowed: false,
     description:
@@ -208,9 +210,10 @@ export const ROLES: Record<string, RoleDef> = {
     roleClass: "manipulator",
     multipleAllowed: false,
     description:
-      "Role action — spend 250 Soul Energy to mark a player: a non-S-tier Virtue is corrupted into a Vice Worshipper bound to you (the Soul Energy is spent either way, so strike with care). Spend 100 to release a follower — their life becomes a lasting extra life that absorbs your next kill or hospitalisation.",
+      "Role action — spend 250 Soul Energy to mark a player: a Virtue is corrupted into a Vice Worshipper bound to you (the Soul Energy is spent either way, so strike with care). Spend 100 to release a follower — their life becomes a lasting extra life that absorbs your next kill or hospitalisation.",
     ability:
-      "Corrupt a non-S Virtue into a Vice follower (250), or release a follower for a lasting extra life (100).",
+      "Corrupt a Virtue (not Love) into a Vice follower (250), or release a follower for a lasting extra life (100).",
+    disclaimer: "Love is unaffected by this ability, for love is the antidote to hatred.",
     cost: "250 / 100 SE",
   },
   love: {
@@ -221,9 +224,10 @@ export const ROLES: Record<string, RoleDef> = {
     roleClass: "catalyst",
     multipleAllowed: false,
     description:
-      "Role action — spend 250 Soul Energy to reach a player: a non-S-tier Vice turns and becomes a Virtue Seeker (Soul Energy spent either way). Or 100 to arm the next Consultation — if the verdict ties, your own vote decides it.",
+      "Role action — spend 250 Soul Energy to reach a player: a Vice turns and becomes a Virtue Seeker (Soul Energy spent either way). Or 100 to arm the next Consultation — if the verdict ties, your own vote decides it.",
     ability:
-      "Turn a non-S Vice into a Virtue Seeker (250), or arm a tie-breaking vote (100).",
+      "Turn a Vice (not Wrath) into a Virtue Seeker (250), or arm a tie-breaking vote (100).",
+    disclaimer: "Wrath is immune because of the immense hatred in his heart.",
     cost: "250 / 100 SE",
   },
   gambling: {

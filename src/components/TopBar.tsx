@@ -27,6 +27,7 @@ import type { Room, Player, RoomPhase } from "@/lib/types";
 import { RoleIcon } from "./RoleIcon";
 import { SoulEnergyIcon } from "./CurrencyIcons";
 import { DeadRosterButton } from "./DeadRoster";
+import { RoleDisclaimer } from "./RoleDisclaimer";
 
 // Maps a phase to one of the three day segments (or null = hide top bar):
 // Reflection (role + minigame), Action (outreach + shop + team ability),
@@ -421,6 +422,7 @@ function RoleDetailModal({
         <p className="relative mt-3 text-center text-sm leading-relaxed">
           <SoulEnergyText onLight>{role.description}</SoulEnergyText>
         </p>
+        <RoleDisclaimer role={role} onLight className="relative mt-2 text-center" />
 
         <p className={`relative mt-4 text-center text-[10px] uppercase tracking-widest text-home-bg/40 ${heading}`}>
           {role.roleClass ? ROLE_CLASSES[role.roleClass].label : "Filler"}

@@ -5,6 +5,7 @@ import { ROLES, ROLE_CLASSES, CLASS_PAIRS, type RoleDef } from "@/lib/roles";
 import { Walkthrough } from "./Walkthrough";
 import { RoleIcon } from "./RoleIcon";
 import { SoulEnergyText } from "@/components/ui/royal";
+import { RoleDisclaimer } from "@/components/RoleDisclaimer";
 
 // Terse phase labels for the horizontal day-cycle strip (the slideshow carries
 // the detail).
@@ -79,6 +80,7 @@ function RoleEntry({
           </p>
           <p className="mt-1"><SoulEnergyText>{role.ability}</SoulEnergyText></p>
           <p className="mt-2 text-cream/70"><SoulEnergyText>{role.description}</SoulEnergyText></p>
+          <RoleDisclaimer role={role} className="mt-1.5" />
         </div>
       )}
     </li>

@@ -3554,23 +3554,19 @@ begin
 end; $$;
 grant execute on function clear_room_votes(uuid) to anon, authenticated;
 
--- Role -> role tier (S/A/B/C/D), mirroring roles.ts. Defined here (before
--- vv_config_slot, whose SQL body is validated at creation) and again in the
--- ranked section below — identical create-or-replace, both harmless.
+-- The roles Wrath / Love can't convert: each other (migration 152; was the
+-- four old S-tier roles Murder, Empathy, Wrath, Love).
+create or replace function vv_role_immune(p_role text)
+returns boolean language sql immutable as $$
+  select coalesce(p_role in ('wrath', 'love'), false);
+$$;
+
+-- Deprecated (migration 152): 'S' = immune to Wrath/Love conversion, null =
+-- not. Tiers are gone; only resolve_role_action_impl's conversion check reads
+-- it. Defined here and again in the ranked section below (identical).
 create or replace function vv_role_tier(p_role text)
 returns text language sql immutable as $$
-  select case p_role
-    when 'murder' then 'S'        when 'empathy' then 'S'
-    when 'wrath' then 'S'         when 'love' then 'S'
-    when 'intoxication' then 'A'  when 'justice' then 'A'
-    when 'gambling' then 'A'      when 'determination' then 'A'
-    when 'envy' then 'B'          when 'certainty' then 'B'
-    when 'fanaticism' then 'B'    when 'generosity' then 'B'
-    when 'torment' then 'C'       when 'vengeance' then 'C'
-    when 'truthfulness' then 'C'  when 'sacrifice' then 'C'
-    when 'pride' then 'C'         when 'diligence' then 'C'
-    when 'vice_worshipper' then 'D' when 'virtue_seeker' then 'D'
-    else null end;
+  select case when vv_role_immune(p_role) then 'S' else null end;
 $$;
 
 -- A configured slot role (rooms.role_config), validated: must be playable and
@@ -5992,21 +5988,10 @@ returns jsonb language sql stable security definer set search_path = public as $
 $$;
 grant execute on function ranked_queue_counts() to authenticated;
 
--- Role -> role tier (S/A/B/C/D), mirroring roles.ts.
+-- Deprecated (migration 152): 'S' = immune to Wrath/Love conversion. See above.
 create or replace function vv_role_tier(p_role text)
 returns text language sql immutable as $$
-  select case p_role
-    when 'murder' then 'S'        when 'empathy' then 'S'
-    when 'wrath' then 'S'         when 'love' then 'S'
-    when 'intoxication' then 'A'  when 'justice' then 'A'
-    when 'gambling' then 'A'      when 'determination' then 'A'
-    when 'envy' then 'B'          when 'certainty' then 'B'
-    when 'fanaticism' then 'B'    when 'generosity' then 'B'
-    when 'torment' then 'C'       when 'vengeance' then 'C'
-    when 'truthfulness' then 'C'  when 'sacrifice' then 'C'
-    when 'pride' then 'C'         when 'diligence' then 'C'
-    when 'vice_worshipper' then 'D' when 'virtue_seeker' then 'D'
-    else null end;
+  select case when vv_role_immune(p_role) then 'S' else null end;
 $$;
 
 -- Assign the camp role multiset to its players (aligned to p_users), honoring

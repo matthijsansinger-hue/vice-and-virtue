@@ -26,7 +26,7 @@ const WRATH: MapTargetRole = {
   // imprisoned / hospitalised), so the rest are dimmed.
   canTarget: (p) => !p.in_prison && !p.in_hospital,
   prompt:
-    "Pick someone to corrupt into your Worshipper. It only takes hold on a Virtue who isn't S-tier, but your offering is spent either way.",
+    "Pick someone to corrupt into your Worshipper. It takes hold on any Virtue except Love (you two can't change each other's identity), but your offering is spent either way.",
   actions: [
     {
       verb: "Corrupt",

@@ -26,7 +26,7 @@ const LOVE: MapTargetRole = {
   // imprisoned / hospitalised), so the rest are dimmed.
   canTarget: (p) => !p.in_prison && !p.in_hospital,
   prompt:
-    "Pick someone to turn into a Virtue Seeker. It only takes hold on a Vice who isn't S-tier, but your offering is spent either way.",
+    "Pick someone to turn into a Virtue Seeker. It takes hold on any Vice except Wrath (you two can't change each other's identity), but your offering is spent either way.",
   actions: [
     {
       verb: "Turn",

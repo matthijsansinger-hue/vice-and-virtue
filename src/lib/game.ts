@@ -1420,9 +1420,10 @@ export async function diligenceCount(
 // --- New-role abilities, batch 2: Wrath / Love (migration 067) ---
 
 // Wrath/Love: queue a conversion on a target (200 SE, charged now). It resolves
-// at the END of role-action: it lands only on a still-alive, non-S role of the
-// wanted camp (Wrath → Virtue → Vice Worshipper/follower; Love → Vice → Virtue
-// Seeker). `ok` just means it was queued; the outcome comes back as a notice.
+// at the END of role-action: it lands only on a still-alive role of the wanted
+// camp (Wrath → Virtue → Vice Worshipper/follower; Love → Vice → Virtue
+// Seeker), and never on each other (migration 152: Wrath and Love are the only
+// immune roles). `ok` just means it was queued; the outcome comes back as a notice.
 export async function convertPlayer(
   playerId: string,
   targetId: string

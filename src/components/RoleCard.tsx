@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { RoleDef } from "@/lib/roles";
 import { SoulEnergyText, heading } from "@/components/ui/royal";
+import { RoleDisclaimer } from "@/components/RoleDisclaimer";
 
 // The role-reveal card a player sees when the game starts. The
 // illustrated card art lives in /public/cards/<role-id>.png and carries no
@@ -54,6 +55,7 @@ export function RoleCard({ role }: { role: RoleDef }) {
       <p className="mt-4 text-center text-sm leading-relaxed">
         <SoulEnergyText onLight>{role.description}</SoulEnergyText>
       </p>
+      <RoleDisclaimer role={role} onLight className="mt-2 text-center" />
     </div>
   );
 }

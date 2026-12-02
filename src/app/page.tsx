@@ -103,6 +103,7 @@ import { BadgeProgressStrip } from "@/components/ProfileStats";
 import { LeaderboardModal } from "@/components/Leaderboard";
 import { ManoIcon, LifeProficiencyIcon, SoulShardIcon, DailyRewardIcon } from "@/components/CurrencyIcons";
 import { SoulFragmentReveal } from "@/components/SoulFragmentReveal";
+import { RoleDisclaimer } from "@/components/RoleDisclaimer";
 
 type Section = "play" | "roles" | "shop" | "profile" | "friends";
 type NavId = Section | "friends" | "profile";
@@ -1579,6 +1580,7 @@ function RoleAbility({ role }: { role: RoleDef }) {
       <p className="mt-2 text-[15px] leading-snug text-cream/95">
         <SoulEnergyText>{role.ability}</SoulEnergyText>
       </p>
+      <RoleDisclaimer role={role} className="mt-1.5 text-cream/80" />
     </>
   );
 }

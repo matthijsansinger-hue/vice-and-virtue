@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { ensureSession, getMyProfile } from "./auth";
 import { claimDailyLogin } from "./economy";
+import { PROFILE_CHANGED_EVENT } from "./profile";
 import type { Profile } from "./types";
 
 export function useAuth() {
@@ -40,9 +41,22 @@ export function useAuth() {
       load();
     });
 
+    // Your own profile changed (a new character, badges, colours): re-read it
+    // so every screen holding it shows the change at once.
+    async function refresh() {
+      try {
+        const p = await getMyProfile();
+        if (active) setProfile(p);
+      } catch {
+        /* keep what we have; the next change or login re-reads */
+      }
+    }
+    window.addEventListener(PROFILE_CHANGED_EVENT, refresh);
+
     return () => {
       active = false;
       sub.subscription.unsubscribe();
+      window.removeEventListener(PROFILE_CHANGED_EVENT, refresh);
     };
   }, []);
 

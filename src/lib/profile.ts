@@ -4,6 +4,16 @@
 import { supabase } from "./supabase";
 import { normalizeCharacter, type CharacterConfig } from "./character";
 
+// Fired after the signed-in player's own profile changes (character, featured
+// badges, colours) so every useAuth() re-reads it. The hub loads the profile
+// once and keeps it: without this, a new pick only showed after a reload, and
+// switching hub tabs even showed the old one again.
+export const PROFILE_CHANGED_EVENT = "vv-profile-changed";
+
+function announceProfileChange(): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(PROFILE_CHANGED_EVENT));
+}
+
 // Update the current user's profile fields (only the ones provided). The
 // per-user "update own row" RLS policy (db/020_profiles.sql) makes a plain
 // update safe — no RPC needed.
@@ -22,6 +32,7 @@ export async function updateProfile(fields: {
     .update(fields)
     .eq("id", user.id);
   if (error) throw error;
+  announceProfileChange();
 }
 
 // Persist the player's customized character. Normalized first so the stored
@@ -42,7 +53,9 @@ export async function setCosmeticColor(
     p_tier: tier,
   });
   if (error) throw error;
-  return (data as { ok: boolean; reason?: string; level?: number; needed?: number } | null) ?? {
+  const result = (data as { ok: boolean; reason?: string; level?: number; needed?: number } | null) ?? {
     ok: false,
   };
+  if (result.ok) announceProfileChange();
+  return result;
 }

@@ -10,6 +10,7 @@ import { RoleIcon } from "./RoleIcon";
 import { CampBanner } from "./CampBanner";
 import { Walkthrough } from "./Walkthrough";
 import type { Player, Room } from "@/lib/types";
+import { RoleDisclaimer } from "./RoleDisclaimer";
 
 // Classes in canonical order, for sorting rosters. Fillers/anomalies sort last.
 const CLASS_RANK: Record<string, number> = Object.fromEntries(
@@ -210,6 +211,7 @@ function RoleInfoModal({
         <p className="relative mt-4 text-center text-sm leading-relaxed">
           <SoulEnergyText onLight>{role.description}</SoulEnergyText>
         </p>
+        <RoleDisclaimer role={role} onLight className="relative mt-2 text-center" />
 
         <button
           onClick={onClose}
