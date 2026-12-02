@@ -1,27 +1,25 @@
 "use client";
 
-// The character editor — a live shoulder-up preview over segmented pickers for
-// skin tone, hairstyle, hair colour, eye colour, and outfit colour. Every change
-// bubbles up via onChange; the parent persists it (saveCharacter). All options
-// come from the catalog in src/lib/character.ts (the avatar is pure SVG).
+// The character picker. Since 2026-12-02 there's no customisation: you are the
+// hand-drawn boy or the girl, and that's the whole choice. The pick is stored as
+// `gender` on profiles.appearance (the other CharacterConfig fields stay for
+// old rows + the drawn NPCs, but nothing reads them for players). Every change
+// bubbles up via onChange; the parent persists it (saveCharacter).
 
 import { useState } from "react";
+import { IconCheck } from "@tabler/icons-react";
 import { CharacterAvatar } from "./CharacterAvatar";
 import {
-  GENDERS,
-  FACE_SHAPES,
-  EXPRESSIONS,
-  SKIN_TONES,
-  HAIRSTYLES,
-  HAIR_COLORS,
-  FACIAL_HAIR,
-  EYE_COLORS,
-  OUTFIT_COLORS,
   DEFAULT_CHARACTER,
   normalizeCharacter,
   type CharacterConfig,
-  type ColorOption,
+  type Gender,
 } from "@/lib/character";
+
+const CHOICES: { id: Gender; label: string }[] = [
+  { id: "male", label: "Boy" },
+  { id: "female", label: "Girl" },
+];
 
 export function CharacterCreator({
   character,
@@ -34,170 +32,55 @@ export function CharacterCreator({
     normalizeCharacter(character ?? DEFAULT_CHARACTER)
   );
 
-  function update(patch: Partial<CharacterConfig>) {
-    const next = { ...cfg, ...patch };
+  function pick(gender: Gender) {
+    if (gender === cfg.gender) return;
+    const next = { ...cfg, gender };
     setCfg(next);
     onChange(next);
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-gold">Your character</h2>
-        <p className="text-xs text-cream/50">
-          Build your look — it shows on your badge and profile.
-        </p>
+      <p className="text-sm text-cream/60">
+        Pick who you play as. It shows on your profile, your party and next to your name in games.
+      </p>
+      <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Your character">
+        {CHOICES.map((c) => {
+          const selected = cfg.gender === c.id;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => pick(c.id)}
+              className={
+                "group flex flex-col items-center gap-2 rounded-2xl p-2 transition-[background-color,box-shadow,opacity] " +
+                (selected
+                  ? "bg-gold/10 shadow-[0_0_0_2px_var(--color-gold),0_0_18px_rgba(227,181,16,.35)]"
+                  : "opacity-70 hover:bg-cream/5 hover:opacity-100")
+              }
+            >
+              <span className="relative block w-full max-w-[10rem]">
+                <CharacterAvatar
+                  character={{ ...cfg, gender: c.id }}
+                  initials=""
+                  variant="full"
+                  className="aspect-[2/3] w-full"
+                />
+                {selected && (
+                  <span className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-home-bg bg-gold text-home-bg shadow">
+                    <IconCheck size={16} stroke={3} aria-hidden />
+                  </span>
+                )}
+              </span>
+              <span className={`text-base font-semibold ${selected ? "text-gold" : "text-cream/80"}`}>
+                {c.label}
+              </span>
+            </button>
+          );
+        })}
       </div>
-
-      {/* Live shoulder-up preview */}
-      <div className="flex justify-center rounded-xl border border-gold/20 bg-black/20 p-3">
-        <CharacterAvatar character={cfg} initials="" variant="full" className="h-52 w-52" />
-      </div>
-
-      <Section title="Body">
-        <div className="flex flex-wrap gap-2">
-          {GENDERS.map((g) => (
-            <Chip key={g.id} selected={cfg.gender === g.id} onClick={() => update({ gender: g.id })}>
-              {g.label}
-            </Chip>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Face shape">
-        <div className="flex flex-wrap gap-2">
-          {FACE_SHAPES.map((f) => (
-            <Chip key={f.id} selected={cfg.faceShape === f.id} onClick={() => update({ faceShape: f.id })}>
-              {f.label}
-            </Chip>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Skin tone">
-        <Swatches options={SKIN_TONES} selected={cfg.skin} onPick={(id) => update({ skin: id })} />
-      </Section>
-
-      <Section title="Hairstyle">
-        <div className="flex flex-wrap gap-2">
-          {HAIRSTYLES.map((h) => (
-            <Chip key={h.id} selected={cfg.hair === h.id} onClick={() => update({ hair: h.id })}>
-              {h.label}
-            </Chip>
-          ))}
-        </div>
-      </Section>
-
-      {cfg.hair !== "none" && (
-        <Section title="Hair color">
-          <Swatches
-            options={HAIR_COLORS}
-            selected={cfg.hairColor}
-            onPick={(id) => update({ hairColor: id })}
-          />
-        </Section>
-      )}
-
-      <Section title="Facial hair">
-        <div className="flex flex-wrap gap-2">
-          {FACIAL_HAIR.map((f) => (
-            <Chip key={f.id} selected={cfg.facialHair === f.id} onClick={() => update({ facialHair: f.id })}>
-              {f.label}
-            </Chip>
-          ))}
-        </div>
-      </Section>
-
-      {cfg.facialHair !== "none" && (
-        <Section title="Facial hair color">
-          <Swatches
-            options={HAIR_COLORS}
-            selected={cfg.facialHairColor}
-            onPick={(id) => update({ facialHairColor: id })}
-          />
-        </Section>
-      )}
-
-      <Section title="Eye color">
-        <Swatches options={EYE_COLORS} selected={cfg.eyeColor} onPick={(id) => update({ eyeColor: id })} />
-      </Section>
-
-      <Section title="Expression">
-        <div className="flex flex-wrap gap-2">
-          {EXPRESSIONS.map((e) => (
-            <Chip key={e.id} selected={cfg.expression === e.id} onClick={() => update({ expression: e.id })}>
-              {e.label}
-            </Chip>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Outfit color">
-        <Swatches options={OUTFIT_COLORS} selected={cfg.outfit} onPick={(id) => update({ outfit: id })} />
-      </Section>
-    </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-xs font-semibold uppercase tracking-wide text-cream/70">{title}</span>
-      {children}
-    </div>
-  );
-}
-
-function Chip({
-  selected,
-  onClick,
-  children,
-}: {
-  selected: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={
-        "rounded-lg border-2 px-3 py-1.5 text-sm transition-colors " +
-        (selected
-          ? "border-gold bg-gold/10 text-cream"
-          : "border-cream/15 text-cream/80 hover:border-cream/30")
-      }
-    >
-      {children}
-    </button>
-  );
-}
-
-function Swatches({
-  options,
-  selected,
-  onPick,
-}: {
-  options: ColorOption[];
-  selected: string;
-  onPick: (id: string) => void;
-}) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          onClick={() => onPick(o.id)}
-          title={o.label}
-          aria-label={o.label}
-          className={
-            "h-9 w-9 rounded-full border-2 transition-transform hover:scale-105 " +
-            (selected === o.id ? "border-gold ring-2 ring-gold/40" : "border-cream/20")
-          }
-          style={{ background: o.hex }}
-        />
-      ))}
     </div>
   );
 }

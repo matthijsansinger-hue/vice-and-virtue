@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, type ReactNode } from "react";
-import { CharacterAvatar } from "@/components/CharacterAvatar";
+import { DrawnCharacter } from "@/components/CharacterAvatar";
 import { heading } from "@/components/ui/royal";
 import type { CharacterConfig } from "@/lib/character";
 
@@ -216,7 +216,7 @@ export const Merchant = forwardRef<
           (active ? "drop-shadow-[0_0_12px_rgba(255,207,122,.6)]" : "")
         }
       >
-        <CharacterAvatar
+        <DrawnCharacter
           character={MERCHANT}
           initials="M"
           variant="full"

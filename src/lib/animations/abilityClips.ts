@@ -1,5 +1,6 @@
-// Maps a role (and, for multi-ability roles, a variant) to its clip name, and
-// each day-cycle phase to its transition stinger. Components import
+// Maps a role (and, for multi-ability roles, a variant) to its clip name.
+// (The phase stingers were dropped 2026-12-02 for PhaseIntro.tsx — background
+// + text; their clips stay in the registry for the dev gallery.) Components import
 // clipForAbility() and call play(clipForAbility(role, variant)) right after
 // their ability's server call succeeds.
 
@@ -59,13 +60,3 @@ export function clipForAbility(
   if (!entry) return null;
   return entry[variant] ?? entry.default ?? null;
 }
-
-// Phase -> transition stinger clip name. Plays for all players on phase entry.
-export const STINGER_BY_PHASE: Record<string, string> = {
-  // Stingers removed by request: role_action (use_role_ability), minigame
-  // (clues_gathered), and role_overview (vices_vs_virtues). abyss_flight moved to
-  // the lore intro (LoreIntro.tsx), so it's no longer the new_day stinger.
-  outreach: "classified_whisper",
-  store: "black_market",
-  consultation: "council_vote",
-};

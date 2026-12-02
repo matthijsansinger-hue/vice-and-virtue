@@ -9,7 +9,7 @@
 // pass { hold: false } to auto-advance.
 //
 // Mounted in app/room/[code]/page.tsx wrapping the phase screen — so every
-// ability component, the PhaseTransition stinger, and the outcome watcher can
+// ability component and the outcome watcher can
 // reach it.
 
 import {

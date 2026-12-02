@@ -189,14 +189,14 @@ export function ProfileDashboard({
             <button
               type="button"
               onClick={() => setCustomize("character")}
-              aria-label="Edit your character"
+              aria-label="Change your character"
               className="group relative block"
             >
               <CharacterAvatar
                 character={character}
                 initials={initials}
                 variant="full"
-                className="h-64 w-64 border border-gold/20 bg-cream/5 transition-transform group-hover:scale-[1.02]"
+                className="aspect-[2/3] h-72 shadow-[0_10px_30px_rgba(0,0,0,.45)] transition-transform group-hover:scale-[1.02]"
                 textClass="text-5xl"
               />
               <span className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-full border border-gold/60 bg-panel text-gold shadow-[0_0_10px_rgba(227,181,16,.35)] transition-colors group-hover:bg-gold/15">
@@ -243,7 +243,7 @@ export function ProfileDashboard({
               character={character}
               initials={initials}
               variant="full"
-              className="h-64 w-64 border border-gold/20 bg-cream/5"
+              className="aspect-[2/3] h-72 shadow-[0_10px_30px_rgba(0,0,0,.45)]"
               textClass="text-5xl"
             />
           </div>
@@ -274,7 +274,7 @@ export function ProfileDashboard({
             >
               <div className="flex items-center justify-between">
                 <h2 className={`text-lg font-semibold text-gold ${heading}`}>
-                  {customize === "character" ? "Edit character" : "Customize banner"}
+                  {customize === "character" ? "Your character" : "Customize banner"}
                 </h2>
                 <button
                   type="button"

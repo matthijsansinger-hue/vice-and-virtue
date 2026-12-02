@@ -387,7 +387,7 @@ export function Outreach({
   if (myPlayer?.dead) {
     return (
       <MotionConfig reducedMotion="user">
-      <main className="flex min-h-screen flex-col items-center outreach-castle-bg px-6 py-12 text-outreach-outline">
+      <main className="flex min-h-screen flex-col items-center outreach-whisper-bg px-6 py-12 text-cream">
         <StatePanel accentRgb="153,27,27" bg={SIGN_BG}>
           <p className={`text-xs uppercase tracking-[0.3em] text-gold ${heading}`}>
             Day {room.day}
@@ -629,7 +629,7 @@ export function Outreach({
   // style); mobile swaps between them (tap a partner to open, Back to return).
   return (
     <MotionConfig reducedMotion="user">
-    <main className="flex min-h-screen flex-col items-center outreach-castle-bg px-4 pb-8 pt-16 text-outreach-outline">
+    <main className="flex min-h-screen flex-col items-center outreach-whisper-bg px-4 pb-8 pt-16 text-cream">
       <motion.div
         className="w-full max-w-5xl"
         initial="hidden"
@@ -638,10 +638,10 @@ export function Outreach({
       >
         {/* Shared header: day + timer. */}
         <motion.div variants={fadeUp} className="text-center">
-          <p className={`text-xs uppercase tracking-[0.3em] text-outreach-outline/80 ${heading}`}>
+          <p className={`text-xs uppercase tracking-[0.3em] text-cream/80 ${heading}`}>
             Day {room.day} &mdash; outreach
           </p>
-          <PhaseTimer seconds={remainingSec} onLight className="mt-1" />
+          <PhaseTimer seconds={remainingSec} glow="rgba(227,181,16,.45)" className="mt-1" />
         </motion.div>
 
         <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
@@ -656,7 +656,7 @@ export function Outreach({
               text="Tap someone in the courtyard to talk. Chats are one-on-one: you can start a chat with ONE player each cycle, but you can always answer anyone who writes to you. Everyone can see who's talking: the two people in each chat stand together, joined by a line."
             />
 
-            <p className="mb-3 rounded-lg border border-outreach-outline/30 bg-outreach-fg/20 px-3 py-2 text-center text-xs font-medium text-outreach-outline lg:text-left">
+            <p className="mb-3 rounded-lg border border-outreach-outline/40 bg-[#ece6d2] px-3 py-2 text-center text-xs font-medium text-outreach-outline shadow-[0_4px_14px_rgba(0,0,0,.35)] lg:text-left">
               {broadcast
                 ? "Pride has taken over today's Outreach — nobody talks privately."
                 : freeStart
@@ -691,6 +691,7 @@ export function Outreach({
                 room={room}
                 players={players}
                 myPlayerId={myPlayer?.id}
+                dark
                 className="mb-3 justify-center lg:justify-start"
               />
             )}
@@ -712,15 +713,15 @@ export function Outreach({
               label="The courtyard: tap someone to talk"
             />
             {!broadcast && partners.length === 0 && (
-              <p className="mt-2 text-center text-sm text-outreach-outline/60 italic">
+              <p className="mt-2 text-center text-sm text-cream/60 italic">
                 No one else is in the courtyard.
               </p>
             )}
 
             {myPlayer?.ready ? (
-              <div className="glow-gold-pulse mt-4 w-full rounded-xl border-2 border-outreach-outline/60 bg-outreach-outline/15 py-3 text-center font-semibold text-outreach-outline">
+              <div className="glow-gold-pulse mt-4 w-full rounded-xl border-2 border-gold/50 bg-black/55 py-3 text-center font-semibold text-cream">
                 Done &mdash; waiting for the others
-                <p className="mt-1 text-xs font-normal text-outreach-outline/70">
+                <p className="mt-1 text-xs font-normal text-cream/70">
                   You can keep chatting until the phase ends.
                 </p>
               </div>
@@ -751,7 +752,7 @@ export function Outreach({
                 onSent={() => setOstateTick((n) => n + 1)}
               />
             ) : activePartner ? (
-              <div className="flex flex-col overflow-hidden rounded-xl border-2 border-outreach-outline/40 bg-cream/70 shadow-[0_6px_18px_rgba(0,0,0,.18)]">
+              <div className="flex flex-col overflow-hidden rounded-xl border-2 border-outreach-outline/40 bg-[#efe7d3] shadow-[0_6px_18px_rgba(0,0,0,.45)]">
                 {/* Cross-chat notification: a DM from someone else. */}
                 {notification && (
                   <motion.button
@@ -924,7 +925,7 @@ export function Outreach({
                 </div>
               </div>
             ) : (
-              <div className="hidden h-[26rem] items-center justify-center rounded-xl border-2 border-dashed border-outreach-outline/30 bg-outreach-fg/10 px-6 text-center text-sm text-outreach-outline/60 lg:flex">
+              <div className="hidden h-[26rem] items-center justify-center rounded-xl border-2 border-dashed border-cream/25 bg-black/40 px-6 text-center text-sm text-cream/60 lg:flex">
                 Tap someone in the courtyard to talk to them.
               </div>
             )}
@@ -996,7 +997,7 @@ function BroadcastPanel({
   }
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border-2 border-outreach-outline/40 bg-cream/70 shadow-[0_6px_18px_rgba(0,0,0,.18)]">
+    <div className="flex flex-col overflow-hidden rounded-xl border-2 border-outreach-outline/40 bg-[#efe7d3] shadow-[0_6px_18px_rgba(0,0,0,.45)]">
       <div className="border-b border-outreach-outline/20 bg-outreach-fg/30 px-4 py-3">
         <p className="font-semibold text-outreach-outline">
           {mine ? "You have" : "Pride has"} taken over today&rsquo;s Outreach

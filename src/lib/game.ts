@@ -244,12 +244,12 @@ export async function endRoleOverview(roomId: string): Promise<void> {
     .eq("id", roomId);
 }
 
-// Host clicks Continue on the lore card. Sets a short timer on the room (still
-// in lore_intro phase). Every client sees the timer via realtime and plays the
-// "abyss flight" cutscene in sync (LoreIntro.tsx) — a 3s flight through the void
-// into the castle gate that ends on black ("entered the castle"). The host's
-// client schedules endLoreIntro() for when the timer expires (3.5s = the 3s clip
-// plus a brief black hold), at which point everyone lands on the next phase.
+// Entering the castle (private lobbies). The host's client calls this as soon as
+// it reaches lore_intro: a short timer on the room (still in lore_intro) while
+// everyone looks at the castle in the void (LoreIntro.tsx — no lore card or
+// flight video since 2026-12-02), then the host's client calls endLoreIntro()
+// when it expires and everyone lands on the next phase. Server rooms run the
+// same 3.5 s in vv_tick_room.
 export const LORE_ENTRY_SECONDS = 3.5;
 
 export async function beginLoreEntry(roomId: string): Promise<void> {

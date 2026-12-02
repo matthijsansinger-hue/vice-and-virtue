@@ -165,8 +165,7 @@ export function CourtVerdict({
               <CharacterAvatar
                 character={characters[defPlayer?.shown_as ?? def] ?? null}
                 initials={nameOf(def).charAt(0).toUpperCase()}
-                variant="full"
-                className="h-40 w-40 sm:h-48 sm:w-48"
+                className="h-40 w-40 shadow-[0_6px_18px_rgba(0,0,0,.5)] ring-4 ring-[#2b1a0e] sm:h-48 sm:w-48"
                 textClass="text-3xl"
               />
             </div>

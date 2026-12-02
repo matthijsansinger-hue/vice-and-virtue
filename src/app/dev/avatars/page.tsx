@@ -3,7 +3,7 @@
 // TEMP dev-only gallery to eyeball the avatar rendering — not linked anywhere.
 // Delete freely.
 
-import { CharacterAvatar } from "@/components/CharacterAvatar";
+import { DrawnCharacter } from "@/components/CharacterAvatar";
 import { HAIRSTYLES, FACE_SHAPES, SKIN_TONES, FACIAL_HAIR, DEFAULT_CHARACTER, type CharacterConfig } from "@/lib/character";
 
 const base: CharacterConfig = { ...DEFAULT_CHARACTER };
@@ -11,7 +11,7 @@ const base: CharacterConfig = { ...DEFAULT_CHARACTER };
 function Cell({ c, label }: { c: CharacterConfig; label: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-      <CharacterAvatar character={c} initials="" variant="badge" className="h-36 w-36" />
+      <DrawnCharacter character={c} initials="" variant="badge" className="h-36 w-36" />
       <span style={{ fontSize: 11, color: "#ddd" }}>{label}</span>
     </div>
   );

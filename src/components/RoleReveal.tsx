@@ -45,7 +45,7 @@ export function RoleReveal({
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="wood-desk-startscreen flex min-h-screen flex-col items-center justify-center bg-home-bg px-6 py-16 text-cream">
+    <main className="castle-void-bg flex min-h-screen flex-col items-center justify-center px-6 py-16 text-cream">
       {/* Card + "how a day works" panel side-by-side on desktop; stacked on
           mobile so the reveal moment fills the screen on both. */}
       <motion.div

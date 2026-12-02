@@ -58,7 +58,7 @@ export function RoleOverview({
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="wood-desk-startscreen flex min-h-screen flex-col items-center bg-home-bg px-4 pb-12 pt-10 text-cream">
+    <main className="castle-void-bg flex min-h-screen flex-col items-center px-4 pb-12 pt-10 text-cream">
       <motion.div
         className="w-full max-w-3xl"
         initial="hidden"

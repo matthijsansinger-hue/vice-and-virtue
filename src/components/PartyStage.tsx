@@ -37,20 +37,22 @@ export type StageSlot =
     }
   | { kind: "invited"; userId: string; name: string; character: CharacterConfig };
 
+// Every box is a 2:3 portrait (the full-body drawings); only the height is
+// set, the width follows from the aspect ratio.
 // Mobile: fixed sizes (the page scrolls). Desktop: the stage is a size
 // container that gets whatever height the Play screen has left, so the boxes
 // follow that height (100cqh, minus ~6rem for the name, crown and "Leave
 // party") up to their full size — the screen never has to scroll.
 const ME_BOX =
-  "h-40 w-40 sm:h-52 sm:w-52 " +
-  "lg:h-[clamp(6rem,calc(100cqh_-_6rem),18rem)] lg:w-[clamp(6rem,calc(100cqh_-_6rem),18rem)] " +
-  "xl:h-[clamp(6rem,calc(100cqh_-_6rem),22rem)] xl:w-[clamp(6rem,calc(100cqh_-_6rem),22rem)] " +
-  "2xl:h-[clamp(6rem,calc(100cqh_-_6rem),26rem)] 2xl:w-[clamp(6rem,calc(100cqh_-_6rem),26rem)]";
+  "aspect-[2/3] h-56 sm:h-72 " +
+  "lg:h-[clamp(6rem,calc(100cqh_-_6rem),26rem)] " +
+  "xl:h-[clamp(6rem,calc(100cqh_-_6rem),30rem)] " +
+  "2xl:h-[clamp(6rem,calc(100cqh_-_6rem),34rem)]";
 const SLOT_BOX =
-  "h-24 w-24 sm:h-32 sm:w-32 " +
-  "lg:h-[clamp(4.5rem,calc((100cqh_-_6rem)*0.62),11rem)] lg:w-[clamp(4.5rem,calc((100cqh_-_6rem)*0.62),11rem)] " +
-  "xl:h-[clamp(4.5rem,calc((100cqh_-_6rem)*0.65),14rem)] xl:w-[clamp(4.5rem,calc((100cqh_-_6rem)*0.65),14rem)] " +
-  "2xl:h-[clamp(4.5rem,calc((100cqh_-_6rem)*0.65),17rem)] 2xl:w-[clamp(4.5rem,calc((100cqh_-_6rem)*0.65),17rem)]";
+  "aspect-[2/3] h-36 sm:h-48 " +
+  "lg:h-[clamp(4.5rem,calc((100cqh_-_6rem)*0.65),17rem)] " +
+  "xl:h-[clamp(4.5rem,calc((100cqh_-_6rem)*0.65),20rem)] " +
+  "2xl:h-[clamp(4.5rem,calc((100cqh_-_6rem)*0.65),22rem)]";
 
 export function PartyStage({
   me,
@@ -95,7 +97,7 @@ export function PartyStage({
               character={loggedOut ? null : me.character}
               initials={initials}
               variant="full"
-              className={`${ME_BOX} border border-gold/35 bg-cream/5 shadow-[0_10px_30px_rgba(0,0,0,.45)]`}
+              className={`${ME_BOX} shadow-[0_10px_30px_rgba(0,0,0,.45)] ${loggedOut ? "border-2 border-gold/35 bg-cream/5" : ""}`}
               textClass="text-5xl"
             />
             {!loggedOut && me.level != null && (
@@ -193,9 +195,7 @@ function Slot({
           character={s.character}
           initials={s.name.slice(0, 2).toUpperCase()}
           variant="full"
-          className={`${SLOT_BOX} border bg-cream/5 shadow-[0_8px_22px_rgba(0,0,0,.4)] ${
-            invited ? "border-dashed border-gold/40 opacity-45" : "border-gold/35"
-          }`}
+          className={`${SLOT_BOX} shadow-[0_8px_22px_rgba(0,0,0,.4)] ${invited ? "opacity-45" : ""}`}
           textClass="text-3xl"
         />
         {!invited && (

@@ -144,7 +144,7 @@ export function RoleSelect({
   // Loading: the deal hasn't been fetched yet.
   if (!sel) {
     return (
-      <main className="constellations-bg flex min-h-screen flex-col items-center justify-center bg-reflection-bg px-6 text-cream">
+      <main className="castle-void-bg flex min-h-screen flex-col items-center justify-center px-6 text-cream">
         <p
           className={`animate-pulse text-2xl font-semibold ${heading}`}
           style={{ textShadow: "0 0 24px rgba(118,120,237,.55)" }}
@@ -164,7 +164,7 @@ export function RoleSelect({
     const pickableAnomalies = anomalies.filter((r) => owned.has(r.id)).length;
     return (
       <MotionConfig reducedMotion="user">
-      <main className="constellations-bg flex min-h-screen flex-col items-center bg-reflection-bg px-4 pb-10 pt-10 text-cream">
+      <main className="castle-void-bg flex min-h-screen flex-col items-center px-4 pb-10 pt-10 text-cream">
         <motion.div
           className="w-full max-w-2xl"
           initial="hidden"
@@ -306,7 +306,7 @@ export function RoleSelect({
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="constellations-bg flex min-h-screen flex-col items-center bg-reflection-bg px-4 pb-10 pt-10 text-cream">
+    <main className="castle-void-bg flex min-h-screen flex-col items-center px-4 pb-10 pt-10 text-cream">
       <motion.div
         className="w-full max-w-5xl"
         initial="hidden"

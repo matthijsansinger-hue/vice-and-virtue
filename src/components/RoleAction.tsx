@@ -177,7 +177,7 @@ export function RoleAction({
   if (myPlayer?.dead) {
     return (
       <MotionConfig reducedMotion="user">
-      <main className="flex min-h-screen flex-col items-center constellations-bg px-6 py-12 text-cream">
+      <main className="flex min-h-screen flex-col items-center castle-void-bg px-6 py-12 text-cream">
         <StatePanel accentRgb="153,27,27">
           <p className={`text-xs uppercase tracking-[0.3em] text-gold ${heading}`}>
             Day {room.day}
@@ -207,7 +207,7 @@ export function RoleAction({
   ) {
     return (
       <MotionConfig reducedMotion="user">
-      <main className="flex min-h-screen flex-col items-center constellations-bg px-4 pb-8 pt-16 text-cream">
+      <main className="flex min-h-screen flex-col items-center castle-void-bg px-4 pb-8 pt-16 text-cream">
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
@@ -251,7 +251,7 @@ export function RoleAction({
   if (myPlayer?.ready) {
     return (
       <MotionConfig reducedMotion="user">
-      <main className="constellations-bg flex min-h-screen flex-col items-center px-4 pb-8 pt-20 text-cream">
+      <main className="castle-void-bg flex min-h-screen flex-col items-center px-4 pb-8 pt-20 text-cream">
         <StatePanel accentRgb="227,181,16" pulse>
           <p className={`text-2xl font-bold text-gold ${heading}`}>Done!</p>
           <p className="mt-2 text-cream/70">
@@ -266,7 +266,7 @@ export function RoleAction({
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="flex min-h-screen flex-col items-center constellations-bg px-4 pb-8 pt-16 text-cream">
+    <main className="flex min-h-screen flex-col items-center castle-void-bg px-4 pb-8 pt-16 text-cream">
       <motion.div
         className="w-full max-w-4xl"
         initial="hidden"

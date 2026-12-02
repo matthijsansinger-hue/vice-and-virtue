@@ -37,7 +37,7 @@ import { TopBar } from "@/components/TopBar";
 import { PlayerNotices } from "@/components/PlayerNotices";
 import { RoleChangePopup } from "@/components/RoleChangePopup";
 import { AnimationProvider } from "@/components/animations/AnimationProvider";
-import { PhaseTransition } from "@/components/animations/PhaseTransition";
+import { PhaseIntro } from "@/components/PhaseIntro";
 import { AbilityOutcomeWatcher } from "@/components/animations/AbilityOutcomeWatcher";
 import type { Room, Player } from "@/lib/types";
 import { usePresence } from "@/lib/presence";
@@ -712,7 +712,7 @@ export default function RoomPage() {
     <AnimationProvider>
       <TopBar room={room} players={displayPlayers} myPlayer={myPlayer} />
       {phaseScreen}
-      <PhaseTransition room={room} />
+      <PhaseIntro room={room} />
       <AbilityOutcomeWatcher
         room={room}
         myPlayer={myPlayer}

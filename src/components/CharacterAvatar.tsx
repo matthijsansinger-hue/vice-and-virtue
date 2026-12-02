@@ -1,6 +1,19 @@
 "use client";
 
-// Renders a player's customizable character as an inline SVG bust (head, eyes,
+// Two renderers live here:
+//
+// CharacterAvatar — every PLAYER (2026-12-02): the hand-drawn boy or girl,
+//   picked by `character.gender` (the only choice left — customisation was
+//   removed). variant="badge" = the round head icon (public/characters/
+//   <boy|girl>-head.webp), used wherever a player shows as a small avatar or a
+//   bar; variant="full" = the full-body drawing (<boy|girl>-full.webp, 2:3) in a
+//   rounded gold frame — the home-screen party stage and the profile.
+//
+// DrawnCharacter — the old parametric SVG bust, kept for NPCs (the Market's
+//   merchant) and the dev gallery. Everything below up to CharacterAvatar is its
+//   drawing code.
+//
+// DrawnCharacter renders a character as an inline SVG bust (head, eyes,
 // hair, shoulders/collar) drawn parametrically from the config in
 // src/lib/character.ts — no image assets. Every part recolours from the chosen
 // skin / hair / eye / outfit colours and the hairstyle id.
@@ -771,7 +784,66 @@ function Eye({ cx, color, t, expr, uid, skin }: { cx: number; color: string; t: 
   );
 }
 
+// Bump when the art files change (the browser caches them hard).
+const ART_V = 1;
+
+export function characterArt(character: CharacterConfig, variant: "badge" | "full"): string {
+  const who = character.gender === "female" ? "girl" : "boy";
+  return `/characters/${who}-${variant === "full" ? "full" : "head"}.webp?v=${ART_V}`;
+}
+
+// A player's avatar: the boy or girl drawing. The caller sets the box size (and
+// any ring); "full" boxes should be 2:3 portrait (e.g. `aspect-[2/3] h-64`) so
+// the drawing isn't cropped. The gold frame on "full" is built in.
 export function CharacterAvatar({
+  character,
+  initials,
+  className = "",
+  textClass = "text-xs",
+  variant = "badge",
+}: {
+  character: CharacterConfig | null;
+  initials: string;
+  className?: string; // box size + ring/border, from the caller
+  textClass?: string; // initials font size for the no-character fallback
+  variant?: "badge" | "full";
+}) {
+  const round = variant === "badge";
+  const shape = round ? "rounded-full" : "rounded-2xl";
+
+  if (!character) {
+    return (
+      <span
+        className={`flex items-center justify-center ${shape} ${round ? "bg-[#372155]" : ""} font-semibold text-cream ${textClass} ${className}`}
+      >
+        {initials}
+      </span>
+    );
+  }
+
+  return (
+    <span className={`relative block shrink-0 overflow-hidden ${shape} ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={characterArt(character, variant)}
+        alt=""
+        draggable={false}
+        decoding="async"
+        className="absolute inset-0 h-full w-full select-none object-cover"
+      />
+      {!round && (
+        // The smooth gold frame, drawn over the art's edge.
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-2xl border-[3px] border-gold shadow-[inset_0_0_0_1px_rgba(0,0,0,.25),inset_0_0_18px_rgba(0,0,0,.18)]"
+        />
+      )}
+    </span>
+  );
+}
+
+// The old parametric SVG bust — NPCs only (the merchant) + the dev gallery.
+export function DrawnCharacter({
   character,
   initials,
   className = "",

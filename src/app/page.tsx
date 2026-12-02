@@ -560,7 +560,7 @@ export default function HomePage() {
   const lvl = econ ? levelFromXp(econ.xp) : null;
   return (
     <MotionConfig reducedMotion="user">
-    <main className="wood-desk-startscreen min-h-screen bg-home-bg text-cream">
+    <main className="castle-void-bg min-h-screen text-cream">
       {/* ---- Content column ----
           Desktop Play is one screen: the column is exactly the viewport and
           the character stage takes whatever height is left, so nothing

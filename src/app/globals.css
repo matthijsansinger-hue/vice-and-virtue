@@ -80,7 +80,75 @@ body {
   background-repeat: no-repeat, no-repeat;
 }
 
-/* Outreach phase — sketched castle-courtyard backdrop tinted into
+/* The castle in the void (hand-drawn, 2026-12-02) — the chalk castle
+   on its floating island under the moon. Home screen (hub), game start
+   (role select, the cast, the castle entry, role reveal) and the
+   role-action phase. A light night wash keeps cream text crisp. */
+.castle-void-bg {
+  isolation: isolate;
+  background-color: #131222; /* the drawing's sky at its edges */
+}
+.castle-void-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #131222;
+  background-image:
+    linear-gradient(rgba(10, 9, 22, 0.28), rgba(10, 9, 22, 0.28)),
+    url("/castle-void-bg.webp?v=1");
+  background-size: 100% 100%, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+}
+/* Portrait screens: `cover` would zoom in on the middle tower. Show the
+   whole castle instead — at 172vw wide its island (58% of the drawing)
+   just fills the screen — and feather the picture's top and bottom
+   edges into the sky colour so there's no seam. */
+@media (max-aspect-ratio: 1/1) {
+  .castle-void-bg::before {
+    background-image:
+      linear-gradient(rgba(10, 9, 22, 0.28), rgba(10, 9, 22, 0.28)),
+      linear-gradient(#131222 0%, rgba(19, 18, 34, 0) 16%, rgba(19, 18, 34, 0) 84%, #131222 100%),
+      url("/castle-void-bg.webp?v=1");
+    background-size: 100% 100%, 172vw 119.5vw, 172vw auto;
+    background-position: center, center, center;
+    background-repeat: no-repeat, no-repeat, no-repeat;
+  }
+}
+
+/* Outreach (hand-drawn, 2026-12-02) — two hooded figures, one blue, one
+   red, whispering on black. The drawing's edges are black except the
+   cloaks running off the bottom, so it's anchored to the bottom and the
+   rest of the screen is plain black. A dark wash keeps it behind the UI. */
+.outreach-whisper-bg {
+  isolation: isolate;
+  background-color: #000;
+}
+.outreach-whisper-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #000;
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
+    url("/outreach-whisper-bg.webp?v=1");
+  background-size: 100% 100%, cover;
+  background-position: center, center 75%;
+  background-repeat: no-repeat, no-repeat;
+}
+@media (max-aspect-ratio: 1/1) {
+  .outreach-whisper-bg::before {
+    background-size: 100% 100%, 125vw auto;
+    background-position: center, center bottom;
+  }
+}
+
+/* Outreach phase (until 2026-12-02; still the store recap) — sketched
+   castle-courtyard backdrop tinted into
    the existing outreach palette (grey-green bg / olive fg / brown
    outline). The image is multiplied against the outreach bg colour
    so the sketch lines stay visible but the palette is preserved. */

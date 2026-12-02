@@ -1,12 +1,14 @@
-// The customizable player "character" — a stylized shoulder-up portrait drawn
-// entirely as an inline SVG by <CharacterAvatar/> (src/components/CharacterAvatar.tsx).
-// There are NO image assets: the head, eyes, hair and collar are vector shapes
-// recoloured from the config, so any colour/style combination is free.
+// The player "character". Since 2026-12-02 players only choose between the
+// hand-drawn boy and girl (`gender`: "male" = boy, "female" = girl), rendered
+// from public/characters/ by <CharacterAvatar/>. The other fields below are
+// left over from the old SVG character builder: old profiles still carry them,
+// and <DrawnCharacter/> (NPCs like the Market's merchant) still draws from them,
+// but nothing reads them for players any more.
 //
 // The config is stored on `profiles.appearance` (jsonb — "character" is a
-// reserved SQL word, hence the column name). This file is the single source of
-// truth for every option; the avatar maps `hair` (a style id) to a set of SVG
-// paths and the four colour fields to hex fills.
+// reserved SQL word, hence the column name). Accounts that never picked get a
+// seeded random one (randomCharacter / withDefaultCharacter), so about half are
+// boys and half girls until they choose.
 
 export type Gender = "male" | "female";
 export type Expression = "neutral" | "happy" | "angry" | "sad" | "scared";
