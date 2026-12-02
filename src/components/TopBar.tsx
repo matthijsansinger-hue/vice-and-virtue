@@ -160,7 +160,7 @@ export function TopBar({
 
   return (
     <>
-      <div className="fixed top-0 left-0 right-0 z-40 flex items-center gap-2 border-b border-gold/30 bg-home-bg/85 px-3 py-2 shadow-[0_2px_12px_rgba(0,0,0,.3)] backdrop-blur">
+      <div className="night-glass fixed top-0 left-0 right-0 z-40 flex items-center gap-2 border-b border-gold/20 px-3 py-2">
         {/* Day */}
         <span className={`shrink-0 text-xs font-semibold uppercase tracking-[0.2em] text-gold ${heading}`}>
           Day {room.day}

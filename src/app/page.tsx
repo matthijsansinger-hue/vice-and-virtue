@@ -12,7 +12,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormE
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, MotionConfig } from "framer-motion";
-import { heading, staggerContainer, fadeUp, plaqueStyle, PlaqueLayers, SoulEnergyText } from "@/components/ui/royal";
+import { heading, staggerContainer, fadeUp, plaqueStyle, nightPlaqueStyle, PlaqueLayers, SoulEnergyText } from "@/components/ui/royal";
 import {
   IconPlayerPlay,
   IconMasksTheater,
@@ -570,7 +570,7 @@ export default function HomePage() {
         {/* Top bar. Desktop: logo + tabs on the left, currencies / daily /
             settings on the right, sticky so the tabs stay in reach. Mobile:
             currencies + icons only (tabs live in the bottom nav). */}
-        <header className="flex items-center gap-2 border-b border-gold/20 px-4 py-3 lg:sticky lg:top-0 lg:z-30 lg:gap-6 lg:bg-[#2b1e13]/90 lg:px-6 lg:py-2.5 lg:backdrop-blur">
+        <header className="flex items-center gap-2 border-b border-gold/20 px-4 py-3 lg:sticky lg:top-0 lg:z-30 lg:gap-6 lg:px-6 lg:py-2.5 lg:night-glass">
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Sections">
             <button
               type="button"
@@ -609,11 +609,11 @@ export default function HomePage() {
               <>
                 {econ ? (
                   <motion.div variants={fadeUp} initial="hidden" animate="show" className="flex items-center gap-2">
-                    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border-[3px] border-teal-400/70 bg-panel px-2.5 py-1.5 text-sm shadow-[0_0_10px_rgba(45,212,191,0.4)] sm:px-3.5 ${heading}`} title="Life Proficiency">
+                    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border-[3px] border-teal-400/70 night-glass-chip px-2.5 py-1.5 text-sm shadow-[0_0_10px_rgba(45,212,191,0.4)] sm:px-3.5 ${heading}`} title="Life Proficiency">
                       <LifeProficiencyIcon size={16} />
                       <span className="font-semibold text-teal-300">{econ.le}</span> <span className="text-teal-300">{LE_ABBR}</span>
                     </span>
-                    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border-2 border-pink-400/80 bg-panel px-2.5 py-1.5 text-sm shadow-[0_0_10px_rgba(244,114,182,0.45)] sm:px-3.5 ${heading}`} title={MANO_NAME}>
+                    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border-2 border-pink-400/80 night-glass-chip px-2.5 py-1.5 text-sm shadow-[0_0_10px_rgba(244,114,182,0.45)] sm:px-3.5 ${heading}`} title={MANO_NAME}>
                       <ManoIcon size={16} />
                       <span className="font-semibold text-pink-300">{econ.mano}</span>
                     </span>
@@ -728,7 +728,7 @@ export default function HomePage() {
       )}
 
       {/* ---- Mobile bottom nav ---- */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-gold/30 bg-[#3a281a] px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 lg:hidden">
+      <nav className="night-glass fixed inset-x-0 bottom-0 z-20 flex border-t border-gold/20 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 lg:hidden">
         {NAV.map(({ id, label, Icon }) => (
           <button
             key={id}
@@ -1499,21 +1499,9 @@ function RolesSection({
           a semi-transparent panel over it. */}
       {sel && (
         <RoleCardPopup role={sel} onClose={() => setOpen(null)}>
-          <div className={`text-xl font-semibold tracking-wide text-gold ${heading}`}>{sel.name}</div>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            <span className="rounded-full border border-gold/40 bg-black/40 px-2 py-0.5 text-[10px] uppercase tracking-wide text-cream/85">
-              {sel.camp === "vice" ? "Vice" : sel.camp === "neutral" ? "Anomaly" : "Virtue"}
-            </span>
-            {!sel.anomaly && (
-              <span className="rounded-full border border-gold/40 bg-black/40 px-2 py-0.5 text-[10px] uppercase tracking-wide text-cream/85">
-                {sel.roleClass ? ROLE_CLASSES[sel.roleClass].label : "Filler"}
-              </span>
-            )}
-            <span className="rounded-full border border-gold/40 bg-black/40 px-2 py-0.5 text-[10px] uppercase tracking-wide text-cream/85">
-              <SoulEnergyText>{sel.cost}</SoulEnergyText>
-            </span>
-          </div>
-          <p className="mt-2.5 text-sm leading-relaxed text-cream/95"><SoulEnergyText>{sel.description}</SoulEnergyText></p>
+          {/* Just the ability (2026-12-02): name + cost, then the one-line
+              ability — no camp/class chips or long description. */}
+          <RoleAbility role={sel} />
           {/* This character's win-badge progress (every role, incl. the
               anomaly Wandering Soul, has the per-tier matrix). */}
           <div className="mt-3 border-t border-gold/20 pt-3">
@@ -1558,15 +1546,7 @@ function RolesSection({
             </>
           }
         >
-          <div className={`text-xl font-semibold tracking-wide text-gold ${heading}`}>{unlockRole.name}</div>
-          <div className="text-xs uppercase tracking-wide text-cream/75">
-            {unlockRole.camp === "vice" ? "Vice" : unlockRole.camp === "neutral" ? "Anomaly" : "Virtue"}
-            {" · "}
-            {unlockRole.anomaly ? "Neutral" : unlockRole.roleClass ? ROLE_CLASSES[unlockRole.roleClass].label : "Filler"}
-            {" · "}
-            <SoulEnergyText>{unlockRole.cost}</SoulEnergyText>
-          </div>
-          <p className="mt-2 text-[13px] leading-snug text-cream/95"><SoulEnergyText>{unlockRole.description}</SoulEnergyText></p>
+          <RoleAbility role={unlockRole} />
           {/* This character's win-badge progress. */}
           <div className="mt-3 border-t border-gold/20 pt-3">
             <div className="text-[11px] font-semibold uppercase tracking-widest text-cream/65">Your wins as {unlockRole.name}</div>
@@ -1577,6 +1557,24 @@ function RolesSection({
         </RoleCardPopup>
       )}
     </motion.div>
+  );
+}
+
+// The text in a Roles-tab popup: the role's name with its cost, then its
+// one-line ability (RoleDef.ability) — nothing else.
+function RoleAbility({ role }: { role: RoleDef }) {
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <div className={`min-w-0 text-xl font-semibold tracking-wide text-gold ${heading}`}>{role.name}</div>
+        <span className="shrink-0 rounded-full border border-gold/40 bg-black/40 px-2 py-0.5 text-[11px] font-semibold text-cream/90">
+          <SoulEnergyText>{role.cost}</SoulEnergyText>
+        </span>
+      </div>
+      <p className="mt-2 text-[15px] leading-snug text-cream/95">
+        <SoulEnergyText>{role.ability}</SoulEnergyText>
+      </p>
+    </>
   );
 }
 
@@ -1864,7 +1862,7 @@ function HudIcon({ label, onClick, badge, children, state }: { label: string; on
         ? "border border-cream/15 text-cream/35"
         : "border border-gold/50 text-cream";
   return (
-    <button onClick={onClick} aria-label={label} className={`relative flex h-10 w-10 items-center justify-center rounded-lg bg-panel transition-colors hover:bg-cream/10 ${ring}`}>
+    <button onClick={onClick} aria-label={label} className={`night-glass-chip relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-cream/10 ${ring}`}>
       {children}
       {badge && (
         <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-home-bg bg-gold px-1 text-[10px] font-semibold text-home-bg">
@@ -1913,9 +1911,9 @@ function PlayControls({
         initial="hidden"
         animate="show"
         className="relative mx-auto mt-6 max-w-md overflow-hidden rounded-xl border-2 border-gold/60 p-4 text-center lg:mt-3 lg:max-w-4xl lg:shrink-0 lg:px-6"
-        style={plaqueStyle(true)}
+        style={nightPlaqueStyle(true)}
       >
-        <PlaqueLayers />
+        <PlaqueLayers wood={false} />
         {/* Desktop: timer | queue status | cancel, side by side. */}
         <div className="relative lg:flex lg:items-center lg:gap-8 lg:text-left">
           <div className="lg:shrink-0">
@@ -1974,9 +1972,9 @@ function PlayControls({
           whileTap={busy || leaderName ? undefined : { scale: 0.98 }}
           transition={{ type: "spring", stiffness: 380, damping: 24 }}
           className="group relative flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-gold/45 px-1.5 py-2.5 disabled:opacity-50 sm:px-3 lg:py-4"
-          style={plaqueStyle()}
+          style={nightPlaqueStyle()}
         >
-          <PlaqueLayers shine />
+          <PlaqueLayers shine wood={false} />
           <span className="relative text-[9px] font-semibold uppercase tracking-widest text-cream/55 sm:text-[10px] lg:text-[11px]">Game mode</span>
           <span className={`relative mt-0.5 text-center text-sm font-semibold leading-tight tracking-wide text-cream sm:text-lg lg:text-xl ${heading}`}>{MODE_LABEL[mode]}</span>
           <span className="relative mt-1 max-w-full truncate text-[10px] font-semibold text-gold/80 lg:text-[11px]">
@@ -1987,7 +1985,8 @@ function PlayControls({
         {leaderName ? (
           // A party member waits for the leader to start.
           <div
-            className={`flex min-w-0 flex-col items-center justify-center rounded-xl border-2 border-gold/30 bg-black/25 px-1.5 py-2.5 text-center sm:px-3 ${heading}`}
+            className={`flex min-w-0 flex-col items-center justify-center rounded-xl border-2 border-gold/30 px-1.5 py-2.5 text-center sm:px-3 ${heading}`}
+            style={nightPlaqueStyle()}
           >
             <span className="text-[9px] font-semibold uppercase tracking-widest text-cream/55 sm:text-[10px] lg:text-[11px]">In a party</span>
             <span className="mt-0.5 line-clamp-2 max-w-full text-sm font-semibold leading-tight text-cream sm:text-base lg:text-lg">Waiting for {leaderName}</span>
@@ -2055,9 +2054,9 @@ function ClassesButton({
       transition={{ type: "spring", stiffness: 380, damping: 24 }}
       aria-label={`Your classes: ${ROLE_CLASSES[classPref.vice].label} and ${ROLE_CLASSES[classPref.virtue].label}. Change`}
       className="group relative flex min-w-0 flex-col items-stretch justify-center overflow-hidden rounded-xl border-2 border-gold/45 px-1.5 py-2 disabled:opacity-50 sm:px-2.5 sm:py-2.5 lg:px-3 lg:py-3"
-      style={plaqueStyle()}
+      style={nightPlaqueStyle()}
     >
-      <PlaqueLayers shine />
+      <PlaqueLayers shine wood={false} />
       <span className="relative flex items-center justify-center gap-1 text-[9px] font-semibold uppercase tracking-widest text-cream/55 sm:text-[10px] lg:text-[11px]">
         <IconAdjustmentsHorizontal size={13} aria-hidden className="hidden sm:block" />
         <span className="sm:hidden">Classes</span>
@@ -2080,9 +2079,9 @@ function SignUpPrompt({ onSignUp, onLogIn }: { onSignUp: () => void; onLogIn: ()
       initial="hidden"
       animate="show"
       className="relative mx-auto mt-6 max-w-md overflow-hidden rounded-xl border-2 border-gold/60 p-5 text-center lg:mt-3 lg:w-full lg:max-w-4xl lg:shrink-0 lg:px-6"
-      style={plaqueStyle(true)}
+      style={nightPlaqueStyle(true)}
     >
-      <PlaqueLayers />
+      <PlaqueLayers wood={false} />
       {/* Desktop: the pitch on the left, the two buttons on the right. */}
       <div className="relative lg:flex lg:items-center lg:gap-8 lg:text-left">
         <div className="lg:min-w-0 lg:flex-1">

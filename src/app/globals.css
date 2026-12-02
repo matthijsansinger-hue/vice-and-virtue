@@ -118,6 +118,24 @@ body {
   }
 }
 
+/* Night glass (2026-12-02) — the frosted, see-through bar material that
+   goes with the castle-in-the-void backgrounds, replacing the solid brown
+   bars: the hub's top bar + mobile bottom nav and the in-game TopBar. A
+   sky-tinted wash (#131222) with a strong blur, a hairline top highlight
+   and a faint gold edge. Tailwind utilities, so `lg:night-glass` works. */
+@utility night-glass {
+  background-color: rgba(19, 18, 34, 0.42);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 4px 22px rgba(0, 0, 0, 0.3);
+}
+/* The small controls on a night-glass bar (currency pills, icon buttons). */
+@utility night-glass-chip {
+  background-color: rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
 /* LoreIntro's zoomable copy of the castle picture: exactly the size and
    place `.castle-void-bg` paints it (cover on landscape; 172vw wide with
    feathered edges on portrait), so the hand-over is seamless and the zoom

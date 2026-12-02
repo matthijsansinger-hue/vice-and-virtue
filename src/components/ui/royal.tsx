@@ -70,18 +70,37 @@ export function plaqueStyle(accent?: boolean): CSSProperties {
   };
 }
 
-// The plaque's texture layers: a faint wood-grain overlay plus (optionally)
-// the diagonal shine sweep that fires on `.group:hover`. Render as the first
-// children of a `group relative overflow-hidden` plaque; all sibling content
-// needs `relative` so it stacks above these absolute layers.
-export function PlaqueLayers({ shine }: { shine?: boolean }) {
+// The night version (2026-12-02) for the Play screen, which sits on the castle
+// in the void: midnight-indigo glass instead of brown wood (same gold edge from
+// the caller). Pair with <PlaqueLayers wood={false} />.
+export function nightPlaqueStyle(accent?: boolean): CSSProperties {
+  return {
+    background: accent
+      ? "linear-gradient(160deg, rgba(78,74,138,.8) 0%, rgba(40,38,82,.86) 60%, rgba(22,21,46,.92) 100%)"
+      : "linear-gradient(160deg, rgba(62,60,112,.74) 0%, rgba(33,32,68,.82) 60%, rgba(18,17,38,.9) 100%)",
+    backdropFilter: "blur(8px)",
+    WebkitBackdropFilter: "blur(8px)",
+    boxShadow: accent
+      ? "0 8px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.1), inset 0 0 0 1px rgba(227,181,16,.15)"
+      : "0 6px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08)",
+  };
+}
+
+// The plaque's texture layers: a faint wood-grain overlay (off for the night
+// plaque) plus (optionally) the diagonal shine sweep that fires on
+// `.group:hover`. Render as the first children of a `group relative
+// overflow-hidden` plaque; all sibling content needs `relative` so it stacks
+// above these absolute layers.
+export function PlaqueLayers({ shine, wood = true }: { shine?: boolean; wood?: boolean }) {
   return (
     <>
-      <span
-        className="pointer-events-none absolute inset-0 opacity-[0.12] mix-blend-overlay"
-        style={{ backgroundImage: "url('/wood-cartoon.jpg')", backgroundSize: "cover", backgroundPosition: "center" }}
-        aria-hidden
-      />
+      {wood && (
+        <span
+          className="pointer-events-none absolute inset-0 opacity-[0.12] mix-blend-overlay"
+          style={{ backgroundImage: "url('/wood-cartoon.jpg')", backgroundSize: "cover", backgroundPosition: "center" }}
+          aria-hidden
+        />
+      )}
       {shine && <span className="play-card-shine pointer-events-none absolute inset-0" aria-hidden />}
     </>
   );
