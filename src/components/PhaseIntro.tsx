@@ -44,10 +44,43 @@ export function PhaseIntro({ room }: { room: Room }) {
   const [doneKey, setDoneKey] = useState<string | null>(null);
   const done = useCallback(() => setDoneKey(key), [key]);
 
-  const def = INTROS[room.phase];
   // Moving on to any other phase drops a still-running intro (new key).
-  if (!def || key === mountKey || key === doneKey) return null;
+  if (key === mountKey || key === doneKey) return null;
+  if (afterCastleEntry(room)) return <FromBlack key={key} onDone={done} />;
+  const def = INTROS[room.phase];
+  if (!def) return null;
   return <IntroLayer key={key} def={def} onDone={done} />;
+}
+
+// The castle entry (LoreIntro.tsx) ends on black; the screen right after it
+// fades in from that black: the role reveal ('random' deal) or, when players
+// picked their own roles, the first role action.
+function afterCastleEntry(room: Room): boolean {
+  return (
+    room.phase === "role_reveal" ||
+    (room.phase === "role_action" && room.day === 1 && room.role_assign_mode === "choose")
+  );
+}
+
+const FROM_BLACK_MS = 700;
+
+function FromBlack({ onDone }: { onDone: () => void }) {
+  const [lifted, setLifted] = useState(false);
+  useEffect(() => {
+    const a = setTimeout(() => setLifted(true), 60);
+    const b = setTimeout(onDone, 60 + FROM_BLACK_MS);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [onDone]);
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none fixed inset-0 z-[100] bg-black"
+      style={{ opacity: lifted ? 0 : 1, transition: `opacity ${FROM_BLACK_MS}ms ease-out` }}
+    />
+  );
 }
 
 function IntroLayer({ def, onDone }: { def: Intro; onDone: () => void }) {

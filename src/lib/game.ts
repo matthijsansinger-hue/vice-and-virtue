@@ -244,23 +244,12 @@ export async function endRoleOverview(roomId: string): Promise<void> {
     .eq("id", roomId);
 }
 
-// Entering the castle (private lobbies). The host's client calls this as soon as
-// it reaches lore_intro: a short timer on the room (still in lore_intro) while
-// everyone looks at the castle in the void (LoreIntro.tsx — no lore card or
-// flight video since 2026-12-02), then the host's client calls endLoreIntro()
-// when it expires and everyone lands on the next phase. Server rooms run the
-// same 3.5 s in vv_tick_room.
-export const LORE_ENTRY_SECONDS = 3.5;
-
-export async function beginLoreEntry(roomId: string): Promise<void> {
-  const endsAt = new Date(
-    Date.now() + LORE_ENTRY_SECONDS * 1000
-  ).toISOString();
-  await supabase
-    .from("rooms")
-    .update({ phase_ends_at: endsAt })
-    .eq("id", roomId);
-}
+// Entering the castle (lore_intro) is a ~4 s scene with nothing to press
+// (LoreIntro.tsx, 2026-12-02): in private lobbies the host's client calls
+// endLoreIntro() 3.6 s after arriving; server rooms advance in vv_tick_room
+// (majority ready → 3.5 s → next phase), nudged by the players' ticks.
+// (beginLoreEntry / LORE_ENTRY_SECONDS — the old Continue-then-flight timer —
+// were removed with the lore card.)
 
 // Called by the host's client when the lore-entry timer expires.
 // 'random' rooms go to role_reveal (you haven't seen your secretly-dealt
