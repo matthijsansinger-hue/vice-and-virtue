@@ -86,6 +86,17 @@ export function nightPlaqueStyle(accent?: boolean): CSSProperties {
   };
 }
 
+// The night popup panel (2026-12-03): the hub's modals (game mode, classes,
+// daily reward, settings, join code, party invite) in solid dark blue instead
+// of brown, matching nightPlaqueStyle and the castle in the void. Solid enough
+// that text never depends on what's behind it.
+export function nightPanelStyle(): CSSProperties {
+  return {
+    background: "linear-gradient(165deg, #2d2b58 0%, #1e1d42 55%, #14132e 100%)",
+    boxShadow: "0 24px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08)",
+  };
+}
+
 // The plaque's texture layers: a faint wood-grain overlay (off for the night
 // plaque) plus (optionally) the diagonal shine sweep that fires on
 // `.group:hover`. Render as the first children of a `group relative

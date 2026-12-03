@@ -19,12 +19,12 @@ const SLIDES: Slide[] = [
     text: "You take on a secret role with its own power, and start with 100 Soul Energy to spend on it. Every day then flows through three phases: Reflection, Action, and Consultation.",
   },
   {
-    img: "/reflection-bg.png",
+    img: "/castle-void-bg.webp?v=1",
     title: "1 · Reflection — Role action",
     text: "The day begins in Reflection. First, use your secret role's power — your Role action. It costs Soul Energy, the resource you spend on abilities and Market items, so spend it where it counts.",
   },
   {
-    img: "/minigame-bg.png",
+    img: "/castle-void-bg.webp?v=1",
     title: "1 · Reflection — The Quiz",
     text: "Then the Quiz: everyone makes one secret choice. Take 100 Soul Energy, or give up the reward for a whisper about two players — that they're on opposite sides, or that at least one of them is a Vice or Virtue. Points or information — nobody sees what you picked.",
   },

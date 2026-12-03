@@ -12,7 +12,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormE
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, MotionConfig } from "framer-motion";
-import { heading, staggerContainer, fadeUp, plaqueStyle, nightPlaqueStyle, PlaqueLayers, SoulEnergyText } from "@/components/ui/royal";
+import { heading, staggerContainer, fadeUp, plaqueStyle, nightPlaqueStyle, nightPanelStyle, PlaqueLayers, SoulEnergyText } from "@/components/ui/royal";
 import {
   IconPlayerPlay,
   IconMasksTheater,
@@ -1869,10 +1869,15 @@ function HudIcon({ label, onClick, badge, children, state }: { label: string; on
         ? "border border-cream/15 text-cream/35"
         : "border border-gold/50 text-cream";
   return (
-    <button onClick={onClick} aria-label={label} className={`night-glass-chip relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-cream/10 ${ring}`}>
+    <button
+      onClick={onClick}
+      aria-label={label}
+      className={`relative flex h-10 w-10 items-center justify-center rounded-lg transition-[filter] hover:brightness-125 ${ring}`}
+      style={{ background: nightPlaqueStyle().background }}
+    >
       {children}
       {badge && (
-        <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-home-bg bg-gold px-1 text-[10px] font-semibold text-home-bg">
+        <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-[#14132e] bg-gold px-1 text-[10px] font-semibold text-home-bg">
           {badge}
         </span>
       )}
@@ -2209,8 +2214,12 @@ function SettingsRow({
 
 function Overlay({ onClose, dismissable = true, wide = false, children }: { onClose: () => void; dismissable?: boolean; wide?: boolean; children: ReactNode }) {
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4" onClick={dismissable ? onClose : undefined}>
-      <div className={`relative w-full ${wide ? "max-w-lg" : "max-w-sm"} rounded-2xl border border-gold/55 bg-home-bg p-5`} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#07061a]/75 p-4 backdrop-blur-sm" onClick={dismissable ? onClose : undefined}>
+      <div
+        className={`relative w-full ${wide ? "max-w-lg" : "max-w-sm"} rounded-2xl border border-gold/55 p-5`}
+        style={nightPanelStyle()}
+        onClick={(e) => e.stopPropagation()}
+      >
         {dismissable && (
           <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 text-cream/70 transition-colors hover:text-cream">
             <IconX size={20} aria-hidden />

@@ -13,7 +13,7 @@ import {
   IconTrophy,
   IconUsersPlus,
 } from "@tabler/icons-react";
-import { CornerFrame, PlaqueLayers, heading, plaqueStyle } from "./ui/royal";
+import { CornerFrame, PlaqueLayers, heading, nightPlaqueStyle } from "./ui/royal";
 import type { QueueKind } from "@/lib/matchmaking";
 
 export type ModeChoice = "private" | "public" | "ranked" | "join";
@@ -81,9 +81,9 @@ export function GameModePicker({
               className={`group relative flex items-start gap-3 overflow-hidden rounded-xl border-2 p-3.5 text-left ${
                 isSelected ? "border-gold" : "border-gold/30"
               }`}
-              style={plaqueStyle(isSelected)}
+              style={nightPlaqueStyle(isSelected)}
             >
-              <PlaqueLayers shine />
+              <PlaqueLayers shine wood={false} />
               <CornerFrame accent={isSelected} />
               <span
                 className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${

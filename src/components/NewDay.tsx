@@ -56,7 +56,7 @@ export function NewDay({
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="constellations-bg flex min-h-screen flex-col items-center justify-center px-6 text-cream">
+    <main className="castle-void-bg flex min-h-screen flex-col items-center justify-center px-6 text-cream">
       {/* The day number rises out of an enchanted aura — a quiet, magical
           beat between days. */}
       <motion.p
@@ -74,7 +74,7 @@ export function NewDay({
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: "spring", stiffness: 200, damping: 18, delay: 0.15 }}
           className={`relative text-6xl font-bold text-cream ${heading}`}
-          style={{ textShadow: "0 0 30px rgba(118,120,237,.6)" }}
+          style={{ textShadow: "0 2px 18px rgba(0,0,0,.8), 0 0 30px rgba(227,181,16,.35)" }}
         >
           Day {nextDay}
         </motion.h1>
