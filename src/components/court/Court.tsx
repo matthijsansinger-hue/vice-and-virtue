@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { heading, PhaseTimer } from "@/components/ui/royal";
 import { setReady } from "@/lib/game";
 import { supabase } from "@/lib/supabase";
-import { pacers } from "@/lib/bots";
+import { pacers, tickRoom } from "@/lib/bots";
 import { displayedName } from "@/lib/swaps";
 import { gameColors } from "@/lib/gameColors";
 import { canAct, useCourtState, type CourtStep } from "@/lib/court";
@@ -95,22 +95,40 @@ export function Court({
   const endsAt = room.phase_ends_at ? Date.parse(room.phase_ends_at) : null;
   const remaining = endsAt ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : null;
 
-  // Private lobbies: once a step's clock has run out, EVERY phone nudges the
-  // court (court_tick_any, migration 148), so it moves on even when the host's
-  // phone is locked or offline. The server decides what's due.
-  const overdue = !room.server_hosted && endsAt !== null && now > endsAt + 2000;
   const meId = myPlayer?.id ?? null;
-  useEffect(() => {
-    if (!overdue || !meId) return;
-    const nudge = () => void supabase.rpc("court_tick_any", { p_room_id: room.id, p_player_id: meId });
-    nudge();
-    const t = setInterval(nudge, 3000);
-    return () => clearInterval(t);
-  }, [overdue, meId, room.id]);
 
   // Done / Continue: the active humans set the pace (bots always count as done).
   const pace = pacers(players.filter((p) => canAct(p)));
   const ready = pace.filter((p) => p.ready).length;
+
+  // Nudge the step machine at once — instead of waiting for the next scheduled
+  // tick (2–4 s) — when a step's clock has run out, or when more than half
+  // have pressed Continue on the settlement (migration 153 moves on then). In
+  // private lobbies EVERY phone does it (court_tick_any, migration 148), so it
+  // moves on even when the host's phone is locked or offline; in public /
+  // ranked rooms it's tick_room. The server decides what's due. (Awaited via
+  // .then — a supabase call that's never consumed is never sent.)
+  const settleMajority = step === "settlement" && pace.length > 0 && ready * 2 > pace.length;
+  const overdue = endsAt !== null && now > endsAt + (room.server_hosted ? 500 : 2000);
+  const nudgeCourt = (overdue || settleMajority) && !!meId;
+  useEffect(() => {
+    if (!nudgeCourt || !meId) return;
+    let left = 6;
+    const nudge = () => {
+      if (left-- <= 0) return;
+      if (room.server_hosted) void tickRoom(room.id, meId).catch(() => false);
+      else
+        supabase
+          .rpc("court_tick_any", { p_room_id: room.id, p_player_id: meId })
+          .then(
+            () => {},
+            () => {}
+          );
+    };
+    nudge();
+    const t = setInterval(nudge, 1500);
+    return () => clearInterval(t);
+  }, [nudgeCourt, meId, room.id, room.server_hosted]);
   const showDone = step !== "verdict" && canAct(myPlayer);
 
   return (

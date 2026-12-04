@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
 import type { Player, Room } from "./types";
 import { fireHostAdvance } from "./hostAdvance";
-import { pacers } from "./bots";
+import { pacers, tickRoom } from "./bots";
 
 // Seconds of countdown once a majority has pressed Continue/Proceed.
 export const CONTINUE_SECONDS = 10;
@@ -211,6 +211,32 @@ export function useMajorityAdvance(opts: {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, isHost, now, endsAtMs, majority, everyoneReady, auto, majorityNow]);
+
+  // Continue screens in server rooms (public / ranked): the server decides
+  // (vv_srv_continue, migration 153), but it only looks every 2–4 s. So the
+  // moment a majority is in, or the clock has run out, every phone nudges it
+  // (tick_room) — the skip is then as immediate as in a private lobby. The
+  // server checks for itself, so a nudge on stale flags can't skip anything.
+  const majorityIn = total > 0 && readyCount * 2 > total;
+  const clockOut = endsAtMs !== null && now >= endsAtMs;
+  const nudgeServer =
+    auto && enabled && room.server_hosted && !!myPlayer && (majorityIn || clockOut);
+  const myId = myPlayer?.id ?? null;
+  useEffect(() => {
+    if (!nudgeServer || !myId) return;
+    // A tick another phone is already running is skipped server-side, so try
+    // again shortly until this screen is gone — a few times at most (a phone
+    // whose clock runs ahead mustn't keep nudging; the 4 s presence tick and
+    // the server's own 2 s cron still cover it).
+    let left = 6;
+    const nudge = () => {
+      if (left-- <= 0) return;
+      void tickRoom(room.id, myId).catch(() => false);
+    };
+    nudge();
+    const t = setInterval(nudge, 1500);
+    return () => clearInterval(t);
+  }, [nudgeServer, myId, room.id]);
 
   // The countdown to show. Continue screens: their own clock, shown from the
   // start — but only a deadline within the screen's length, so a long one left
