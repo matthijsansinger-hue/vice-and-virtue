@@ -19,7 +19,7 @@ import {
   CONSULTATION_SECONDS,
 } from "@/lib/game";
 import { supabase } from "@/lib/supabase";
-import { useMajorityAdvance } from "@/lib/useMajorityAdvance";
+import { CONTINUE_SECONDS, useMajorityAdvance } from "@/lib/useMajorityAdvance";
 import { Centered } from "./Centered";
 import { ImprisonReveal } from "./ImprisonReveal";
 import { TruthfulnessAction } from "./abilities/TruthfulnessAction";
@@ -234,12 +234,14 @@ function LegacyConsultation({
     myPlayer,
     advance: () => resolveConsultation(room.id),
     enabled: continueEnabled,
+    // The result shows for 10 s at most; a majority Continue goes at once.
+    autoSeconds: CONTINUE_SECONDS,
     // A host that reloaded on the result screen never sees the ready reset
     // either (and the vote deadline is still set), so its gate wouldn't arm.
     trusted: verified,
     // Only the living (alive, free, non-hospitalized) drive the day-advance —
-    // there's no timer fallback here, so AFK dead spectators must not be able
-    // to hold the majority hostage. The safety guard guarantees ≥2 active.
+    // AFK dead spectators must not be able to hold the majority hostage
+    // (the 10 s clock moves on without them anyway). The safety guard guarantees ≥2 active.
     // (Dead/imprisoned still see the Continue button; it just doesn't count.)
   });
 
@@ -819,7 +821,7 @@ function LegacyConsultation({
             )}
             {continueSec !== null && (
               <p className={`text-xs font-semibold text-home-bg/80 ${heading}`}>
-                Most are ready &mdash; continuing in {continueSec}s
+                Continuing in {continueSec}s
               </p>
             )}
           </div>

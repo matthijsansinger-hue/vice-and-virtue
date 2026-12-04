@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/royal";
 import { getRole } from "@/lib/roles";
 import { setReady, startRoleAction } from "@/lib/game";
-import { useMajorityAdvance } from "@/lib/useMajorityAdvance";
+import { CONTINUE_SECONDS, useMajorityAdvance } from "@/lib/useMajorityAdvance";
 import { RoleCard } from "./RoleCard";
 import { Centered } from "./Centered";
 import type { Room, Player } from "@/lib/types";
@@ -32,6 +32,7 @@ export function RoleReveal({
     players,
     myPlayer,
     advance: () => startRoleAction(room.id),
+    autoSeconds: CONTINUE_SECONDS,
   });
 
   if (!myPlayer) {
@@ -109,7 +110,7 @@ export function RoleReveal({
           )}
           {remainingSec !== null && (
             <p className={`text-center text-xs font-semibold text-gold lg:text-left ${heading}`}>
-              Most are ready &mdash; starting in {remainingSec}s
+              Starting in {remainingSec}s
             </p>
           )}
         </motion.div>

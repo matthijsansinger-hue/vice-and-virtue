@@ -119,7 +119,7 @@ export function ImprisonReveal({
         )}
         {continueSec !== null && (
           <p className={`mt-2 text-xs font-semibold text-cream/85 ${heading}`}>
-            Most are ready &mdash; continuing in {continueSec}s
+            Continuing in {continueSec}s
           </p>
         )}
       </div>

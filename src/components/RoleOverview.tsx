@@ -49,6 +49,8 @@ export function RoleOverview({
     players,
     myPlayer,
     advance: () => endRoleOverview(room.id),
+    // The cast gets longer to read: 30 s (server rooms: migration 153).
+    autoSeconds: 30,
   });
 
   // Tapping any role in the cast opens its full information card.
@@ -131,7 +133,7 @@ export function RoleOverview({
           )}
           {remainingSec !== null && (
             <p className={`text-xs font-semibold text-gold ${heading}`}>
-              Most are ready &mdash; continuing in {remainingSec}s
+              The game starts in {remainingSec}s
             </p>
           )}
         </motion.div>

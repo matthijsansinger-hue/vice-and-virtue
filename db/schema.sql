@@ -8214,32 +8214,50 @@ revoke all on function vv_srv_electorate(uuid, text) from public, anon, authenti
 
 -- Majority-continue screens: everyone ready → go now; a majority → start (or
 -- run out) a 10s countdown on phase_ends_at. Entered with phase_ends_at null.
+-- (Migration 153: a 10 s clock from the screen opening — 30 s on role_overview — or a majority Continue moves on at once.)
 create or replace function vv_srv_continue(p_room_id uuid, p_mode text default 'active')
 returns boolean
 language plpgsql
 security definer
 set search_path = public
 as $$
-declare v_total int; v_ready int; v_humans int; v_ends timestamptz; v_started timestamptz;
+declare
+  v_total int; v_ready int; v_humans int;
+  v_phase text; v_ends timestamptz; v_started timestamptz;
+  v_secs int; v_due timestamptz;
 begin
   select o_total, o_ready, o_humans into v_total, v_ready, v_humans
     from vv_srv_electorate(p_room_id, p_mode);
-  select phase_ends_at, phase_started_at into v_ends, v_started
+  select phase, phase_ends_at, phase_started_at into v_phase, v_ends, v_started
     from rooms where id = p_room_id;
-  if v_total = 0 then return false; end if;
+
   -- Bots only: still give spectators a moment.
   if v_humans = 0 and now() < coalesce(v_started, now()) + interval '5 seconds' then
     return false;
   end if;
-  if v_ready = v_total then return true; end if;
-  if v_ready * 2 > v_total then
-    if v_ends is null then
-      update rooms set phase_ends_at = now() + interval '10 seconds' where id = p_room_id;
-      return false;
-    end if;
-    return now() >= v_ends;
+
+  v_secs := case when v_phase = 'role_overview' then 30 else 10 end;
+
+  if v_phase = 'consultation' then
+    -- The vote result screen opens mid-phase: vv_tick_room clears
+    -- phase_ends_at on entering it ('voted'), so its clock starts here.
+    v_due := coalesce(v_ends, now() + make_interval(secs => v_secs));
+  else
+    -- Every other screen is its own phase: its clock runs from the phase start
+    -- (any phase_ends_at left over from the phase before is replaced).
+    v_due := coalesce(v_started + make_interval(secs => v_secs),
+                      v_ends,
+                      now() + make_interval(secs => v_secs));
   end if;
-  return false;
+  if v_ends is distinct from v_due then
+    update rooms set phase_ends_at = v_due where id = p_room_id;
+  end if;
+
+  -- More than half pressed Continue: go now.
+  if v_total > 0 and v_ready * 2 > v_total then
+    return true;
+  end if;
+  return now() >= v_due;
 end;
 $$;
 revoke all on function vv_srv_continue(uuid, text) from public, anon, authenticated;
@@ -12339,13 +12357,16 @@ $$;
 revoke all on function vv_court_due(uuid) from public, anon, authenticated;
 
 -- Settlement: everyone Continue → now; a majority → a 10 s countdown.
+-- (Migration 153: the settlement moves on after 10 s, or at once on a majority Continue.)
 create or replace function vv_court_continue_due(p_room_id uuid)
 returns boolean
 language plpgsql
 security definer
 set search_path = public
 as $$
-declare v_total int; v_ready int; v_humans int; v_ends timestamptz; v_at timestamptz;
+declare
+  v_total int; v_ready int; v_humans int;
+  v_ends timestamptz; v_at timestamptz; v_due timestamptz;
 begin
   select o_total, o_ready, o_humans into v_total, v_ready, v_humans
     from vv_srv_electorate(p_room_id, 'active');
@@ -12355,16 +12376,18 @@ begin
   if v_humans = 0 then
     return now() >= coalesce(v_at, now()) + make_interval(secs => vv_court_n('bots_grace'));
   end if;
-  if v_ready = v_total then return true; end if;
-  if v_ready * 2 > v_total then
-    if v_ends is null then
-      update rooms set phase_ends_at = now() + make_interval(secs => vv_court_n('countdown'))
-       where id = p_room_id;
-      return false;
-    end if;
-    return now() >= v_ends;
+
+  -- The settlement shows for 10 s at most, from when it opened.
+  v_due := coalesce(v_at + interval '10 seconds', v_ends, now() + interval '10 seconds');
+  if v_ends is distinct from v_due then
+    update rooms set phase_ends_at = v_due where id = p_room_id;
   end if;
-  return false;
+
+  -- More than half pressed Continue: go now.
+  if v_total > 0 and v_ready * 2 > v_total then
+    return true;
+  end if;
+  return now() >= v_due;
 end;
 $$;
 revoke all on function vv_court_continue_due(uuid) from public, anon, authenticated;

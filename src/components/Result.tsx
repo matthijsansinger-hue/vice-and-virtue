@@ -12,7 +12,7 @@ import {
   SoulEnergyText,
 } from "@/components/ui/royal";
 import { setReady, startOutreach } from "@/lib/game";
-import { useMajorityAdvance } from "@/lib/useMajorityAdvance";
+import { CONTINUE_SECONDS, useMajorityAdvance } from "@/lib/useMajorityAdvance";
 import { myQuiz, type QuizResult } from "@/lib/quiz";
 import { QuizOutcome } from "./QuizOutcome";
 import type { Room, Player } from "@/lib/types";
@@ -34,6 +34,7 @@ export function Result({
     players,
     myPlayer,
     advance: () => startOutreach(room.id),
+    autoSeconds: CONTINUE_SECONDS,
   });
   const iAmActive =
     !!myPlayer && !myPlayer.dead && !myPlayer.in_prison && !myPlayer.in_hospital;
@@ -139,7 +140,7 @@ export function Result({
           )}
           {remainingSec !== null && (
             <p className={`text-center text-xs font-semibold text-gold ${heading}`}>
-              Most are ready &mdash; continuing in {remainingSec}s
+              Continuing in {remainingSec}s
             </p>
           )}
 

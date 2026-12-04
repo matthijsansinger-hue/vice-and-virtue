@@ -6,7 +6,7 @@ import { heading } from "@/components/ui/royal";
 import { setReady, resetRoomReady, endSoulVictoryIntro } from "@/lib/game";
 import { recordGameResults } from "@/lib/stats";
 import { GameOver } from "./GameOver";
-import { useMajorityAdvance } from "@/lib/useMajorityAdvance";
+import { CONTINUE_SECONDS, useMajorityAdvance } from "@/lib/useMajorityAdvance";
 import { pacers } from "@/lib/bots";
 import type { Player, Room } from "@/lib/types";
 
@@ -20,7 +20,8 @@ const loreLine: Variants = {
 };
 
 // Shown when the Wandering Soul wins (winner = 'neutral'), before the
-// scoreboard. A majority pressing Continue advances to game_over.
+// scoreboard. The room moves to game_over after 10 s, or at once when a
+// majority has pressed Continue.
 //
 // Two ways to get here — the ESCAPE (migration 094: he named every active
 // player's camp and slipped out while the castle was still full) and LAST ONE
@@ -74,11 +75,12 @@ export function SoulVictoryIntro({
   const lastStanding =
     !endurance && players.filter((p) => !p.dead && !p.in_prison).length <= 1;
 
-  useMajorityAdvance({
+  const { remainingSec } = useMajorityAdvance({
     room,
     players,
     myPlayer,
     advance: () => endSoulVictoryIntro(room.id),
+    autoSeconds: CONTINUE_SECONDS,
     // Normally the active players gate. On a last-standing win there may be no
     // active player left at all (a warded Soul can win from a cell), which would
     // leave an empty electorate and a screen nobody can advance — so fall back
@@ -187,6 +189,11 @@ export function SoulVictoryIntro({
             >
               See the results
             </button>
+            {remainingSec !== null && (
+              <p className={`mt-2 text-center text-xs font-semibold text-cream/80 ${heading}`}>
+                Results in {remainingSec}s
+              </p>
+            )}
           </motion.div>
         </div>
       </main>

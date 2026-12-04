@@ -3,7 +3,7 @@
 import { motion, MotionConfig, type Variants } from "framer-motion";
 import { heading, fadeUp } from "@/components/ui/royal";
 import { setReady, endEventSummary } from "@/lib/game";
-import { useMajorityAdvance } from "@/lib/useMajorityAdvance";
+import { CONTINUE_SECONDS, useMajorityAdvance } from "@/lib/useMajorityAdvance";
 import { displayedName } from "@/lib/swaps";
 import type { EventSummaryEntry, Player, Room } from "@/lib/types";
 
@@ -34,6 +34,7 @@ export function EventSummary({
     players,
     myPlayer,
     advance: () => endEventSummary(room.id),
+    autoSeconds: CONTINUE_SECONDS,
   });
   const iAmActive =
     !!myPlayer && !myPlayer.dead && !myPlayer.in_prison && !myPlayer.in_hospital;
@@ -158,7 +159,7 @@ export function EventSummary({
           )}
           {remainingSec !== null && (
             <p className={`text-xs font-semibold text-gold ${heading}`}>
-              Most are ready &mdash; continuing in {remainingSec}s
+              Continuing in {remainingSec}s
             </p>
           )}
         </motion.div>

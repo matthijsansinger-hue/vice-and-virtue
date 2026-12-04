@@ -17,12 +17,15 @@ export const CONTINUE_SECONDS = 10;
 // the production build the write was silently dropped — phase_ends_at stayed
 // null and the game froze waiting on a countdown that never started. Shared by
 // every host-advance effect (game_overview / role_action / minigame / outreach).
-export async function setContinueDeadline(roomId: string): Promise<void> {
+export async function setContinueDeadline(
+  roomId: string,
+  seconds: number = CONTINUE_SECONDS
+): Promise<void> {
   try {
     await supabase
       .from("rooms")
       .update({
-        phase_ends_at: new Date(Date.now() + CONTINUE_SECONDS * 1000).toISOString(),
+        phase_ends_at: new Date(Date.now() + seconds * 1000).toISOString(),
       })
       .eq("id", roomId);
   } catch {
@@ -30,10 +33,20 @@ export async function setContinueDeadline(roomId: string): Promise<void> {
   }
 }
 
-// Majority-continue for a phase. When a majority of the electorate is "ready"
-// (has pressed Continue / Proceed / Done), the host starts a visible 10-second
-// countdown by setting room.phase_ends_at, then advances when it elapses. The
-// host can still force it instantly (TopBar Skip).
+// Majority-continue for a phase. Two rules:
+//
+// * Continue screens (`autoSeconds` set — results, recaps, the cast, the role
+//   reveal, the vote result, victory; 2026-12-04): the screen is open for at
+//   most `autoSeconds` — the host's phone writes that clock to phase_ends_at
+//   when the screen opens (so everyone sees it) and moves on when it runs out —
+//   and more than half pressing Continue moves on AT ONCE. Server rooms run the
+//   same rule in vv_srv_continue (migration 153); this hook then only shows the
+//   clock.
+// * Timed action phases (no `autoSeconds` — role action, Quiz, Outreach,
+//   Market): when a majority of the electorate is "ready" (has pressed Done),
+//   the host starts a visible 10-second countdown by setting
+//   room.phase_ends_at, then advances when it elapses.
+// The host can still force either instantly (TopBar Skip).
 //
 // Stale `ready` from the previous phase is ignored until we've observed
 // everyone reset to not-ready at least once (the resetSeen guard) — every
@@ -52,6 +65,9 @@ export function useMajorityAdvance(opts: {
   // against a fresh read), so its ready flags can be trusted as they are —
   // for a page that loaded mid-phase and never saw the reset.
   trusted?: boolean;
+  // Continue screens: move on by itself after this many seconds, and at once
+  // on a majority (see above). Leave unset for the timed action phases.
+  autoSeconds?: number;
 }) {
   const {
     room,
@@ -65,7 +81,9 @@ export function useMajorityAdvance(opts: {
     electorate = (ps) =>
       pacers(ps.filter((p) => !p.dead && !p.in_prison && !p.in_hospital)),
     trusted = false,
+    autoSeconds,
   } = opts;
+  const auto = autoSeconds !== undefined;
 
   const isHost = myPlayer?.is_host ?? false;
   const [now, setNow] = useState(() => Date.now());
@@ -76,12 +94,18 @@ export function useMajorityAdvance(opts: {
   // phase can't make a fresh phase skip itself.
   const [sawReset, setSawReset] = useState(false);
   const advancedRef = useRef(false);
+  // Continue screens: when the host's own clock for this screen runs out
+  // (ms; null = not started). Kept on the host's phone, not read back from
+  // phase_ends_at, so a deadline left over from the phase before can never
+  // end a fresh screen early.
+  const autoAtRef = useRef<number | null>(null);
 
   // Reset guards whenever the phase changes.
   useEffect(() => {
     setResetSeen(false);
     setSawReset(false);
     advancedRef.current = false;
+    autoAtRef.current = null;
   }, [room.phase, room.day]);
 
   useEffect(() => {
@@ -121,11 +145,29 @@ export function useMajorityAdvance(opts: {
   const everyoneReady =
     enabled && (sawReset || trusted) && total > 0 && readyCount === total;
 
+  // Continue screens: more than half pressed Continue → go now. Gated on
+  // sawReset (this screen's own presses, not ones left over from before).
+  const majorityNow =
+    auto && enabled && (sawReset || trusted) && total > 0 && readyCount * 2 > total;
+
+  // Continue screens, host: start the screen's clock when it opens (and again
+  // if it closes and reopens, e.g. the vote result after a re-vote).
+  useEffect(() => {
+    if (!auto) return;
+    if (!enabled) {
+      autoAtRef.current = null;
+      return;
+    }
+    if (!isHost || autoAtRef.current !== null) return;
+    autoAtRef.current = Date.now() + autoSeconds * 1000;
+    void setContinueDeadline(room.id, autoSeconds);
+  }, [auto, enabled, isHost, room.id, room.phase, room.day, autoSeconds]);
+
   // Host: start (or shorten to) the 10s countdown once a majority is ready.
   // The guard only skips when a fresh countdown is already running (a deadline
   // in the next ~10s) — a stale deadline already in the past is overwritten.
   useEffect(() => {
-    if (!enabled || !isHost || !majority) return;
+    if (auto || !enabled || !isHost || !majority) return;
     if (everyoneReady) return; // everyone ready → advance instantly, no countdown
     if (
       endsAtMs !== null &&
@@ -143,7 +185,21 @@ export function useMajorityAdvance(opts: {
   // just an elapsed deadline) so an inherited stale phase_ends_at from a
   // previous sub-phase can never auto-advance before anyone has pressed Continue.
   useEffect(() => {
-    if (!enabled || !isHost || advancedRef.current || !majority) return;
+    if (!enabled || !isHost || advancedRef.current) return;
+    if (auto) {
+      const due = autoAtRef.current !== null && now >= autoAtRef.current;
+      if (majorityNow || due) {
+        fireHostAdvance({
+          ref: advancedRef,
+          roomId: room.id,
+          phase: room.phase,
+          day: room.day,
+          run: advance,
+        });
+      }
+      return;
+    }
+    if (!majority) return;
     if (everyoneReady || (endsAtMs !== null && now >= endsAtMs)) {
       fireHostAdvance({
         ref: advancedRef,
@@ -154,15 +210,24 @@ export function useMajorityAdvance(opts: {
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, isHost, now, endsAtMs, majority, everyoneReady]);
+  }, [enabled, isHost, now, endsAtMs, majority, everyoneReady, auto, majorityNow]);
 
-  // Only surface a countdown once a majority has actually started one — a
-  // phase_ends_at inherited from a previous sub-phase (or an already-elapsed
-  // deadline) must not look like a pending advance.
-  const remainingSec =
-    majority && endsAtMs !== null && endsAtMs > now
+  // The countdown to show. Continue screens: their own clock, shown from the
+  // start — but only a deadline within the screen's length, so a long one left
+  // over from the phase before (e.g. the vote's) never shows. Timed phases:
+  // only once a majority has actually started one — a phase_ends_at inherited
+  // from a previous sub-phase (or an already-elapsed deadline) must not look
+  // like a pending advance.
+  const remainingSec = auto
+    ? enabled &&
+      endsAtMs !== null &&
+      endsAtMs > now &&
+      endsAtMs - now <= (autoSeconds + 2) * 1000
+      ? Math.max(1, Math.ceil((endsAtMs - now) / 1000))
+      : null
+    : majority && endsAtMs !== null && endsAtMs > now
       ? Math.max(1, Math.ceil((endsAtMs - now) / 1000))
       : null;
 
-  return { remainingSec, readyCount, total, majority };
+  return { remainingSec, readyCount, total, majority: auto ? majorityNow : majority };
 }

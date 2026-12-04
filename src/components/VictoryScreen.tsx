@@ -10,7 +10,7 @@ import {
   endVirtueVictoryIntro,
 } from "@/lib/game";
 import { recordGameResults } from "@/lib/stats";
-import { useMajorityAdvance } from "@/lib/useMajorityAdvance";
+import { CONTINUE_SECONDS, useMajorityAdvance } from "@/lib/useMajorityAdvance";
 import { playVictoryMusic } from "@/lib/sound";
 import { GameOver } from "./GameOver";
 import type { Player, Room } from "@/lib/types";
@@ -84,12 +84,13 @@ export function VictoryScreen({
     void recordGameResults(room.id, camp).catch((e) => console.error("Failed to record game results", e));
   }, [isHost, room.server_hosted, room.id, camp]);
 
-  // The room still moves to game_over on a majority (10 s countdown).
-  useMajorityAdvance({
+  // The room moves to game_over after 10 s, or at once on a majority.
+  const { remainingSec } = useMajorityAdvance({
     room,
     players,
     myPlayer,
     advance: () => (camp === "vice" ? endViceVictoryIntro(room.id) : endVirtueVictoryIntro(room.id)),
+    autoSeconds: CONTINUE_SECONDS,
   });
 
   // Your own Continue (or one made before a refresh) → your results.
@@ -136,6 +137,11 @@ export function VictoryScreen({
           >
             See the results
           </button>
+          {remainingSec !== null && (
+            <p className={`mt-2 text-center text-xs font-semibold text-white/80 ${heading}`}>
+              Results in {remainingSec}s
+            </p>
+          )}
         </motion.div>
       </main>
     </MotionConfig>
