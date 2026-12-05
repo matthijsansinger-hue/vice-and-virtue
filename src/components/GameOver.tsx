@@ -19,6 +19,7 @@ import { RoleIcon } from "@/components/RoleIcon";
 import { ShowcaseBadges } from "@/components/ShowcaseBadges";
 import type { BadgeDef } from "@/lib/badges";
 import type { Player, Room } from "@/lib/types";
+import { VICTORY_ART, VICTORY_MASK } from "@/lib/victoryArt";
 
 // Quick cascade for the revealed-roles grid.
 const rolesGridContainer: Variants = {
@@ -243,27 +244,11 @@ export function GameOver({
         ? "bg-consultation-bg text-cream"
         : "bg-cream text-home-bg";
 
-  // Background image that matches the winning camp's victory intro.
-  // A dark overlay layered on top keeps the cream cards + brown text
-  // legible against the busy scenes.
-  const bgImage =
-    winner === "virtue"
-      ? "/virtues-win-bg.png"
-      : winner === "vice"
-        ? "/vices-win-bg.png"
-        : null;
-  // Match the victory intro's solid base colour exactly, so when that screen
-  // hands off to this one the backdrop never flashes through to the brown
-  // home-bg before the (cached) image repaints.
-  const baseColor =
-    winner === "virtue" ? "#2a3f5e" : winner === "vice" ? "#3a2618" : undefined;
-  // Same camp vignette as the victory intro for a seamless continuation.
-  const vignette =
-    winner === "virtue"
-      ? "radial-gradient(ellipse at center, rgba(227,181,16,.22) 0%, transparent 55%)"
-      : winner === "vice"
-        ? "radial-gradient(ellipse at center, transparent 35%, rgba(128,0,32,.55) 100%)"
-        : null;
+  // Background: the winning camp's victory art (2026-12-05, lib/victoryArt.ts)
+  // — the very picture of the victory screen just before, in the same framing
+  // (centred, soft oval mask, on the art's own red / blue glow), so the
+  // hand-over is seamless; a dark veil keeps the results readable over it.
+  const art = winner === "virtue" || winner === "vice" ? VICTORY_ART[winner] : null;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -272,22 +257,29 @@ export function GameOver({
         off from the victory intro — where the same image is one viewport —
         visibly jumped/flashed. A fixed, viewport-sized layer keeps the exact
         framing of the victory screen, so the swap is seamless. */}
-    {bgImage && (
-      <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url('${bgImage}')`, backgroundColor: baseColor }}
-        />
-        <div className="absolute inset-0 bg-black/55" />
-        {vignette && (
-          <div className="absolute inset-0" style={{ background: vignette }} />
-        )}
+    {art && (
+      <div
+        className="pointer-events-none fixed inset-0 z-0"
+        aria-hidden
+        style={{ background: `radial-gradient(ellipse 80% 60% at 50% 45%, ${art.mid} 0%, ${art.edge} 75%)` }}
+      >
+        <div className="absolute inset-0 flex items-center justify-center px-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={art.src}
+            alt=""
+            draggable={false}
+            className="h-auto max-h-[66dvh] w-auto max-w-[min(100%,64rem)] select-none"
+            style={{ WebkitMaskImage: VICTORY_MASK, maskImage: VICTORY_MASK }}
+          />
+        </div>
+        <div className="absolute inset-0 bg-black/50" />
       </div>
     )}
     <main
       className={
         "relative z-10 flex min-h-screen flex-col items-center px-6 py-12 text-cream " +
-        (bgImage ? "" : "bg-home-bg")
+        (art ? "" : "bg-home-bg")
       }
     >
       <motion.div
@@ -304,48 +296,29 @@ export function GameOver({
         </h1>
 
         {winner === "virtue" || winner === "vice" ? (
-          // Illustrated camp banner (transparent PNG) over the victory
-          // background. Plain <img> to avoid Next/Image's checker artefact
-          // on transparent PNGs.
+          // The background already carries the title ("VICE VICTORY" /
+          // "VIRTUE VICTORY", lib/victoryArt.ts), so the old "Vices win" /
+          // "Virtues win" title picture is gone (2026-12-05: the two stacked
+          // titles clashed). Your own outcome stays, big; the winner is still
+          // announced for screen readers.
           <motion.div
-            initial={{ opacity: 0, scale: 0.82, y: 10 }}
+            initial={{ opacity: 0, scale: 0.9, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ type: "spring", stiffness: 80, damping: 18, delay: 0.15 }}
-            className="relative mt-4 flex flex-col items-center"
+            className="relative mt-3 flex flex-col items-center"
           >
-            {/* Camp-tinted backing glow so the emblem crowns the scene — the
-                same warm gold / blood red as the matching victory intro. */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-x-0 top-0 h-56 scale-125"
-              style={{
-                background:
-                  winner === "virtue"
-                    ? "radial-gradient(ellipse, rgba(227,181,16,.5) 0%, transparent 70%)"
-                    : "radial-gradient(ellipse, rgba(150,10,40,.55) 0%, transparent 70%)",
-                filter: "blur(20px)",
-              }}
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={
-                winner === "virtue"
-                  ? "/virtues-win-text.png"
-                  : "/vices-win-text.png"
-              }
-              alt={winnerLabel}
-              className="relative h-auto w-full max-w-md drop-shadow-2xl"
-            />
+            <h2 className="sr-only">{winnerLabel}</h2>
             {myOutcome && (
               <p
-                className={`relative mt-2 text-3xl font-bold ${heading} ${
-                  myOutcome === "win" ? "text-gold" : "text-cream/85"
+                className={`relative text-4xl font-bold ${heading} ${
+                  myOutcome === "win" ? "text-gold" : "text-cream/90"
                 }`}
-                style={
-                  myOutcome === "win"
-                    ? { textShadow: "0 0 18px rgba(227,181,16,.65)" }
-                    : undefined
-                }
+                style={{
+                  textShadow:
+                    myOutcome === "win"
+                      ? "0 2px 14px rgba(0,0,0,.7), 0 0 18px rgba(227,181,16,.65)"
+                      : "0 2px 14px rgba(0,0,0,.8)",
+                }}
               >
                 {myOutcome === "win" ? "You won!" : "You lost."}
               </p>

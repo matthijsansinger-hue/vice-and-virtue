@@ -275,7 +275,7 @@ Goal: stop wasting desktop side-space (every phase used to be one centered `max-
 | Consultation (imprisonment vote) | `consultation-council-bg` — throne-room sketch (`public/consultation-bg.png`) on cream `#F4EEA9` with brown `#4E3624` outlines |
 | Vice victory intro | `public/vice-victory.webp` ("VICE VICTORY" on blurred red, 2026-11-22) over a gradient of its edge colours |
 | Virtue victory intro | `public/virtue-victory.webp` ("VIRTUE VICTORY" on blurred blue-grey, 2026-11-22) over a gradient of its edge colours |
-| Game Over scoreboard | Matching victory image as bg + dark overlay |
+| Game Over (results: roles revealed, "The fallen" who-killed-who) | the winning camp's **victory art** (`vice-victory.webp` / `virtue-victory.webp`, settings shared via `lib/victoryArt.ts`) in the **same framing as the victory screen** (centred, soft oval mask, on the art's own red / blue radial glow) as a viewport-pinned layer, under a 50% dark veil — 2026-12-05; was the old `vices-win-bg.png` / `virtues-win-bg.png` (now unused). The old "Vices win" / "Virtues win" title picture (`*-win-text.png`) was dropped from this screen since the art carries the title; "You won!" / "You lost." stays. A Soul win keeps the plain brown |
 
 Brand colour tokens (in `src/app/globals.css` `@theme`):
 `--color-home-bg: #4e3624`, `--color-home-fg: #ffefc5`, `--color-reflection-bg: #372155`, `--color-reflection-fg: #7678ed`, `--color-outreach-bg: #c7cbc5`, `--color-outreach-fg: #a6a670`, `--color-outreach-outline: #735333`, `--color-consultation-bg: #800020`, `--color-consultation-fg: #000080`, `--color-consult-phase-bg: #06570d`, `--color-consult-phase-vote: #9af593`, `--color-gold: #e3b510`, `--color-cream: #ffefc5`.
@@ -442,7 +442,7 @@ src/components/
   VictoryScreen.tsx              # the Vice / Virtue win screen (the 2026-11-22 art + victory song); "See the results" shows YOUR results at once (still counts as Ready for the room's majority); the host records results on open (private lobbies)
   ViceVictoryIntro.tsx           # <VictoryScreen camp="vice">
   VirtueVictoryIntro.tsx         # <VictoryScreen camp="virtue">
-  GameOver.tsx                   # win-banner emblem, new-badges-this-game panel, all roles revealed (camp RoleIcon + each player's featured badges), "The fallen" who-killed-who overview (get_kill_log, migration 074), "Play again" re-queue button, victory image bg
+  GameOver.tsx                   # new-badges-this-game panel, all roles revealed (camp RoleIcon + each player's featured badges), "The fallen" who-killed-who overview (get_kill_log, migration 074), "Play again" re-queue button, the victory art behind it (lib/victoryArt.ts, same framing as the victory screen)
   CampMessagesPanel.tsx          # vice/virtue chat panel during role-action
   ConsultationChat.tsx           # public chat for consultation phase (per-day)
   BlockedStrip.tsx               # compact "Blocked: name ✕" unblock strip (mid-game unblock, since the lobby isn't reachable). Used in the chats + outreach.

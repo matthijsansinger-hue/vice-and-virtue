@@ -14,6 +14,7 @@ import { CONTINUE_SECONDS, useMajorityAdvance } from "@/lib/useMajorityAdvance";
 import { playVictoryMusic } from "@/lib/sound";
 import { GameOver } from "./GameOver";
 import type { Player, Room } from "@/lib/types";
+import { VICTORY_ART, VICTORY_MASK } from "@/lib/victoryArt";
 
 // The Vice / Virtue win screen (art: public/vice-victory.webp and
 // public/virtue-victory.webp, 2026-11-22 — the title is painted into the
@@ -29,22 +30,7 @@ import type { Player, Room } from "@/lib/types";
 // by the server tick in public / ranked rooms (migration 151) — so the
 // results screen has them however early you continue.
 
-const ART = {
-  virtue: {
-    src: "/virtue-victory.webp",
-    alt: "Virtue victory",
-    edge: "#223e4c",
-    mid: "#3f6576",
-    glow: "rgba(208,226,236,.5)",
-  },
-  vice: {
-    src: "/vice-victory.webp",
-    alt: "Vice victory",
-    edge: "#6b1a10",
-    mid: "#93321a",
-    glow: "rgba(255,178,120,.45)",
-  },
-} as const;
+const ART = VICTORY_ART; // lib/victoryArt.ts (shared with the results screen)
 
 export function VictoryScreen({
   camp,
@@ -114,8 +100,8 @@ export function VictoryScreen({
           // keeping its shape, so the button below always fits on screen.
           className="relative h-auto max-h-[66dvh] w-auto max-w-[min(100%,64rem)] select-none"
           style={{
-            WebkitMaskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 58%, transparent 100%)",
-            maskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 58%, transparent 100%)",
+            WebkitMaskImage: VICTORY_MASK,
+            maskImage: VICTORY_MASK,
           }}
           draggable={false}
         />
