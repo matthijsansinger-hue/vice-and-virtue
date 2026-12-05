@@ -1372,8 +1372,10 @@ function RolesSection({
   return (
     <motion.div className="mx-auto max-w-5xl lg:max-w-6xl" initial="hidden" animate="show" variants={staggerContainer}>
       <motion.div variants={fadeUp}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className={`text-3xl font-bold tracking-wide text-gold ${heading}`}>Roles</h1>
+        {/* No visible "Roles" title (2026-12-05: the tab already says it);
+            screen readers still get one. */}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <h1 className="sr-only">Roles</h1>
           <div className="flex items-center gap-1.5">
             <span className={`rounded-full border border-gold/50 bg-panel px-3 py-1 text-xs font-semibold text-gold ${heading}`}>
               {owned.length} owned
@@ -1443,7 +1445,6 @@ function RolesSection({
                 {camp === "vice" ? "Vices" : "Virtues"}
               </h2>
             </div>
-            <span className="pb-1 text-xs text-cream/60">Tap a role to see its card, or a locked one to unlock it</span>
           </motion.div>
           {/* The classes, straight on the background, one above the other
               with a thin gold line between them. */}
