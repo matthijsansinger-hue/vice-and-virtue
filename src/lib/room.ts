@@ -150,24 +150,10 @@ export async function expireStaleLobbies(): Promise<void> {
   if (error) throw error;
 }
 
-// Flips a room between Public (discoverable via matchmaking) and Private
-// (code-only). Host-only in the UI; rooms use open RLS so a direct update
-// is enough, and realtime pushes the change to every client in the lobby.
-export async function setRoomVisibility(
-  roomId: string,
-  isPublic: boolean
-): Promise<void> {
-  const { error } = await supabase
-    .from("rooms")
-    .update({ is_public: isPublic })
-    .eq("id", roomId);
-  if (error) throw error;
-}
-
 // Flips a lobby between the two role-assignment modes (migration 064):
 // 'choose' = players pick their role live at game start (ranked-style);
 // 'random' = roles are dealt secretly per the host's configuration.
-// Host-only in the UI; open RLS + realtime, like the visibility toggle.
+// Host-only in the UI; open RLS + realtime.
 export async function setRoleAssignMode(
   roomId: string,
   mode: "choose" | "random"

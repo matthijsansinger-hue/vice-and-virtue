@@ -16,7 +16,6 @@ import {
 import { supabase } from "@/lib/supabase";
 import { startGame, kickPlayer, leaveRoom, MIN_PLAYERS_TO_START } from "@/lib/game";
 import {
-  setRoomVisibility,
   setRoleAssignMode,
   expireStaleLobbies,
   LOBBY_EXPIRY_MINUTES,
@@ -55,7 +54,6 @@ export function Lobby({
   const [copied, setCopied] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
-  const [visBusy, setVisBusy] = useState(false);
   const [modeBusy, setModeBusy] = useState(false);
   const [showRoleConfig, setShowRoleConfig] = useState(false);
   // Customized characters for account-linked players, keyed by their user_id.
@@ -139,21 +137,6 @@ export function Lobby({
       trackInviteSent("room", room.id);
     } catch {
       // Clipboard can be blocked; ignore silently.
-    }
-  }
-
-  // Host flips the lobby Public/Private. Realtime re-pushes room state to
-  // everyone, so the button highlight + caption update on all clients.
-  async function changeVisibility(isPublic: boolean) {
-    if (isPublic === room.is_public || visBusy) return;
-    setVisBusy(true);
-    try {
-      await setRoomVisibility(room.id, isPublic);
-    } catch {
-      // Open RLS makes this unlikely; if it fails, realtime keeps the old
-      // state and the host can retry.
-    } finally {
-      setVisBusy(false);
     }
   }
 
@@ -472,28 +455,11 @@ export function Lobby({
                 <PlaqueLayers wood={false} />
                 <CornerFrame />
                 <div className="relative flex flex-col gap-3">
-                  {/* Public / Private visibility toggle. */}
-                  <span className={`text-sm uppercase tracking-widest text-gold ${heading}`}>
-                    Visibility
-                  </span>
-                  <SlidingToggle
-                    layoutId="lobby-visibility"
-                    value={room.is_public ? "public" : "private"}
-                    disabled={visBusy}
-                    onChange={(v) => changeVisibility(v === "public")}
-                    options={[
-                      { value: "private", label: "Private" },
-                      { value: "public", label: "Public" },
-                    ]}
-                  />
-                  <p className="text-center text-xs text-cream/50">
-                    {room.is_public
-                      ? "Anyone can find this game with Find Public Session. Friends can still join with the code."
-                      : "Only players with the code can join."}
-                  </p>
-
+                  {/* (The Public / Private visibility toggle was removed
+                      2026-12-05: nothing finds a lobby without its code any
+                      more, so every lobby is code-only.) */}
                   {/* Role-assignment mode: live pick (ranked-style) vs random deal. */}
-                  <span className={`mt-2 text-sm uppercase tracking-widest text-gold ${heading}`}>
+                  <span className={`text-sm uppercase tracking-widest text-gold ${heading}`}>
                     Role assignment
                   </span>
                   <SlidingToggle
