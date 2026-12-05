@@ -9,7 +9,7 @@ import {
   staggerContainer,
   fadeUp,
   CornerFrame,
-  plaqueStyle,
+  nightPlaqueStyle,
   PlaqueLayers,
   SlidingToggle,
 } from "@/components/ui/royal";
@@ -35,6 +35,7 @@ import type { Room, Player } from "@/lib/types";
 import { ShowcaseBadges } from "./ShowcaseBadges";
 import { InviteToGame } from "./InviteToGame";
 import { RoleConfigModal } from "./RoleConfigModal";
+import { useMenuMusic } from "@/lib/menuMusic";
 
 export function Lobby({
   room,
@@ -48,6 +49,9 @@ export function Lobby({
   code: string;
 }) {
   const router = useRouter();
+  // The main-menu song carries on in the lobby (2026-12-05) — it picks up where
+  // the hub left it and fades out when the game starts (lib/menuMusic.ts).
+  useMenuMusic();
   const [copied, setCopied] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
@@ -225,7 +229,7 @@ export function Lobby({
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="wood-desk-startscreen flex min-h-screen flex-col items-center bg-home-bg px-4 py-10 text-cream sm:px-6">
+    <main className="castle-void-bg flex min-h-screen flex-col items-center px-4 py-10 text-cream sm:px-6">
       <motion.div
         className="w-full max-w-4xl"
         initial="hidden"
@@ -256,9 +260,9 @@ export function Lobby({
             whileTap={{ scale: 0.98 }}
             transition={{ type: "spring", stiffness: 380, damping: 24 }}
             className="group relative mt-4 flex w-full max-w-sm flex-col items-center overflow-hidden rounded-xl border-2 border-gold/65 px-6 py-5"
-            style={plaqueStyle(true)}
+            style={nightPlaqueStyle(true)}
           >
-            <PlaqueLayers shine />
+            <PlaqueLayers shine wood={false} />
             <CornerFrame accent />
             <span className="relative text-[11px] uppercase tracking-widest text-cream/60">
               Room code
@@ -463,9 +467,9 @@ export function Lobby({
             {isHost ? (
               <div
                 className="relative overflow-hidden rounded-xl border-2 border-gold/40 p-4"
-                style={plaqueStyle()}
+                style={nightPlaqueStyle()}
               >
-                <PlaqueLayers />
+                <PlaqueLayers wood={false} />
                 <CornerFrame />
                 <div className="relative flex flex-col gap-3">
                   {/* Public / Private visibility toggle. */}
@@ -542,9 +546,9 @@ export function Lobby({
             ) : (
               <div
                 className="glow-gold-pulse relative overflow-hidden rounded-xl border-2 border-gold/40 p-5 text-center"
-                style={plaqueStyle()}
+                style={nightPlaqueStyle()}
               >
-                <PlaqueLayers />
+                <PlaqueLayers wood={false} />
                 <CornerFrame />
                 <p className={`relative text-base font-semibold text-gold ${heading}`}>
                   {room.is_public ? "Public game" : "Private game"}
