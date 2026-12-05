@@ -136,6 +136,25 @@ body {
   backdrop-filter: blur(6px);
 }
 
+/* Hub Roles tab (2026-12-05): a camp banner lights up gold around its own
+   outline (drop-shadow follows the transparent art) when its button is
+   hovered or keyboard-focused, and lifts a little. */
+.banner-glow {
+  transition: filter 220ms ease, transform 220ms ease;
+}
+.group:hover .banner-glow,
+.group:focus-visible .banner-glow {
+  filter: drop-shadow(0 0 6px rgba(227, 181, 16, 0.95)) drop-shadow(0 0 22px rgba(227, 181, 16, 0.6))
+    brightness(1.06);
+  transform: translateY(-3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .banner-glow,
+  .group:focus-visible .banner-glow {
+    transform: none;
+  }
+}
+
 /* LoreIntro's zoomable copy of the castle picture: exactly the size and
    place `.castle-void-bg` paints it (cover on landscape; 172vw wide with
    feathered edges on portrait), so the hand-over is seamless and the zoom

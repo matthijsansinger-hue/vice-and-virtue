@@ -8,7 +8,7 @@
 // placeholders (no backend yet). Playing needs an account: a logged-out
 // visitor sees a sign-up prompt on Play, and everything else prompts a login.
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, MotionConfig } from "framer-motion";
@@ -29,6 +29,7 @@ import {
   IconSparkles,
   IconX,
   IconChevronRight,
+  IconChevronLeft,
   IconDeviceGamepad2,
   IconAdjustmentsHorizontal,
   IconMusic,
@@ -92,7 +93,7 @@ import { ROLES, ROLE_CLASSES, CLASS_PAIRS, type RoleDef } from "@/lib/roles";
 import { RulesGuide } from "@/components/RulesGuide";
 import { RoleIcon } from "@/components/RoleIcon";
 import { Banner } from "@/components/Banner";
-import { BannerArt, bannerPadding } from "@/components/CampBanner";
+import { BannerArt } from "@/components/CampBanner";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
 import { ColorShop } from "@/components/ColorShop";
 import { FounderPack, GetMano } from "@/components/ManoStore";
@@ -1159,6 +1160,12 @@ function RolesSection({
 }) {
   // Tap toggles the overlay on touch devices; hover handles it on desktop.
   const [open, setOpen] = useState<string | null>(null);
+  // Which camp's roles are open (null = the two banners).
+  const [camp, setCamp] = useState<"vice" | "virtue" | null>(null);
+  function openCamp(c: "vice" | "virtue" | null) {
+    setCamp(c);
+    window.scrollTo({ top: 0 });
+  }
   // Your wins per role (role id → wins), for the per-character badge progress
   // shown in each role's popup.
   const [winsByRole, setWinsByRole] = useState<Map<string, number>>(new Map());
@@ -1261,7 +1268,7 @@ function RolesSection({
             />
           </span>
         </span>
-        <span className="max-w-full truncate rounded bg-black/55 px-1 text-center text-[10px] leading-tight text-cream lg:text-[11px]">{r.name}</span>
+        <span className="max-w-full truncate px-1 text-center text-[10px] leading-tight text-cream [text-shadow:0_1px_3px_rgba(0,0,0,.95)] lg:text-[11px]">{r.name}</span>
       </motion.button>
     );
   }
@@ -1311,7 +1318,7 @@ function RolesSection({
             </span>
           </span>
         </span>
-        <span className="max-w-full truncate rounded bg-black/55 px-1 text-center text-[10px] leading-tight text-cream/80 lg:text-[11px]">{r.name}</span>
+        <span className="max-w-full truncate px-1 text-center text-[10px] leading-tight text-cream/80 [text-shadow:0_1px_3px_rgba(0,0,0,.95)] lg:text-[11px]">{r.name}</span>
       </motion.button>
     );
   }
@@ -1362,82 +1369,6 @@ function RolesSection({
     );
   }
 
-  // Two hanging camp banners, Vice | Virtue, in ONE grid so their classes line
-  // up: each row holds a class pair (Exterminators | Protectors, Troublemakers
-  // | Communicators, ...) and is as tall as the taller side, so a class never
-  // sits higher on one banner than its partner on the other. A pair with no
-  // roles on either side is skipped; a side with none in a kept pair leaves
-  // its cell empty. The banner drawings (BannerArt) span every row behind the
-  // cells; a flexible last row lets them hang at full length when the roles
-  // are few. Used for both the owned and the locked roles.
-  function columns(roles: RoleDef[], renderCard: (r: RoleDef) => ReactNode, emptyText: string) {
-    const sides = [
-      { camp: "vice" as const, title: "Vice", classes: CLASS_PAIRS.map(([v]) => v) },
-      { camp: "virtue" as const, title: "Virtue", classes: CLASS_PAIRS.map(([, t]) => t) },
-    ];
-    const groups = sides.map((s) => s.classes.map((cls) => ({ cls, list: roles.filter((r) => r.roleClass === cls) })));
-    const pairRows = CLASS_PAIRS.map((_, i) => i).filter((i) => groups.some((g) => g[i].list.length > 0));
-    const rows = Math.max(pairRows.length, 1);
-    // name | top padding | one row per class pair | flexible filler | bottom padding
-    const template = `auto auto repeat(${rows}, auto) minmax(0, 1fr) auto`;
-    const fillerRow = 3 + rows;
-    return (
-      <motion.div
-        variants={fadeUp}
-        className="mt-4 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-2.5 lg:gap-x-4"
-        style={{ gridTemplateRows: template }}
-      >
-        {sides.map((side, col) => {
-          const c = CAMP_STYLE[side.camp];
-          const pad = bannerPadding(side.camp);
-          const column = col + 1;
-          const none = groups[col].every((g) => g.list.length === 0);
-          return (
-            <Fragment key={side.camp}>
-              {/* The camp's name sits above its banner, on the wood. */}
-              <h3
-                className={`mb-1.5 text-center text-xl font-bold tracking-wide [text-shadow:0_2px_4px_rgba(0,0,0,.7)] lg:text-2xl ${heading}`}
-                style={{ color: c.light, gridColumn: column, gridRow: 1 }}
-              >
-                {side.title}
-              </h3>
-              <BannerArt camp={side.camp} style={{ gridColumn: column, gridRow: "2 / -1" }} />
-              <div aria-hidden style={{ gridColumn: column, gridRow: 2, paddingTop: pad.top }} />
-              {(pairRows.length > 0 ? pairRows : [0]).map((i, k) => {
-                const g = groups[col][i];
-                return (
-                  <div
-                    key={g.cls}
-                    className="relative pb-3 [text-shadow:0_1px_3px_rgba(0,0,0,.95)] lg:pb-3.5"
-                    style={{ gridColumn: column, gridRow: 3 + k, paddingLeft: pad.x, paddingRight: pad.x }}
-                  >
-                    {none && k === 0 ? (
-                      <p className="text-center text-xs text-cream/85">{emptyText}</p>
-                    ) : g.list.length > 0 ? (
-                      <>
-                        <p className="mb-1.5 text-center">
-                          <span
-                            className={`inline-block max-w-full truncate rounded-full bg-black/55 px-2 py-px align-middle text-[10px] font-semibold uppercase tracking-wide text-cream lg:text-[11px] ${heading}`}
-                          >
-                            {ROLE_CLASSES[g.cls].label}
-                          </span>
-                        </p>
-                        <div className="flex flex-wrap justify-center gap-x-2 gap-y-2 lg:gap-x-1.5">
-                          {g.list.map(renderCard)}
-                        </div>
-                      </>
-                    ) : null}
-                  </div>
-                );
-              })}
-              <div aria-hidden style={{ gridColumn: column, gridRow: fillerRow + 1, paddingBottom: pad.bottom }} />
-            </Fragment>
-          );
-        })}
-      </motion.div>
-    );
-  }
-
   return (
     <motion.div className="mx-auto max-w-5xl lg:max-w-6xl" initial="hidden" animate="show" variants={staggerContainer}>
       <motion.div variants={fadeUp}>
@@ -1454,34 +1385,96 @@ function RolesSection({
         </div>
       </motion.div>
 
-      {/* Your roles, then the ones you haven't unlocked (greyed + locked; tap
-          to unlock). Phones stack the two pairs of banners; desktop puts them
-          side by side, four banners in one row. */}
-      <div className={locked.length > 0 ? "lg:grid lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-8" : "lg:mx-auto lg:max-w-[36rem]"}>
-        <div>
-          <motion.div variants={fadeUp} className="mt-4 hidden lg:block">
-            <h2 className={`text-xl font-semibold tracking-wide text-gold ${heading}`}>Your roles</h2>
-            <span className="block text-xs text-cream/55">Tap a role to see its card</span>
+      {camp === null ? (
+        // Step 1 (2026-12-05): the two camp banners. Tap one to open its
+        // roles; under the pointer (or keyboard focus) a banner lights up
+        // gold (.banner-glow, globals.css).
+        <motion.div
+          variants={fadeUp}
+          className="mx-auto mt-6 grid max-w-[34rem] grid-cols-[repeat(2,minmax(0,1fr))] gap-6 sm:gap-10"
+        >
+          {(["vice", "virtue"] as const).map((c) => {
+            const title = c === "vice" ? "Vices" : "Virtues";
+            return (
+              <button
+                key={c}
+                type="button"
+                onClick={() => openCamp(c)}
+                aria-label={`${title}: see the roles`}
+                className="group flex min-w-0 flex-col items-center rounded-2xl focus-visible:outline-none"
+              >
+                <span
+                  className={`mb-2 text-2xl font-bold tracking-wide [text-shadow:0_2px_4px_rgba(0,0,0,.7)] lg:text-3xl ${heading}`}
+                  style={{ color: CAMP_STYLE[c].light }}
+                >
+                  {title}
+                </span>
+                {/* Both banners the same length: each box has the longer
+                    drawing's proportions (Virtue, 418×1094) and the art fills
+                    it — only the Vice banner's plain body stretches a little. */}
+                <span
+                  className="banner-glow block w-full max-w-[13rem] lg:max-w-[14rem]"
+                  style={{ aspectRatio: "418 / 1094" }}
+                >
+                  <BannerArt camp={c} className="h-full" />
+                </span>
+              </button>
+            );
+          })}
+        </motion.div>
+      ) : (
+        // Step 2: the camp on its own screen, no banner — one row per class,
+        // its roles side by side (owned, and locked greyed with a lock: tap
+        // to unlock).
+        <>
+          <motion.div variants={fadeUp} className="mt-4 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <button
+                type="button"
+                onClick={() => openCamp(null)}
+                className="mb-1 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-sm font-semibold text-cream/75 transition-colors hover:bg-cream/10 hover:text-cream"
+              >
+                <IconChevronLeft size={18} aria-hidden /> All roles
+              </button>
+              <h2
+                className={`text-2xl font-bold tracking-wide [text-shadow:0_2px_4px_rgba(0,0,0,.7)] lg:text-3xl ${heading}`}
+                style={{ color: CAMP_STYLE[camp].light }}
+              >
+                {camp === "vice" ? "Vices" : "Virtues"}
+              </h2>
+            </div>
+            <span className="pb-1 text-xs text-cream/60">Tap a role to see its card, or a locked one to unlock it</span>
           </motion.div>
-          {columns(owned, medallion, "None yet")}
-        </div>
-
-        {locked.length > 0 && (
-          <div>
-            <motion.div variants={fadeUp} className="mt-7 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 lg:mt-4 lg:block">
-              <h2 className={`text-xl font-semibold tracking-wide text-gold ${heading}`}>Locked roles</h2>
-              <span className="text-xs text-cream/55 lg:block">
-                Tap a role to unlock it &mdash; price scales with its tier
-              </span>
-            </motion.div>
-            {columns(locked, lockedMedallion, "All unlocked")}
+          {/* The classes, straight on the background, one above the other
+              with a thin gold line between them. */}
+          <div className="mt-2 divide-y divide-gold/30">
+            {CLASS_PAIRS.map(([v, t]) => (camp === "vice" ? v : t)).map((cls) => {
+              const list = all.filter((r) => r.camp === camp && r.roleClass === cls);
+              if (list.length === 0) return null;
+              return (
+                <motion.section
+                  key={cls}
+                  variants={fadeUp}
+                  className="py-4 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-center lg:gap-5"
+                >
+                  <h3
+                    className={`mb-2.5 text-base font-semibold uppercase tracking-wider text-gold [text-shadow:0_1px_4px_rgba(0,0,0,.9)] lg:mb-0 ${heading}`}
+                  >
+                    {ROLE_CLASSES[cls].label}
+                  </h3>
+                  <div className="flex flex-wrap gap-x-3 gap-y-2.5">
+                    {list.map((r) => (ownedSet.has(r.id) ? medallion(r) : lockedMedallion(r)))}
+                  </div>
+                </motion.section>
+              );
+            })}
           </div>
-        )}
-      </div>
+        </>
+      )}
 
       {/* Anomaly roles — a row of icon badges (multiple fit via flex-wrap);
           each opens its card + description + wins in the popup below. */}
-      {anomalies.length > 0 && (
+      {camp === null && anomalies.length > 0 && (
         <motion.div variants={fadeUp} className="mt-7">
           <h2
             className={`text-xl font-semibold tracking-wide ${heading}`}
