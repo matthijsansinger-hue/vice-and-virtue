@@ -29,7 +29,9 @@ export type RoomPhase =
 // One entry written to rooms.last_events by endRoleAction and read by
 // the Event Summary screen.
 export type EventSummaryEntry = {
-  type: "killed" | "hospitalized";
+  // "freed" (migration 155): the Game Master freed this player from prison
+  // during the role action — announced to everyone in "What happened".
+  type: "killed" | "hospitalized" | "freed";
   target_id: string;
 };
 

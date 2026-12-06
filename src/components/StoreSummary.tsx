@@ -76,7 +76,8 @@ export function StoreSummary({
 
           {events.map((e, idx) => {
             const target = playerById.get(e.target_id);
-            if (!target) return null;
+            // Only the shop's deaths and hospitalisations belong here.
+            if (!target || e.type === "freed") return null;
             const isHospital = e.type === "hospitalized";
             const name = displayedName(target, room, players, myPlayer?.id);
             return isHospital ? (

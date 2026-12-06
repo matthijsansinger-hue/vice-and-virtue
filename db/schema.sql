@@ -2169,12 +2169,24 @@ revoke all on function resolve_role_action_impl(uuid) from public, anon, authent
 -- role_action, so a retried / duplicate host call can't re-resolve.
 create or replace function resolve_role_action(p_room_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
-declare v_phase text;
+declare v_phase text; v_day integer; v_freed jsonb;
 begin
   if not vv_is_host(p_room_id) then raise exception 'not host' using errcode = '42501'; end if;
-  select phase into v_phase from rooms where id = p_room_id for update;
+  select phase, day into v_phase, v_day from rooms where id = p_room_id for update;
   if v_phase is distinct from 'role_action' then return; end if; -- already resolved
   perform resolve_role_action_impl(p_room_id);
+
+  -- (155) Today's freeings by the Game Master, for "What happened".
+  select jsonb_agg(jsonb_build_object('type', 'freed', 'target_id', s.gm_freed_target))
+    into v_freed
+    from player_secrets s join players p on p.id = s.player_id
+   where p.room_id = p_room_id
+     and s.gm_free_day = v_day
+     and s.gm_freed_target is not null;
+  if v_freed is not null then
+    update rooms set last_events = coalesce(last_events, '[]'::jsonb) || v_freed
+     where id = p_room_id;
+  end if;
 end; $$;
 grant execute on function resolve_role_action(uuid) to anon, authenticated;
 
@@ -4513,7 +4525,9 @@ as $$
   end;
 $$;
 
-create or replace function submit_quiz_choice_impl(
+-- (Migration 154: this is the Quiz itself, renamed from submit_quiz_choice_impl;
+-- the thin submit_quiz_choice_impl below wraps it so a hint never repeats.)
+create or replace function submit_quiz_choice_core(
   p_player_id uuid,
   p_choice text,
   p_target uuid default null
@@ -4656,6 +4670,159 @@ begin
 end;
 $$;
 -- Internal: only the gated wrapper below and run_bots may call this.
+revoke all on function submit_quiz_choice_core(uuid, text, uuid) from public, anon, authenticated;
+
+-- Migration 154: a Quiz hint never repeats.
+create or replace function vv_quiz_fresh_hint(p_room uuid, p_player uuid, p_day integer)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_vices uuid[]; v_virtues uuid[]; v_all uuid[];
+  v_pool jsonb;
+  v_kinds text[]; v_kind text;
+  v_camps text[]; v_camp text;
+  v_pick jsonb; v_a uuid; v_b uuid;
+begin
+  -- Who the hint can be about: the other living Vices and Virtues (never an
+  -- anomaly), exactly as in the Quiz itself.
+  select coalesce(array_agg(p.id) filter (where vv_role_camp(s.role) = 'vice'), '{}'),
+         coalesce(array_agg(p.id) filter (where vv_role_camp(s.role) = 'virtue'), '{}')
+    into v_vices, v_virtues
+    from players p join player_secrets s on s.player_id = p.id
+   where p.room_id = p_room and p.id <> p_player and not p.dead;
+  v_all := v_vices || v_virtues;
+  if coalesce(array_length(v_all, 1), 0) < 2 then
+    return null;
+  end if;
+
+  with cand as (
+    -- "a and b are on opposite sides": one Vice, one Virtue.
+    select 'opposite'::text as kind, null::text as camp, v as a, t as b
+      from unnest(v_vices) v, unnest(v_virtues) t
+    union all
+    -- "at least one of a and b is a Vice": a pair with a Vice in it.
+    select 'at_least', 'vice', x, y
+      from unnest(v_vices) x, unnest(v_all) y where x <> y
+    union all
+    select 'at_least', 'virtue', x, y
+      from unnest(v_virtues) x, unnest(v_all) y where x <> y
+  ), keyed as (
+    select kind, camp, a, b,
+           least(a, b)::text || '|' || greatest(a, b)::text as pair
+      from cand
+  ), stmt as (
+    select distinct on (kind, coalesce(camp, ''), pair) kind, camp, a, b, pair
+      from keyed
+  ), seen as (
+    -- Every hint this player got on an earlier day.
+    select h->>'kind' as kind, h->>'camp' as camp,
+           least((h->>'a')::uuid, (h->>'b')::uuid)::text || '|' ||
+           greatest((h->>'a')::uuid, (h->>'b')::uuid)::text as pair
+      from (select q.result->'hint' as h
+              from quiz_log q
+             where q.room_id = p_room and q.player_id = p_player and q.day < p_day) l
+     where jsonb_typeof(h) = 'object' and h ? 'a' and h ? 'b'
+  ), new_pair as (
+    select s.* from stmt s
+     where not exists (select 1 from seen x where x.pair = s.pair)
+  ), new_stmt as (
+    select s.* from stmt s
+     where not exists (select 1 from seen x
+                        where x.pair = s.pair and x.kind = s.kind
+                          and coalesce(x.camp, '') = coalesce(s.camp, ''))
+  ), pool as (
+    select * from new_pair
+    union all
+    select * from new_stmt where not exists (select 1 from new_pair)
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'camp', camp, 'a', a, 'b', b)), '[]'::jsonb)
+    into v_pool
+    from pool;
+
+  if jsonb_array_length(v_pool) = 0 then
+    return null;                        -- everything already told: no repeat
+  end if;
+
+  -- Same odds as the Quiz: the two kinds 50/50 when both are possible…
+  select array_agg(distinct e->>'kind') into v_kinds from jsonb_array_elements(v_pool) e;
+  v_kind := case when array_length(v_kinds, 1) > 1
+                 then (case when random() < 0.5 then 'opposite' else 'at_least' end)
+                 else v_kinds[1] end;
+  -- …and for "at least one", the camp 50/50 when both are possible.
+  if v_kind = 'at_least' then
+    select array_agg(distinct e->>'camp') into v_camps
+      from jsonb_array_elements(v_pool) e where e->>'kind' = 'at_least';
+    v_camp := case when array_length(v_camps, 1) > 1
+                   then (case when random() < 0.5 then 'vice' else 'virtue' end)
+                   else v_camps[1] end;
+  end if;
+
+  select e into v_pick
+    from jsonb_array_elements(v_pool) e
+   where e->>'kind' = v_kind
+     and (v_kind = 'opposite' or e->>'camp' = v_camp)
+   order by random()
+   limit 1;
+
+  v_a := (v_pick->>'a')::uuid;
+  v_b := (v_pick->>'b')::uuid;
+  if random() < 0.5 then
+    return case when v_kind = 'opposite'
+                then jsonb_build_object('kind', 'opposite', 'a', v_b, 'b', v_a)
+                else jsonb_build_object('kind', 'at_least', 'camp', v_camp, 'a', v_b, 'b', v_a) end;
+  end if;
+  return case when v_kind = 'opposite'
+              then jsonb_build_object('kind', 'opposite', 'a', v_a, 'b', v_b)
+              else jsonb_build_object('kind', 'at_least', 'camp', v_camp, 'a', v_a, 'b', v_b) end;
+end;
+$$;
+revoke all on function vv_quiz_fresh_hint(uuid, uuid, integer) from public, anon, authenticated;
+
+create or replace function submit_quiz_choice_impl(
+  p_player_id uuid,
+  p_choice text,
+  p_target uuid default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_before jsonb; v_res jsonb; v_quiz jsonb; v_hint jsonb;
+  v_room uuid; v_day integer;
+begin
+  select quiz into v_before from player_secrets where player_id = p_player_id;
+  v_res := submit_quiz_choice_core(p_player_id, p_choice, p_target);
+
+  if p_choice is distinct from 'hint'
+     or coalesce((v_res->>'ok')::boolean, false) is not true
+     or jsonb_typeof(v_res->'quiz') is distinct from 'object' then
+    return v_res;
+  end if;
+  v_quiz := v_res->'quiz';
+  -- Chosen earlier today: that hint stands (a choice is made once a day).
+  if v_before is not null and (v_before->>'day') is not distinct from (v_quiz->>'day') then
+    return v_res;
+  end if;
+
+  select room_id into v_room from players where id = p_player_id;
+  v_day := (v_quiz->>'day')::integer;
+  v_hint := vv_quiz_fresh_hint(v_room, p_player_id, v_day);
+  v_quiz := jsonb_set(v_quiz, '{hint}', coalesce(v_hint, 'null'::jsonb));
+
+  update player_secrets set quiz = v_quiz where player_id = p_player_id;
+  -- Keep today's log in step (it took the core's first write).
+  update quiz_log
+     set result = jsonb_strip_nulls(jsonb_build_object('hint', v_quiz->'hint', 'peek', v_quiz->'peek'))
+   where room_id = v_room and day = v_day and player_id = p_player_id;
+
+  return jsonb_build_object('ok', true, 'quiz', v_quiz);
+end;
+$$;
 revoke all on function submit_quiz_choice_impl(uuid, text, uuid) from public, anon, authenticated;
 
 create or replace function submit_quiz_choice(
@@ -8053,7 +8220,14 @@ end;
 $$;
 grant execute on function run_bots(uuid) to anon, authenticated;
 
-create or replace function gm_free_prisoner(p_player_id uuid, p_target uuid)
+-- The Game Master (migration 118): the day he last freed someone, and (155)
+-- whom — for "What happened".
+alter table player_secrets add column if not exists gm_free_day int;
+alter table player_secrets add column if not exists gm_freed_target uuid;
+
+-- (Migration 155: the freeing itself, renamed from gm_free_prisoner; the thin
+-- gm_free_prisoner below records the target.)
+create or replace function gm_free_prisoner_core(p_player_id uuid, p_target uuid)
 returns jsonb
 language plpgsql
 security definer
@@ -8098,6 +8272,23 @@ begin
   -- Freeing only ever ADDS an active player, so it can't end the game and needs
   -- no win check (same reasoning as the communal release in migration 092).
   return jsonb_build_object('ok', true, 'freed', p_target);
+end;
+$$;
+revoke all on function gm_free_prisoner_core(uuid, uuid) from public, anon, authenticated;
+
+create or replace function gm_free_prisoner(p_player_id uuid, p_target uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare v_res jsonb;
+begin
+  v_res := gm_free_prisoner_core(p_player_id, p_target);
+  if coalesce((v_res->>'ok')::boolean, false) then
+    update player_secrets set gm_freed_target = p_target where player_id = p_player_id;
+  end if;
+  return v_res;
 end;
 $$;
 grant execute on function gm_free_prisoner(uuid, uuid) to anon, authenticated;

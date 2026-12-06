@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, MotionConfig, type Variants } from "framer-motion";
+import { IconLockOpen } from "@tabler/icons-react";
 import { heading, fadeUp } from "@/components/ui/royal";
 import { setReady, endEventSummary } from "@/lib/game";
 import { CONTINUE_SECONDS, useMajorityAdvance } from "@/lib/useMajorityAdvance";
@@ -87,6 +88,34 @@ export function EventSummary({
             // role badge. Killed players' role + camp stay hidden
             // mid-game; only GameOver reveals roles publicly.
             const name = displayedName(target, room, players, myPlayer?.id);
+            // Freed from prison by the Game Master (migration 155): a
+            // turquoise plaque in the anomaly's colour. Names the freed
+            // player, never the Game Master.
+            if (e.type === "freed") {
+              return (
+                <motion.li
+                  key={idx}
+                  variants={fadeUp}
+                  className="flex items-center gap-3 rounded-xl border-2 border-soul/50 px-3 py-3 text-cream shadow-[0_4px_12px_rgba(0,0,0,.35),0_0_12px_rgba(125,224,240,.2)]"
+                  style={{
+                    background:
+                      "linear-gradient(165deg, rgba(11,114,133,.5) 0%, rgba(6,22,28,.92) 70%)",
+                  }}
+                >
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/40 text-soul ring-2 ring-soul/40"
+                    aria-hidden
+                  >
+                    <IconLockOpen size={18} />
+                  </span>
+                  <span className="text-sm">
+                    <span className={`font-semibold ${heading}`}>{name}</span>
+                    <span className="mx-2 text-cream/40">|</span>
+                    <span className="text-soul">was freed from prison by the Game Master</span>
+                  </span>
+                </motion.li>
+              );
+            }
             // Deaths read as a dark, hellish plaque; hospitalisations stay
             // neutral parchment.
             return isHospital ? (
