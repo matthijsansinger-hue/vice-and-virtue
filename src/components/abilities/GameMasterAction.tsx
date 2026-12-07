@@ -73,7 +73,8 @@ export function GameMasterAction({
     <p className="mt-2 rounded-lg border border-soul/30 bg-soul/10 px-3 py-2 text-xs text-cream/85">
       <strong>Your win:</strong> keep this game alive until round {targetRound}
       {roundsLeft > 0 ? ` — ${roundsLeft} more to go.` : " — this is it."} Both
-      camps lose if you get there.
+      camps lose if you get there, or if they both fall while you&rsquo;re
+      still alive.
     </p>
   );
 

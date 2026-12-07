@@ -300,6 +300,15 @@ export async function endSoulVictoryIntro(roomId: string): Promise<void> {
   await supabase.from("rooms").update({ phase: "game_over" }).eq("id", roomId);
 }
 
+// A draw (migration 157): nobody of either camp was left and no anomaly could
+// claim the game. Everyone's result is a loss; then the scoreboard.
+export async function endDrawIntro(roomId: string): Promise<void> {
+  await recordGameResults(roomId, "draw").catch((e) =>
+    console.error("Failed to record game results", e)
+  );
+  await supabase.from("rooms").update({ phase: "game_over" }).eq("id", roomId);
+}
+
 // Sets a single player's ready flag.
 export async function setReady(
   playerId: string,

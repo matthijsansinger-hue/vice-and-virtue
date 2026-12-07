@@ -330,7 +330,7 @@ export const ROLES: Record<string, RoleDef> = {
     multipleAllowed: false,
     anomaly: true,
     description:
-      "A neutral anomaly who wants the castle to keep turning. He wins ALONE if the game is still being played at the start of the round that matches the number of players the game started with (round 7 in a 7-player game, round 15 with 15) — both camps lose, however close they were. He carries three lives, so the first three attempts on him are absorbed. Role action — spend 100 Soul Energy to pull a player out of prison, once a day; he can free himself this way too, so jailing him only slows him down. Every prisoner he returns is another player keeping the game alive.",
+      "A neutral anomaly who wants the castle to keep turning. He wins ALONE if the game is still being played at the start of the round that matches the number of players the game started with (round 7 in a 7-player game, round 15 with 15) — both camps lose, however close they were. If both camps fall while he's still alive, he wins at once. He carries three lives, so the first three attempts on him are absorbed. Role action — spend 100 Soul Energy to pull a player out of prison, once a day; he can free himself this way too, so jailing him only slows him down. Every prisoner he returns is another player keeping the game alive.",
     ability:
       "Win alone if the game reaches the round matching its starting player count. Three lives. Free a prisoner — or yourself — for 100 SE, once a day.",
     cost: "100 SE",

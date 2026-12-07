@@ -206,43 +206,56 @@ export function GameOver({
     role: rolesById[p.id] ?? null,
   }));
   const winner = checkWinner(enrichedPlayers);
-  // The Wandering Soul escaped (a neutral win recorded server-side, since
-  // checkWinner only knows the two camps).
-  const soulWon = room.winner === "neutral";
+  // An anomaly won (a neutral win recorded server-side, since checkWinner only
+  // knows the two camps): the Wandering Soul, or the Game Master when
+  // rooms.anomaly_win says so (migrations 118 / 157). There's only ever one
+  // anomaly seat, so the neutral player is the winner.
+  const anomalyWon = room.winner === "neutral";
+  const gameMasterWon = anomalyWon && !!room.anomaly_win?.startsWith("gm_");
+  // Nobody of either camp left and no anomaly to claim it (migration 157).
+  const draw = room.winner === "draw";
   const myCamp = myPlayer?.role ? ROLES[myPlayer.role]?.camp : undefined;
-  const myOutcome = soulWon
-    ? myPlayer?.role === "wandering_soul"
-      ? "win"
-      : "loss"
-    : winner && myCamp
-      ? myCamp === winner
+  const myOutcome: "win" | "loss" | "draw" | null = draw
+    ? "draw"
+    : anomalyWon
+      ? myCamp === "neutral"
         ? "win"
         : "loss"
-      : null;
+      : winner && myCamp
+        ? myCamp === winner
+          ? "win"
+          : "loss"
+        : null;
 
   // Same two readings as the victory intro: an escape always leaves other active
   // players behind, so "at most one still active" means he outlasted them all
   // (migration 108).
   const soulLastStanding =
-    soulWon && players.filter((p) => !p.dead && !p.in_prison).length <= 1;
+    anomalyWon && !gameMasterWon && players.filter((p) => !p.dead && !p.in_prison).length <= 1;
 
-  const winnerLabel = soulWon
-    ? soulLastStanding
-      ? "The Wandering Soul walks free"
-      : "The Wandering Soul escapes"
-    : winner === "virtue"
-      ? "Virtues win"
-      : winner === "vice"
-        ? "Vices win"
-        : "Game over";
+  const winnerLabel = draw
+    ? "A draw: nobody wins"
+    : gameMasterWon
+      ? "The Game Master wins"
+      : anomalyWon
+        ? soulLastStanding
+          ? "The Wandering Soul walks free"
+          : "The Wandering Soul escapes"
+        : winner === "virtue"
+          ? "Virtues win"
+          : winner === "vice"
+            ? "Vices win"
+            : "Game over";
 
-  const bannerClass = soulWon
-    ? "bg-[#0d1c20] text-soul"
-    : winner === "virtue"
-      ? "bg-consultation-fg text-cream"
-      : winner === "vice"
-        ? "bg-consultation-bg text-cream"
-        : "bg-cream text-home-bg";
+  const bannerClass = draw
+    ? "bg-[#1a1512] text-[#d8cfc4]"
+    : anomalyWon
+      ? "bg-[#0d1c20] text-soul"
+      : winner === "virtue"
+        ? "bg-consultation-fg text-cream"
+        : winner === "vice"
+          ? "bg-consultation-bg text-cream"
+          : "bg-cream text-home-bg";
 
   // Background: the winning camp's victory art (2026-12-05, lib/victoryArt.ts)
   // — the very picture of the victory screen just before, in the same framing
@@ -334,7 +347,11 @@ export function GameOver({
             <p className={`text-3xl font-bold ${heading}`}>{winnerLabel}</p>
             {myOutcome && (
               <p className="mt-2 text-sm opacity-80">
-                {myOutcome === "win" ? "You won!" : "You lost."}
+                {myOutcome === "win"
+                  ? "You won!"
+                  : myOutcome === "draw"
+                    ? "The last Vice and the last Virtue fell together. Both camps lose."
+                    : "You lost."}
               </p>
             )}
           </div>

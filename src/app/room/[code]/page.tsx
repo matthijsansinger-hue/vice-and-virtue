@@ -32,6 +32,7 @@ import { ViceVictoryIntro } from "@/components/ViceVictoryIntro";
 import { VirtueVictoryIntro } from "@/components/VirtueVictoryIntro";
 import { WanderingSoulIntro } from "@/components/WanderingSoulIntro";
 import { SoulVictoryIntro } from "@/components/SoulVictoryIntro";
+import { DrawIntro } from "@/components/DrawIntro";
 import { GameOver } from "@/components/GameOver";
 import { TopBar } from "@/components/TopBar";
 import { PlayerNotices } from "@/components/PlayerNotices";
@@ -664,6 +665,8 @@ export default function RoomPage() {
         return (
           <SoulVictoryIntro room={room} players={displayPlayers} myPlayer={myPlayer} />
         );
+      case "draw_intro":
+        return <DrawIntro room={room} players={displayPlayers} myPlayer={myPlayer} />;
       case "game_over":
         return <GameOver room={room} players={displayPlayers} myPlayer={myPlayer} />;
       case "lobby":

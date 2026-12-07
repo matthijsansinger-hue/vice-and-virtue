@@ -56,6 +56,7 @@ const PHASE_GROUP: Record<
   vice_victory_intro: null,
   virtue_victory_intro: null,
   soul_victory_intro: null,
+  draw_intro: null,
   game_over: null,
 };
 
