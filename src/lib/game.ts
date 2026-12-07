@@ -1048,8 +1048,9 @@ export async function startNextDay(
     })
     .eq("id", roomId);
 
-  // The Game Master wins by ENDURANCE: if the game is still running as round 9
-  // opens, he takes it alone (migration 118). Checked here, right after the day
+  // The Game Master wins by ENDURANCE: if the game is still running as round N
+  // opens (N = the number of players it started with, migration 156; was 9),
+  // he takes it alone (migration 118). Checked here, right after the day
   // advances, as an override — the big resolvers don't need to know about a
   // third winner. No-op when there's no Game Master in the game.
   await supabase.rpc("resolve_gm_endurance", { p_room_id: roomId });

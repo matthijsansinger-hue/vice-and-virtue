@@ -68,9 +68,10 @@ export function SoulVictoryIntro({
   }, [isHost, room.id]);
 
   // A third way in (migration 118): the Game Master simply outlasted everyone
-  // to round 9. That one is flagged explicitly on the room rather than inferred,
-  // because it can happen with the castle still full — no player count
-  // distinguishes it from an ordinary turn.
+  // to the round matching the starting player count (migration 156). That one
+  // is flagged explicitly on the room rather than inferred, because it can
+  // happen with the castle still full — no player count distinguishes it from
+  // an ordinary turn.
   const endurance = room.anomaly_win === "gm_endurance";
   const lastStanding =
     !endurance && players.filter((p) => !p.dead && !p.in_prison).length <= 1;

@@ -3093,6 +3093,7 @@ declare
   v_torment boolean := false;
   v_bomb_pass boolean := false;
   v_bomb_passto text := null;
+  v_notices jsonb;
 begin
   select room_id into v_room_id from players where id = p_player_id;
   if v_room_id is not null then
@@ -3114,6 +3115,13 @@ begin
     v_bomb_pass := coalesce(v_bomb_pass, false);
   end if;
 
+  -- My private notices, oldest first (the client hides the ones I dismissed).
+  select coalesce(
+    jsonb_agg(jsonb_build_object('id', n.id, 'text', n.text) order by n.created_at),
+    '[]'::jsonb)
+    into v_notices
+  from player_notices n where n.recipient_id = p_player_id;
+
   select jsonb_build_object(
     'role', ps.role, 'vote', ps.vote,
     'pending_action', ps.pending_action, 'pending_target', ps.pending_target,
@@ -3122,7 +3130,8 @@ begin
     'is_tormented', v_torment,
     'extra_lives', coalesce(ps.extra_lives, 0),
     'bomb_must_pass', v_bomb_pass,
-    'bomb_pass_to', v_bomb_passto)
+    'bomb_pass_to', v_bomb_passto,
+    'notices', v_notices)
   into v
   from player_secrets ps where ps.player_id = p_player_id;
 
@@ -3133,7 +3142,8 @@ begin
     'is_tormented', v_torment,
     'extra_lives', 0,
     'bomb_must_pass', v_bomb_pass,
-    'bomb_pass_to', v_bomb_passto));
+    'bomb_pass_to', v_bomb_passto,
+    'notices', v_notices));
 end;
 $$;
 -- Internal: only the gated wrapper below may call this.
@@ -6908,22 +6918,31 @@ begin
     from player_secrets s join players p on p.id = s.player_id
     where p.room_id = p_room_id and s.greed_target is not null
   loop
-    -- A Greed who died or was jailed during resolution collects nothing.
+    -- A Greed who died or was jailed during resolution collects nothing, and
+    -- the victim is never touched, so they hear nothing either.
     if exists (select 1 from players
                where id = r.thief and not dead and not in_prison and not in_hospital) then
+      v_amt := null;
       select soul_energy into v_amt from players
       where id = r.victim and room_id = p_room_id and not dead for update;
 
       if coalesce(v_amt, 0) > 0 then
         update players set soul_energy = 0 where id = r.victim;
         update players set soul_energy = soul_energy + v_amt where id = r.thief;
-        -- Both sides learn what moved; neither learns who the other is, so the
-        -- victim can't identify Greed from the notice.
+        -- Both sides learn what moved; the victim never learns who Greed is.
         insert into player_notices (room_id, recipient_id, text) values
           (p_room_id, r.thief,
            format('Your hand closed on %s Soul Energy.', round(v_amt))),
           (p_room_id, r.victim,
-           format('Something emptied your purse — %s Soul Energy is gone.', round(v_amt)));
+           format('Greed robbed you tonight: all %s of your Soul Energy is gone.',
+                  round(v_amt)));
+      elsif v_amt is not null then
+        -- Still alive, nothing to take: both hear that the purse was empty.
+        insert into player_notices (room_id, recipient_id, text) values
+          (p_room_id, r.thief,
+           'Their purse was empty. You took nothing.'),
+          (p_room_id, r.victim,
+           'Greed tried to rob you tonight, but your purse was already empty.');
       end if;
     end if;
   end loop;
@@ -8299,12 +8318,14 @@ language plpgsql
 security definer
 set search_path = public
 as $$
-declare v_day int; v_status text;
+declare v_day int; v_status text; v_target int;
 begin
   if not vv_is_host(p_room_id) then raise exception 'not host' using errcode = '42501'; end if;
 
   select day, status into v_day, v_status from rooms where id = p_room_id;
-  if v_status is distinct from 'in_game' or coalesce(v_day, 1) < 9 then
+  -- Every seat the game started with (rows are only deleted in the lobby).
+  select count(*) into v_target from players where room_id = p_room_id;
+  if v_status is distinct from 'in_game' or coalesce(v_day, 1) < v_target then
     return false;
   end if;
   if not exists (

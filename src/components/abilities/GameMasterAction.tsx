@@ -8,10 +8,10 @@ import { clipForAbility } from "@/lib/animations/abilityClips";
 import { AbilityPanel, ParchmentCard, CostLine, TargetList } from "./ui";
 
 const COST = 100;
-const TARGET_ROUND = 9;
 
 // The Game Master (neutral anomaly, migration 118). He wins ALONE if the game
-// is still being played when round 9 opens, so every player he keeps in the
+// is still being played when round N opens, N being the number of players the
+// game started with (migration 156; was round 9). Every player he keeps in the
 // game works for him.
 //
 // Freeing costs 100 SE, once a day — deliberately far cheaper than the communal
@@ -33,7 +33,11 @@ export function GameMasterAction({
   const { play } = useAbilityAnimation();
 
   const canAfford = myPlayer.soul_energy >= COST;
-  const roundsLeft = Math.max(0, TARGET_ROUND - day);
+  // The round he needs = every seat the game started with. Player rows are only
+  // deleted in the lobby, so the dead and the jailed are all still in the list
+  // (same count resolve_gm_endurance uses).
+  const targetRound = players.length;
+  const roundsLeft = Math.max(0, targetRound - day);
 
   // Himself included — being jailed is exactly when he needs this.
   const prisoners = players.filter((p) => p.in_prison && !p.dead);
@@ -67,7 +71,7 @@ export function GameMasterAction({
 
   const goal = (
     <p className="mt-2 rounded-lg border border-soul/30 bg-soul/10 px-3 py-2 text-xs text-cream/85">
-      <strong>Your win:</strong> keep this game alive until round {TARGET_ROUND}
+      <strong>Your win:</strong> keep this game alive until round {targetRound}
       {roundsLeft > 0 ? ` — ${roundsLeft} more to go.` : " — this is it."} Both
       camps lose if you get there.
     </p>
