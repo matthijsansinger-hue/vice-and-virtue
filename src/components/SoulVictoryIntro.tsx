@@ -19,8 +19,8 @@ const loreLine: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 1, ease: [0.22, 1, 0.36, 1] } },
 };
 
-// Shown when the Wandering Soul wins (winner = 'neutral'), before the
-// scoreboard. The room moves to game_over after 10 s, or at once when a
+// Shown when an anomaly wins (winner = 'neutral') — the Wandering Soul or the
+// Game Master — before the scoreboard. The room moves to game_over after 10 s, or at once when a
 // majority has pressed Continue.
 //
 // Two ways to get here — the ESCAPE (migration 094: he named every active
@@ -67,13 +67,16 @@ export function SoulVictoryIntro({
     void resetRoomReady(room.id);
   }, [isHost, room.id]);
 
-  // A third way in (migration 118): the Game Master simply outlasted everyone
-  // to round 9. That one is flagged explicitly on the room rather than inferred,
-  // because it can happen with the castle still full — no player count
-  // distinguishes it from an ordinary turn.
+  // The Game Master's two wins are flagged on the room rather than inferred:
+  // ENDURANCE (migration 118) — still playing when the round matching the
+  // starting player count opens (156), which can happen with the castle still
+  // full — and LAST STANDING (157) — both camps fell and he's still alive. The
+  // Soul's two are told apart by "at most one player still active" (above).
   const endurance = room.anomaly_win === "gm_endurance";
+  const gmLastStanding = room.anomaly_win === "gm_last_standing";
+  const gameMaster = endurance || gmLastStanding;
   const lastStanding =
-    !endurance && players.filter((p) => !p.dead && !p.in_prison).length <= 1;
+    !gameMaster && players.filter((p) => !p.dead && !p.in_prison).length <= 1;
 
   const { remainingSec } = useMajorityAdvance({
     room,
@@ -140,6 +143,12 @@ export function SoulVictoryIntro({
                 <br />
                 Never Ends
               </>
+            ) : gmLastStanding ? (
+              <>
+                The Last
+                <br />
+                One Standing
+              </>
             ) : lastStanding ? (
               <>
                 The Soul
@@ -161,16 +170,34 @@ export function SoulVictoryIntro({
             animate={revealed ? "show" : "hidden"}
             className="mx-auto mt-7 max-w-lg space-y-4 text-lg leading-relaxed text-cream/95 drop-shadow-md"
           >
-            <motion.p variants={loreLine}>
-              Their own laxity was their undoing, and the stranger among them went
-              unnoticed.
-            </motion.p>
-            <motion.p variants={loreLine}>
-              Neither Vice nor Virtue proved worthy of victory tonight.
-            </motion.p>
-            <motion.p variants={loreLine} className={`text-xl font-semibold text-cream ${heading}`}>
-              The Wandering Soul claims the night &mdash; and walks alone.
-            </motion.p>
+            {gameMaster ? (
+              <>
+                <motion.p variants={loreLine}>
+                  {endurance
+                    ? "Round after round, the castle kept turning, and nobody could bring the game to an end."
+                    : "Vice and Virtue tore each other apart, and only one player was left at the table."}
+                </motion.p>
+                <motion.p variants={loreLine}>
+                  Neither Vice nor Virtue proved worthy of victory tonight.
+                </motion.p>
+                <motion.p variants={loreLine} className={`text-xl font-semibold text-cream ${heading}`}>
+                  The Game Master claims the night &mdash; the game was his all along.
+                </motion.p>
+              </>
+            ) : (
+              <>
+                <motion.p variants={loreLine}>
+                  Their own laxity was their undoing, and the stranger among them went
+                  unnoticed.
+                </motion.p>
+                <motion.p variants={loreLine}>
+                  Neither Vice nor Virtue proved worthy of victory tonight.
+                </motion.p>
+                <motion.p variants={loreLine} className={`text-xl font-semibold text-cream ${heading}`}>
+                  The Wandering Soul claims the night &mdash; and walks alone.
+                </motion.p>
+              </>
+            )}
           </motion.div>
 
           <motion.div

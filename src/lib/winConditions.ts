@@ -26,7 +26,8 @@ function isOut(p: Player): boolean {
 //   - the escape guess            -> resolve_soul_escape (migration 094)
 //   - last one left in the castle -> resolve_soul_last_standing (migration 108)
 // The second one is exactly the case this function returns null for: both camps
-// at 0 active players reads as "play on" here, and the Soul RPC ends it.
+// at 0 active players reads as "play on" here, and the RPC ends it — the Soul
+// or the Game Master wins if alive, otherwise it's a draw (migration 157).
 export function checkWinner(players: Player[]): WinningCamp | null {
   const active = players.filter((p) => !isOut(p));
 

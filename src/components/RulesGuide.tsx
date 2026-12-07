@@ -199,8 +199,10 @@ export function RulesGuide({ onClose }: { onClose: () => void }) {
                 </InfoCard>
                 <InfoCard title="Winning">
                   When every player of the other camp is dead or imprisoned, your
-                  camp wins. If both camps fall and the{" "}
-                  <strong>Wandering Soul</strong> is still alive, he wins alone.
+                  camp wins. If both camps fall at once, a living anomaly (the{" "}
+                  <strong>Wandering Soul</strong> or the{" "}
+                  <strong>Game Master</strong>) wins alone; with no anomaly
+                  left it&rsquo;s a <strong>draw</strong> and both camps lose.
                 </InfoCard>
               </div>
             </div>

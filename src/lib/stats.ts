@@ -57,7 +57,9 @@ export async function getUserStats(userId: string): Promise<UserStats> {
 
 export async function recordGameResults(
   roomId: string,
-  winner: WinningCamp | "neutral" // 'neutral' = the Wandering Soul escaped
+  // 'neutral' = an anomaly won; 'draw' = nobody did (migration 157), so every
+  // result is a loss and ranked points stay where they were.
+  winner: WinningCamp | "neutral" | "draw"
 ): Promise<void> {
   // Roles come from the server (only revealed once the game has ended).
   const { data, error } = await supabase.rpc("reveal_all_roles", {
@@ -117,7 +119,8 @@ export async function recordGameResults(
       .select("is_ranked")
       .eq("id", roomId)
       .maybeSingle();
-    if ((roomRow as { is_ranked?: boolean } | null)?.is_ranked && awards.length > 0) {
+    const ranked = (roomRow as { is_ranked?: boolean } | null)?.is_ranked;
+    if (ranked && winner !== "draw" && awards.length > 0) {
       const { data: pstates } = await supabase
         .from("players")
         .select("id, dead, in_prison")

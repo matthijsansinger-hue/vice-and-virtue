@@ -23,7 +23,8 @@ export type RoomPhase =
   | "new_day"
   | "vice_victory_intro"
   | "virtue_victory_intro"
-  | "soul_victory_intro" // the Wandering Soul escaped and won
+  | "soul_victory_intro" // an anomaly won: the Wandering Soul or the Game Master (rooms.anomaly_win says how)
+  | "draw_intro" // nobody of either camp left and no anomaly to claim it: both camps lose (migration 157)
   | "game_over";
 
 // One entry written to rooms.last_events by endRoleAction and read by
@@ -85,10 +86,12 @@ export type Room = {
   minigame_clue: MinigameClue | null; // shared post-minigame clue (most-read player + counts)
   role_assign_mode: "random" | "choose"; // 'choose' = live role_select (skips role_reveal); 'random' = secret deal + role_reveal
   role_config?: Record<string, Partial<Record<string, string>>> | null; // host per-tier role config for random mode (lobby batch)
-  winner?: string | null; // 'neutral' when an anomaly won (migration 094); camp wins stay null
+  winner?: string | null; // 'neutral' when an anomaly won (migration 094), 'draw' when nobody did (157); camp wins stay null
   // Which anomaly win it was (migration 118) — 'gm_endurance' for the Game
-  // Master reaching round 9. Only set as the game ends, so the victory
-  // screen can tell the right story.
+  // Master reaching round N (N = starting player count, migration 156),
+  // 'gm_last_standing' for him outlasting both camps (157); null for the
+  // Wandering Soul. Only set as the game ends, so the victory screen can tell
+  // the right story.
   anomaly_win?: string | null;
   created_at: string;
 };

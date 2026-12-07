@@ -51,7 +51,7 @@ create table rooms (
   status text not null default 'lobby',          -- lobby | in_game | ended
   is_public boolean not null default false,       -- discoverable via "Find Public Session" matchmaking (private = code-only)
   is_ranked boolean not null default false,       -- ranked game: ladder points apply at game end (migration 051)
-  phase text not null default 'lobby',            -- lobby | game_overview | role_select | role_overview | lore_intro | wandering_soul_intro | role_reveal | role_action | murder_succession | event_summary | minigame | result | outreach | store | store_summary | group_action | consultation | new_day | vice_victory_intro | virtue_victory_intro | soul_victory_intro | game_over
+  phase text not null default 'lobby',            -- lobby | game_overview | role_select | role_overview | lore_intro | wandering_soul_intro | role_reveal | role_action | murder_succession | event_summary | minigame | result | outreach | store | store_summary | group_action | consultation | new_day | vice_victory_intro | virtue_victory_intro | soul_victory_intro | draw_intro | game_over
   phase_ends_at timestamptz,                      -- deadline for the current timed phase
   day integer not null default 1,
   outreach_enabled boolean not null default true,
@@ -695,6 +695,7 @@ create table player_secrets (
   potion_protect boolean not null default false,
   potion_minigame_mult boolean not null default false,
   potion_vote_reveal boolean not null default false,
+  potion_comms boolean not null default false,      -- Communication potion (migration 111): start chats with everyone this Outreach
   potion_iron_will boolean not null default false,  -- Iron Will (migration 075): this consultation's imprisonment vote counts double; buyable from round 2 onwards; cleared after the vote
   -- Live role selection (migration 063): the camp + tier dealt to this player
   -- when the room uses role_assign_mode='choose', and their tentative pick
@@ -3093,6 +3094,7 @@ declare
   v_torment boolean := false;
   v_bomb_pass boolean := false;
   v_bomb_passto text := null;
+  v_notices jsonb;
 begin
   select room_id into v_room_id from players where id = p_player_id;
   if v_room_id is not null then
@@ -3114,6 +3116,13 @@ begin
     v_bomb_pass := coalesce(v_bomb_pass, false);
   end if;
 
+  -- My private notices, oldest first (the client hides the ones I dismissed).
+  select coalesce(
+    jsonb_agg(jsonb_build_object('id', n.id, 'text', n.text) order by n.created_at),
+    '[]'::jsonb)
+    into v_notices
+  from player_notices n where n.recipient_id = p_player_id;
+
   select jsonb_build_object(
     'role', ps.role, 'vote', ps.vote,
     'pending_action', ps.pending_action, 'pending_target', ps.pending_target,
@@ -3122,7 +3131,8 @@ begin
     'is_tormented', v_torment,
     'extra_lives', coalesce(ps.extra_lives, 0),
     'bomb_must_pass', v_bomb_pass,
-    'bomb_pass_to', v_bomb_passto)
+    'bomb_pass_to', v_bomb_passto,
+    'notices', v_notices)
   into v
   from player_secrets ps where ps.player_id = p_player_id;
 
@@ -3133,7 +3143,8 @@ begin
     'is_tormented', v_torment,
     'extra_lives', 0,
     'bomb_must_pass', v_bomb_pass,
-    'bomb_pass_to', v_bomb_passto));
+    'bomb_pass_to', v_bomb_passto,
+    'notices', v_notices));
 end;
 $$;
 -- Internal: only the gated wrapper below may call this.
@@ -3458,7 +3469,7 @@ security definer
 set search_path = public
 as $$
 declare
-  v_soul uuid;
+  v_anomaly text;
   v_camps int;
 begin
   if not vv_is_host(p_room_id) then
@@ -3470,14 +3481,7 @@ begin
     return false;
   end if;
 
-  select s.player_id into v_soul
-  from player_secrets s
-  join players p on p.id = s.player_id
-  where p.room_id = p_room_id and s.role = 'wandering_soul' and not p.dead
-  limit 1;
-
-  if v_soul is null then return false; end if;
-
+  -- Anyone of either camp still free (alive, not jailed)? Then play on.
   select count(*) into v_camps
   from players p
   join player_secrets s on s.player_id = p.id
@@ -3487,13 +3491,52 @@ begin
 
   if v_camps > 0 then return false; end if;
 
+  -- Both camps are out. A living anomaly (even a jailed one) takes the game;
+  -- there is only ever one anomaly seat.
+  select s.role into v_anomaly
+  from player_secrets s
+  join players p on p.id = s.player_id
+  where p.room_id = p_room_id and not p.dead
+    and s.role in ('wandering_soul', 'game_master')
+  limit 1;
+
+  if v_anomaly = 'wandering_soul' then
+    -- Unchanged from 108: the Soul walks free.
+    update rooms set
+      phase = 'soul_victory_intro',
+      winner = 'neutral',
+      status = 'ended',
+      phase_ends_at = null
+    where id = p_room_id;
+    return true;
+  end if;
+
+  if v_anomaly = 'game_master' then
+    -- (157) The Game Master outlasted both camps: no reason to make him sit
+    -- through empty rounds until his round comes.
+    update rooms set
+      phase = 'soul_victory_intro',
+      winner = 'neutral',
+      anomaly_win = 'gm_last_standing',
+      status = 'ended',
+      phase_ends_at = null
+    where id = p_room_id;
+    update players set ready = false where room_id = p_room_id and not is_bot;
+    return true;
+  end if;
+
+  -- (157) Nobody left to win: the last Vice and the last Virtue fell together
+  -- (two kill potions on each other, a mutual kill in the role action, a
+  -- Sacrifice taking the last enemy...). Without this the game had no winner
+  -- and kept cycling through empty rounds. Both camps lose.
   update rooms set
-    phase = 'soul_victory_intro',
-    winner = 'neutral',
+    phase = 'draw_intro',
+    winner = 'draw',
+    anomaly_win = null,
     status = 'ended',
     phase_ends_at = null
   where id = p_room_id;
-
+  update players set ready = false where room_id = p_room_id and not is_bot;
   return true;
 end;
 $$;
@@ -6908,22 +6951,31 @@ begin
     from player_secrets s join players p on p.id = s.player_id
     where p.room_id = p_room_id and s.greed_target is not null
   loop
-    -- A Greed who died or was jailed during resolution collects nothing.
+    -- A Greed who died or was jailed during resolution collects nothing, and
+    -- the victim is never touched, so they hear nothing either.
     if exists (select 1 from players
                where id = r.thief and not dead and not in_prison and not in_hospital) then
+      v_amt := null;
       select soul_energy into v_amt from players
       where id = r.victim and room_id = p_room_id and not dead for update;
 
       if coalesce(v_amt, 0) > 0 then
         update players set soul_energy = 0 where id = r.victim;
         update players set soul_energy = soul_energy + v_amt where id = r.thief;
-        -- Both sides learn what moved; neither learns who the other is, so the
-        -- victim can't identify Greed from the notice.
+        -- Both sides learn what moved; the victim never learns who Greed is.
         insert into player_notices (room_id, recipient_id, text) values
           (p_room_id, r.thief,
            format('Your hand closed on %s Soul Energy.', round(v_amt))),
           (p_room_id, r.victim,
-           format('Something emptied your purse — %s Soul Energy is gone.', round(v_amt)));
+           format('Greed robbed you tonight: all %s of your Soul Energy is gone.',
+                  round(v_amt)));
+      elsif v_amt is not null then
+        -- Still alive, nothing to take: both hear that the purse was empty.
+        insert into player_notices (room_id, recipient_id, text) values
+          (p_room_id, r.thief,
+           'Their purse was empty. You took nothing.'),
+          (p_room_id, r.victim,
+           'Greed tried to rob you tonight, but your purse was already empty.');
       end if;
     end if;
   end loop;
@@ -8224,6 +8276,13 @@ grant execute on function run_bots(uuid) to anon, authenticated;
 -- whom — for "What happened".
 alter table player_secrets add column if not exists gm_free_day int;
 alter table player_secrets add column if not exists gm_freed_target uuid;
+-- Which anomaly won (118): 'gm_endurance' / 'gm_last_standing' (157); null otherwise.
+alter table rooms add column if not exists anomaly_win text;
+-- Columns added by migrations but missing from this mirror until 157:
+alter table rooms add column if not exists vengeance_imprisoners jsonb not null default '[]'::jsonb; -- 056: who jailed Vengeance (SECRET)
+alter table players add column if not exists ability_muted_day int;        -- 115: Sociability's mute, for that day
+alter table player_secrets add column if not exists greed_target uuid;     -- 115: Greed's queued victim
+alter table player_secrets add column if not exists assigned_class text;  -- 116: the class dealt in role_select
 
 -- (Migration 155: the freeing itself, renamed from gm_free_prisoner; the thin
 -- gm_free_prisoner below records the target.)
@@ -8299,12 +8358,14 @@ language plpgsql
 security definer
 set search_path = public
 as $$
-declare v_day int; v_status text;
+declare v_day int; v_status text; v_target int;
 begin
   if not vv_is_host(p_room_id) then raise exception 'not host' using errcode = '42501'; end if;
 
   select day, status into v_day, v_status from rooms where id = p_room_id;
-  if v_status is distinct from 'in_game' or coalesce(v_day, 1) < 9 then
+  -- Every seat the game started with (rows are only deleted in the lobby).
+  select count(*) into v_target from players where room_id = p_room_id;
+  if v_status is distinct from 'in_game' or coalesce(v_day, 1) < v_target then
     return false;
   end if;
   if not exists (
@@ -8553,6 +8614,46 @@ $$;
 -- Each step is isolated so a stats hiccup can never block game_over (same as the
 -- client's best-effort recordGameResults).
 -- (migration 151) recording split out so the victory screen can record on entry.
+-- Host-gated, server-deriving results writer (migration 100; 'draw' since 157).
+create or replace function record_game_results(p_room_id uuid, p_winner text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not vv_is_host(p_room_id) then
+    raise exception 'not host' using errcode = '42501';
+  end if;
+  -- 'draw' (157): nobody's camp matches, so every row is a loss.
+  if p_winner is null or p_winner not in ('vice', 'virtue', 'neutral', 'draw') then
+    raise exception 'invalid winner' using errcode = '22023';
+  end if;
+  -- Only record for a genuinely finished game.
+  if not exists (select 1 from rooms where id = p_room_id and status = 'ended') then
+    raise exception 'game not ended' using errcode = '42501';
+  end if;
+
+  -- Idempotent: clear any prior rows for this room first (a re-trigger of
+  -- game-over must not double-count).
+  delete from game_results where room_id = p_room_id;
+
+  -- One row per account-linked player; camp + won derived server-side.
+  insert into game_results (user_id, room_id, role, camp, won)
+  select p.user_id,
+         p_room_id,
+         s.role,
+         vv_role_camp(s.role),
+         coalesce(vv_role_camp(s.role) = p_winner, false)
+  from players p
+  join player_secrets s on s.player_id = p.id
+  where p.room_id = p_room_id
+    and p.user_id is not null
+    and s.role is not null;
+end;
+$$;
+grant execute on function record_game_results(uuid, text) to anon, authenticated;
+
 create or replace function vv_srv_record_results(p_room_id uuid, p_winner text)
 returns void language plpgsql security definer set search_path = public as $$
 declare v_ranked boolean; v_vices int; v_virtues int; v_results jsonb;
@@ -8572,7 +8673,8 @@ begin
   end;
 
   select is_ranked into v_ranked from rooms where id = p_room_id;
-  if coalesce(v_ranked, false) then
+  -- (157) A draw leaves ranked points where they were.
+  if coalesce(v_ranked, false) and p_winner is distinct from 'draw' then
     begin
       -- diff = |Vices − Virtues still standing| (the win margin), as the client did.
       select count(*) filter (where vv_role_camp(s.role) = 'vice'),
@@ -9716,7 +9818,8 @@ begin
   -- First tick in a new phase / day / re-vote: entry work.
   v_key := r.phase || ':' || r.day || ':' || coalesce(md5(r.revote_candidates::text), '-');
   if r.server_phase_key is distinct from v_key then
-    if r.phase in ('vice_victory_intro', 'virtue_victory_intro', 'soul_victory_intro') then
+    if r.phase in ('vice_victory_intro', 'virtue_victory_intro', 'soul_victory_intro',
+                   'draw_intro') then
       -- Reached from a resolver, which doesn't reset ready: start the
       -- Continue majority clean (bots stay ready).
       update players set ready = false where room_id = p_room_id and not is_bot;
@@ -9725,6 +9828,7 @@ begin
       perform vv_srv_record_results(p_room_id,
         case r.phase when 'vice_victory_intro' then 'vice'
                      when 'virtue_victory_intro' then 'virtue'
+                     when 'draw_intro' then 'draw'  -- (157)
                      else 'neutral' end);
     end if;
     update rooms set server_phase_key = v_key, server_substate = null where id = p_room_id;
@@ -9863,6 +9967,10 @@ begin
 
   elsif r.phase = 'soul_victory_intro' then
     if vv_srv_continue(p_room_id, 'victory') then perform vv_srv_finish(p_room_id, 'neutral'); end if;
+
+  -- (157) Nobody left of either camp and no anomaly to claim it: a draw.
+  elsif r.phase = 'draw_intro' then
+    if vv_srv_continue(p_room_id, 'victory') then perform vv_srv_finish(p_room_id, 'draw'); end if;
   end if;
 
   -- A resolver above just ended the game (migration 135)? Do the victory
@@ -9870,7 +9978,8 @@ begin
   -- Continue the moment the phase changes, and a reset on the NEXT tick
   -- wiped presses made in between.
   select * into n from rooms where id = p_room_id;
-  if n.phase in ('vice_victory_intro', 'virtue_victory_intro', 'soul_victory_intro')
+  if n.phase in ('vice_victory_intro', 'virtue_victory_intro', 'soul_victory_intro',
+                 'draw_intro')
      and n.phase is distinct from r.phase then
     update players set ready = false where room_id = p_room_id and not is_bot;
     update rooms
@@ -9878,6 +9987,15 @@ begin
                               || coalesce(md5(n.revote_candidates::text), '-'),
            server_substate = null
      where id = p_room_id;
+    -- (157) ...including recording the results (151's entry work). Setting
+    -- the key above means the entry branch at the top never runs for this
+    -- screen, so without this a game ended by a resolution only recorded its
+    -- results when the screen closed.
+    perform vv_srv_record_results(p_room_id,
+      case n.phase when 'vice_victory_intro' then 'vice'
+                   when 'virtue_victory_intro' then 'virtue'
+                   when 'draw_intro' then 'draw'
+                   else 'neutral' end);
   end if;
 end;
 $$;

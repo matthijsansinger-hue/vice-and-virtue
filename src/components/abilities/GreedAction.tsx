@@ -13,8 +13,9 @@ import { PURSE_CURSOR, PurseIcon } from "@/components/castle/tools";
 // someone who just paid 300 for a kill potion gets you very little; robbing a
 // hoarder empties them.
 //
-// The victim is told that something took their Soul Energy, but never who, so
-// using it doesn't out you.
+// The victim is told Greed robbed them (also when their purse was empty), but
+// never who, so using it doesn't out you. Notices reach phones again since
+// migration 156.
 const GREED: MapTargetRole = {
   title: "Greed",
   tint: "#f2cf85",
