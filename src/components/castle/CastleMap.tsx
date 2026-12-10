@@ -108,6 +108,8 @@ export function CastleMap({
   arrange,
   decorate,
   ink = null,
+  moveMs,
+  include,
 }: {
   room: Room;
   players: Player[];
@@ -144,6 +146,12 @@ export function CastleMap({
   // Torment: the viewer sees numbered ink blots instead of anyone (no faces,
   // colours, prison bars or reserved rooms — see lib/ink.ts).
   ink?: Map<string, number> | null;
+  // How long a token takes to glide to a new spot (default 700 ms; the
+  // results map walks people over more slowly).
+  moveMs?: number;
+  // Who stands on the map at all (default: everyone; the dead only with
+  // showDead). Everyone in `players` still counts for this game's colours.
+  include?: (p: Player) => boolean;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -191,7 +199,8 @@ export function CastleMap({
 
   // Everyone on the map: the living, plus the dead when asked.
   const living = useMemo(
-    () => players.filter((p) => showDead || !p.dead),
+    () => players.filter((p) => (showDead || !p.dead) && (include?.(p) ?? true)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [players, showDead]
   );
   const nameOf = (p: Player) =>
@@ -427,6 +436,7 @@ export function CastleMap({
             top: pct(spot.y, plan.h),
             zIndex: isOpen ? 30 : isMarked ? 20 : 10,
             cursor: "inherit",
+            transitionDuration: moveMs ? `${moveMs}ms` : undefined,
             "--ring": gc?.hex ?? (night ? "#b9a7e3" : "#735333"),
             "--accent": accent,
           } as CSSProperties;

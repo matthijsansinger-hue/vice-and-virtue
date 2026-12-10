@@ -6,6 +6,7 @@ import { heading, fadeUp } from "@/components/ui/royal";
 import { setReady, endEventSummary } from "@/lib/game";
 import { CONTINUE_SECONDS, useMajorityAdvance } from "@/lib/useMajorityAdvance";
 import { displayedName } from "@/lib/swaps";
+import { RoleMovesMap } from "@/components/castle/RoleMovesMap";
 import type { EventSummaryEntry, Player, Room } from "@/lib/types";
 
 // Slower stagger than the shared container: each death/hospitalisation
@@ -15,11 +16,15 @@ const tollContainer: Variants = {
   show: { transition: { staggerChildren: 0.35, delayChildren: 0.25 } },
 };
 
+const NO_EVENTS: EventSummaryEntry[] = [];
+
 // Shown between role-action and the minigame. Surfaces the visible
 // consequences of the previous role-action phase (deaths +
 // hospitalizations only — protect / envy / torment are intentionally
-// hidden). The host clicks Continue when everyone has read the events;
-// non-host players see a "waiting" line.
+// hidden). The castle map above the list (RoleMovesMap, 2026-12-10) shows
+// who walked over to whom — whoever used an ability on someone — and those
+// outcomes on the people themselves. The host clicks Continue when everyone
+// has read the events; non-host players see a "waiting" line.
 export function EventSummary({
   room,
   players,
@@ -48,14 +53,14 @@ export function EventSummary({
     );
   }
 
-  const events: EventSummaryEntry[] = room.last_events ?? [];
+  const events: EventSummaryEntry[] = room.last_events ?? NO_EVENTS;
   const playerById = new Map(players.map((p) => [p.id, p] as const));
 
   return (
     <MotionConfig reducedMotion="user">
     <main className="castle-void-bg min-h-screen px-5 py-20 text-cream">
       <motion.div
-        className="mx-auto w-full max-w-sm"
+        className="mx-auto w-full max-w-6xl"
         initial="hidden"
         animate="show"
         variants={tollContainer}
@@ -69,7 +74,13 @@ export function EventSummary({
           </p>
         </motion.div>
 
-        <ul className="mt-6 flex flex-col gap-2">
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <motion.section variants={fadeUp} className="min-w-0" aria-label="The castle">
+          <RoleMovesMap room={room} players={players} myPlayerId={myPlayer.id} events={events} />
+        </motion.section>
+
+        <div className="mx-auto w-full max-w-sm lg:max-w-none">
+        <ul className="flex flex-col gap-2">
           {events.length === 0 && (
             <motion.li
               variants={fadeUp}
@@ -192,6 +203,8 @@ export function EventSummary({
             </p>
           )}
         </motion.div>
+        </div>
+        </div>
       </motion.div>
     </main>
     </MotionConfig>
