@@ -27,6 +27,7 @@ export function Banner({
   xpForNext,
   size = "sm",
   fullWidth = false,
+  spread = false,
   levelStar = false,
 }: {
   name: string;
@@ -42,6 +43,9 @@ export function Banner({
   size?: "sm" | "lg";
   fullWidth?: boolean; // stretch to the container width (uniform bar, badges right)
   levelStar?: boolean; // show the level inside a 9-pointed star instead of "Level N" text
+  // Fill the width, with the room going to the name + level bar and the
+  // featured badges at the far end (the profile header, 2026-12-10).
+  spread?: boolean;
 }) {
   const lg = size === "lg";
   const customBg = bannerBg(bannerColor);
@@ -58,7 +62,7 @@ export function Banner({
     <span
       className={
         "flex min-w-0 items-center rounded-full border border-gold/40 " +
-        (fullWidth ? "w-full " : "max-w-full ") +
+        (fullWidth || spread ? "w-full " : "max-w-full ") +
         (lg ? "gap-3 py-2 pl-2 pr-5" : "gap-2 py-1 pl-1 pr-3")
       }
       style={{ background: bg }}
@@ -69,7 +73,7 @@ export function Banner({
         className={`${avatarBox} ring-2 ring-gold/50`}
         textClass={lg ? "text-lg" : "text-xs"}
       />
-      <span className="flex min-w-0 flex-col items-start leading-tight">
+      <span className={"flex min-w-0 flex-col items-start leading-tight" + (spread ? " flex-1" : "")}>
         <span
           className={
             "truncate font-semibold " +
@@ -81,8 +85,8 @@ export function Banner({
           {name}
         </span>
         {level != null && (
-          <span className={"flex flex-col gap-0.5 " + (lg ? "mt-1" : "mt-0.5")}>
-            <span className="flex items-center gap-1.5">
+          <span className={"flex flex-col gap-0.5 " + (lg ? "mt-1" : "mt-0.5") + (spread ? " w-full" : "")}>
+            <span className={"flex items-center gap-1.5" + (spread ? " w-full" : "")}>
               {levelStar ? (
                 <LevelStar level={level} size={lg ? 34 : 22} />
               ) : (
@@ -90,7 +94,9 @@ export function Banner({
                   {lg ? `Level ${level}` : level}
                 </span>
               )}
-              <span className={`overflow-hidden rounded-full bg-black/30 ring-1 ring-black/10 ${lg ? "h-2.5 w-36" : "h-1.5 w-14"}`}>
+              <span
+                className={`overflow-hidden rounded-full bg-black/30 ring-1 ring-black/10 ${lg ? "h-2.5" : "h-1.5"} ${spread ? "min-w-16 flex-1" : lg ? "w-36" : "w-14"}`}
+              >
                 <span
                   className="block h-full rounded-full bg-gold"
                   style={{ width: `${Math.round(Math.max(0, Math.min(1, levelProgress ?? 0)) * 100)}%` }}
@@ -106,7 +112,7 @@ export function Banner({
         )}
       </span>
       {featuredBadges.length > 0 && (
-        <span className={"flex shrink-0 " + (lg ? "ml-1" : "ml-0.5")}>
+        <span className={"flex shrink-0 " + (spread ? "ml-auto pl-3" : lg ? "ml-1" : "ml-0.5")}>
           <ShowcaseBadges ids={featuredBadges} sizeClass={lg ? "h-9 w-9" : "h-6 w-6"} />
         </span>
       )}

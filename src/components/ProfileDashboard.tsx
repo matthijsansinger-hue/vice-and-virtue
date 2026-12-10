@@ -142,25 +142,26 @@ export function ProfileDashboard({
       animate="show"
       variants={staggerContainer}
     >
-      {/* Identity. Editable (own): a two-column row — banner + featured badges on
-          the LEFT, a clickable full-character widget on the RIGHT (both open the
-          Customize modal). Read-only (visiting): a full-width banner bar then a
-          plain display of their featured badges. */}
+      {/* Identity: a two-column row as wide as the stats and badges under it —
+          banner + featured badges on the LEFT (filling the column), the full
+          character on the RIGHT. The banner's top is level with the
+          character's top and the featured card stretches to its bottom, so the
+          row's edges line up with the boxes below (2026-12-10). Editable (own):
+          the banner opens the banner colours, the character the character
+          editor. Read-only (visiting): the same, with nothing to click. */}
       {editable ? (
         <motion.div
           variants={fadeUp}
-          className="flex flex-col items-center gap-5 pt-2 sm:flex-row sm:items-stretch sm:justify-center sm:gap-6"
+          className="flex flex-col gap-5 pt-2 sm:flex-row sm:items-stretch sm:gap-6"
         >
-          {/* Left: banner (top) + featured badges (bottom). justify-between makes
-              the banner level with the widget's top and the featured card level
-              with its bottom. */}
-          <div className="flex w-full flex-col gap-4 sm:w-auto sm:min-w-0 sm:justify-between">
+          {/* Left: banner (top) + featured badges (filling the rest). */}
+          <div className="flex w-full min-w-0 flex-col gap-4 sm:flex-1">
             <div className="flex flex-col items-start gap-2">
               <button
                 type="button"
                 onClick={() => setCustomize("banner")}
                 aria-label="Customize your banner"
-                className="max-w-full rounded-full transition-transform hover:scale-[1.02]"
+                className="block w-full rounded-full transition-transform hover:scale-[1.02]"
                 style={{ filter: "drop-shadow(0 10px 26px rgba(0,0,0,.5))" }}
               >
                 <Banner
@@ -176,6 +177,7 @@ export function ProfileDashboard({
                   xpForNext={xpForNext}
                   size="lg"
                   levelStar
+                  spread
                 />
               </button>
               {isFounder && (
@@ -184,11 +186,16 @@ export function ProfileDashboard({
                 </span>
               )}
             </div>
-            <FeaturedBadges earned={earned} featured={featured} onChange={handleFeatured} />
+            <FeaturedBadges
+              earned={earned}
+              featured={featured}
+              onChange={handleFeatured}
+              className="flex-1"
+            />
           </div>
 
           {/* Right: the full character — click to change it */}
-          <div className="flex shrink-0 flex-col items-center justify-center">
+          <div className="flex shrink-0 flex-col items-center">
             <button
               type="button"
               onClick={() => setCustomize("character")}
@@ -199,7 +206,7 @@ export function ProfileDashboard({
                 character={character}
                 initials={initials}
                 variant="full"
-                className="aspect-[2/3] h-72 shadow-[0_10px_30px_rgba(0,0,0,.45)] transition-transform group-hover:scale-[1.02]"
+                className="aspect-[2/3] h-72 shadow-[0_10px_30px_rgba(0,0,0,.45)] sm:h-[19.5rem] transition-transform group-hover:scale-[1.02]"
                 textClass="text-5xl"
               />
               <span className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-full border border-gold/60 bg-panel text-gold shadow-[0_0_10px_rgba(227,181,16,.35)] transition-colors group-hover:bg-gold/15">
@@ -211,13 +218,13 @@ export function ProfileDashboard({
       ) : (
         <motion.div
           variants={fadeUp}
-          className="flex flex-col items-center gap-5 pt-2 sm:flex-row sm:items-stretch sm:justify-center sm:gap-6"
+          className="flex flex-col gap-5 pt-2 sm:flex-row sm:items-stretch sm:gap-6"
         >
-          {/* Left: banner (top) + featured badges (bottom) — same framing as your
-              own profile, but read-only. */}
-          <div className="flex w-full flex-col gap-4 sm:w-auto sm:min-w-0 sm:justify-between">
+          {/* Left: banner (top) + featured badges (filling the rest) — same
+              framing as your own profile, but read-only. */}
+          <div className="flex w-full min-w-0 flex-col gap-4 sm:flex-1">
             <div className="flex flex-col items-start gap-2">
-              <span className="max-w-full" style={{ filter: "drop-shadow(0 10px 26px rgba(0,0,0,.5))" }}>
+              <span className="block w-full" style={{ filter: "drop-shadow(0 10px 26px rgba(0,0,0,.5))" }}>
                 <Banner
                   name={profile.username}
                   character={character}
@@ -229,6 +236,7 @@ export function ProfileDashboard({
                   levelProgress={levelProgress}
                   size="lg"
                   levelStar
+                  spread
                 />
               </span>
               {isFounder && (
@@ -237,16 +245,16 @@ export function ProfileDashboard({
                 </span>
               )}
             </div>
-            <FeaturedBadges earned={earned} featured={featured} readOnly />
+            <FeaturedBadges earned={earned} featured={featured} readOnly className="flex-1" />
           </div>
 
           {/* Right: their character — read-only (no edit affordance). */}
-          <div className="flex shrink-0 flex-col items-center justify-center">
+          <div className="flex shrink-0 flex-col items-center">
             <CharacterAvatar
               character={character}
               initials={initials}
               variant="full"
-              className="aspect-[2/3] h-72 shadow-[0_10px_30px_rgba(0,0,0,.45)]"
+              className="aspect-[2/3] h-72 shadow-[0_10px_30px_rgba(0,0,0,.45)] sm:h-[19.5rem]"
               textClass="text-5xl"
             />
           </div>
@@ -258,8 +266,12 @@ export function ProfileDashboard({
         <ProfileStats stats={stats} />
       </motion.div>
 
-      {/* Earned badges — underneath the milestones, collapsed by default. */}
-      <motion.div variants={fadeUp}>
+      {/* Earned badges — underneath the milestones, collapsed by default. In a
+          dark-blue box like the others, so the list reads on the castle. */}
+      <motion.div
+        variants={fadeUp}
+        className="rounded-2xl border border-gold/20 bg-[#14132e]/75 p-4 backdrop-blur-sm"
+      >
         <BadgesShowcase earned={earned} founderRank={founderRank} />
       </motion.div>
 

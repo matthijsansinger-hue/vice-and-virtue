@@ -19,11 +19,15 @@ export function FeaturedBadges({
   featured,
   onChange,
   readOnly = false,
+  className = "",
 }: {
   earned: Set<string>;
   featured: string[];
   onChange?: (ids: string[]) => void;
   readOnly?: boolean; // visiting someone else's profile: same widget, no editing
+  // Extra classes for the card (the profile stretches it to the character's
+  // height; the badges then sit in the middle of the room left).
+  className?: string;
 }) {
   const interactive = !readOnly;
   const [open, setOpen] = useState(false);
@@ -69,13 +73,14 @@ export function FeaturedBadges({
         }
         aria-label={interactive ? "Edit featured badges" : undefined}
         className={
-          "flex flex-col gap-3 rounded-2xl border border-gold/20 bg-cream/5 p-4" +
-          (interactive ? " cursor-pointer transition-transform hover:scale-[1.02]" : "")
+          "flex flex-col gap-3 rounded-2xl border border-gold/20 bg-[#14132e]/75 p-4 backdrop-blur-sm" +
+          (interactive ? " cursor-pointer transition-transform hover:scale-[1.02]" : "") +
+          (className ? " " + className : "")
         }
       >
         <h2 className="text-lg font-semibold text-gold">Featured badges</h2>
 
-        <div className="flex justify-center gap-8">
+        <div className="flex flex-1 items-center justify-center gap-8">
           {[0, 1].map((slot) => {
             const id = slots[slot];
             const badge = id ? BADGES.find((b) => b.id === id) : null;

@@ -4,8 +4,8 @@
 // several people used abilities on each other the scene stays vague: you see
 // who ended up standing together, not who did what to whom.
 //
-// The moves come from role_moves_today (migration 157), which answers only
-// while the room is on that screen.
+// The moves come from role_moves_today (migration 157; 158 adds when each
+// ability was used), which answers only while the room is on that screen.
 
 import {
   COMFORT,
@@ -24,8 +24,9 @@ import {
 } from "./castle";
 import { supabase } from "./supabase";
 
-// `a` used an ability on `b` during today's role action.
-export type RoleMove = { a: string; b: string };
+// `a` used an ability on `b` during today's role action, at `t` (ms since the
+// epoch; missing before migration 158 or when a time isn't known).
+export type RoleMove = { a: string; b: string; t?: number };
 
 // Today's moves, or null when they can't be read (the migration isn't in, or
 // the room has moved on).
@@ -35,31 +36,45 @@ export async function fetchRoleMoves(roomId: string, viewerId: string): Promise<
     p_viewer_id: viewerId,
   });
   if (error || !Array.isArray(data)) return null;
-  return (data as unknown[]).filter(
-    (x): x is RoleMove =>
-      !!x && typeof (x as RoleMove).a === "string" && typeof (x as RoleMove).b === "string"
-  );
+  const out: RoleMove[] = [];
+  for (const x of data as unknown[]) {
+    const mv = x as { a?: unknown; b?: unknown; t?: unknown };
+    if (!mv || typeof mv.a !== "string" || typeof mv.b !== "string") continue;
+    const t = Number(mv.t);
+    out.push(Number.isFinite(t) ? { a: mv.a, b: mv.b, t } : { a: mv.a, b: mv.b });
+  }
+  return out;
 }
 
 const dist = (u: { x: number; y: number }, v: { x: number; y: number }) =>
   Math.hypot(u.x - v.x, u.y - v.y);
 
-// Walk everyone who used an ability on someone over to stand next to them.
+// The scene, one walker at a time: scenes[0] is everyone where they stood,
+// and each next scene adds one more person walking over to stand next to
+// someone they used an ability on. Matthijs: "the map first shows the starting
+// situation, then one by one the character icons move in order based on when
+// they used their ability".
 //
+// - Turns go by when each person first used an ability (role_moves' t); ties
+//   and unknown times in a seeded order.
 // - Someone who used it on several people (Sociability, a sacrifice, Empathy
-//   reading two) goes to the one nearest where they stood: you can only stand
+//   reading two) goes to the one nearest where they stand: you can only stand
 //   next to one person.
 // - Someone who can't walk (prisoners: the jailed Vengeance; the
-//   hospitalised) stays put.
-// - When the target walked somewhere too, you follow them there. In a circle
-//   (two people who used abilities on each other) one of them stays and the
-//   other walks over — which one is down to the seed.
+//   hospitalised) stays put and gets no turn.
+// - Whoever already walked over to someone goes along when that person walks
+//   off later (and whoever stands next to them, and so on).
+// - Someone who already stands next to their target when their turn comes
+//   (two people who used abilities on each other) stays, and that turn makes
+//   no scene.
 // - Walkers stand on open floor, in their target's room when there's space
-//   (castle rooms have walls), never on someone who can't step aside; anyone
-//   else they land on steps aside within their own room.
+//   (castle rooms have walls), never on anyone who is part of the scene or
+//   can't step aside; a bystander they land on steps aside within their own
+//   room (out of it when it's too full).
 //
-// Returns the new positions, in the order of `base`.
-export function walkToTargets(
+// Every scene lists the tokens in the order of `base`; walkers[k] is who set
+// off in scenes[k + 1].
+export function walkInTurn(
   base: PlacedToken[],
   moves: RoleMove[],
   opts: {
@@ -69,48 +84,44 @@ export function walkToTargets(
     plan: MapPlan;
     seed: string;
   }
-): PlacedToken[] {
+): { scenes: PlacedToken[][]; walkers: string[] } {
   const { fixed, nameOf, m, plan, seed } = opts;
-  const home = new Map(base.map((t) => [t.id, t]));
+  const scenes: PlacedToken[][] = [base.map((t) => ({ ...t }))];
+  const walkers: string[] = [];
+  const ids = base.map((t) => t.id);
+  const onBoard = new Set(ids);
   const rand = rng(hash(seed + ":walk"));
 
-  // Each walker's one destination.
-  const goal = new Map<string, string>();
-  for (const id of [...new Set(moves.map((mv) => mv.a))].sort()) {
-    const from = home.get(id);
-    if (!from || fixed(id)) continue;
-    const targets = moves
-      .filter((mv) => mv.a === id && mv.b !== id && home.has(mv.b))
-      .map((mv) => home.get(mv.b)!)
-      .sort((u, v) => dist(u, from) - dist(v, from) || u.id.localeCompare(v.id));
-    if (targets.length) goal.set(id, targets[0].id);
+  // Each actor's targets on the map, and when they first used an ability.
+  const targetsOf = new Map<string, string[]>();
+  const firstAt = new Map<string, number>();
+  for (const mv of moves) {
+    if (mv.a === mv.b || !onBoard.has(mv.a) || !onBoard.has(mv.b)) continue;
+    const list = targetsOf.get(mv.a) ?? [];
+    if (!list.includes(mv.b)) list.push(mv.b);
+    targetsOf.set(mv.a, list);
+    firstAt.set(mv.a, Math.min(firstAt.get(mv.a) ?? Infinity, mv.t ?? Infinity));
   }
-  if (goal.size === 0) return base;
-
-  // Who walks, in an order where everyone's target is standing in their final
-  // spot before they set off. Walkers are taken in a seeded order, so who
-  // stays in a circle isn't always the same kind of player.
-  const state = new Map<string, "going" | "done">();
-  const order: string[] = [];
-  const stays = new Set<string>();
-  const visit = (id: string) => {
-    if (state.get(id) === "done") return;
-    state.set(id, "going");
-    const to = goal.get(id);
-    if (to !== undefined) {
-      if (state.get(to) === "going") stays.add(id);
-      else visit(to);
-    }
-    state.set(id, "done");
-    order.push(id);
-  };
-  const starters = [...goal.keys()]
-    .map((id) => ({ id, k: rand() }))
-    .sort((a, b) => a.k - b.k)
-    .map((x) => x.id);
-  for (const id of starters) visit(id);
-  const walking = order.filter((id) => goal.has(id) && !stays.has(id));
-  const walks = new Set(walking);
+  if (targetsOf.size === 0) return { scenes, walkers };
+  const involved = new Set<string>();
+  for (const [a, bs] of targetsOf) {
+    involved.add(a);
+    for (const b of bs) involved.add(b);
+  }
+  const actors = [...targetsOf.keys()].sort();
+  const tie = new Map(actors.map((id) => [id, rand()]));
+  const turns = actors
+    .filter((id) => !fixed(id))
+    .sort((u, v) => {
+      const fu = firstAt.get(u)!;
+      const fv = firstAt.get(v)!;
+      if (fu !== fv) {
+        if (fu === Infinity) return 1;
+        if (fv === Infinity) return -1;
+        return fu - fv;
+      }
+      return tie.get(u)! - tie.get(v)!;
+    });
 
   const at = new Map(base.map((t) => [t.id, { ...t }]));
   const sizeOf = (id: string) => tokenSize(nameOf(id), m);
@@ -118,6 +129,8 @@ export function walkToTargets(
     const t = at.get(id)!;
     return { x: t.x, y: t.y, ...sizeOf(id) };
   };
+  // Bystanders: not part of the scene, and free to step aside.
+  const bystander = (id: string) => !involved.has(id) && !fixed(id);
 
   // Open floor: the free rooms' spawn rects (they hold a token's FACE; the
   // name bar hangs below — faceLift).
@@ -131,24 +144,10 @@ export function walkToTargets(
   const roomAt = (b: Box) => freeRooms.find((room) => inRects(b.x, b.y - lift, room.spawn, 0))?.id;
   const labels = keepOffBoxes(plan);
 
-  // Nobody stands on those who stay where they are because they're part of
-  // the scene (targets, a circle's anchor) or can't step aside (prisoners,
-  // the hospitalised). Everyone else not walking is a bystander: better not
-  // to land on them, but they can step aside.
-  const targets = new Set(goal.values());
-  const solid: Box[] = [];
-  const bystanders: string[] = [];
-  for (const t of base) {
-    if (walks.has(t.id)) continue;
-    if (fixed(t.id) || targets.has(t.id) || goal.has(t.id)) solid.push(boxOf(t.id));
-    else bystanders.push(t.id);
-  }
-  const bystanderBoxes = bystanders.map(boxOf);
-  const arrived: Box[] = [];
-
   // Close enough to read as standing together (no line joins them).
   const step = 10 * m.unit;
   const RADII = [1, 1.2, 1.45, 1.75, 2.1, 2.5, 3, 3.6];
+  const beside = (id: string, hostId: string) => gap(boxOf(id), boxOf(hostId)) <= step * 2;
 
   // The nearest spot to `b` clear of `avoid`: rings of 16 spots, widening
   // until one is clear (off the lettering if that ring allows). Else the least
@@ -178,32 +177,35 @@ export function walkToTargets(
     return best ? { box: best, tok: bestTok } : null;
   };
 
-  for (const id of walking) {
-    const hostId = goal.get(id)!;
+  // Stand `id` next to `hostId`, wherever the host stands now.
+  const standBeside = (id: string, hostId: string) => {
     const host = boxOf(hostId);
     const hostRoom = roomAt(host);
     const me = sizeOf(id);
-    const from = home.get(id)!;
+    const from = at.get(id)!;
+    const rest = ids.filter((o) => o !== id);
+    const hard = rest.filter((o) => !bystander(o)).map(boxOf);
+    const soft = rest.filter(bystander).map(boxOf);
     const dx = host.w / 2 + me.w / 2 + step;
     const dy = (host.h + me.h) / 2 + step;
-    // Spots around the target: 16 directions on ever wider ellipses (tokens
-    // are taller than wide); the first just clears them.
+    // Spots around the host: 16 directions on ever wider ellipses (tokens are
+    // taller than wide); the first just clears them.
     let best: Box | null = null;
     let bestScore = Infinity;
     for (let ring = 0; ring < RADII.length; ring++) {
       const k = RADII[ring];
       for (let i = 0; i < 16; i++) {
-        const t = (i / 16) * 2 * Math.PI;
-        const box: Box = { x: host.x + Math.cos(t) * dx * k, y: host.y + Math.sin(t) * dy * k, ...me };
+        const a = (i / 16) * 2 * Math.PI;
+        const box: Box = { x: host.x + Math.cos(a) * dx * k, y: host.y + Math.sin(a) * dy * k, ...me };
         if (!inside(box, floor)) continue;
-        if (!solid.every((o) => gap(box, o) >= 0) || !arrived.every((o) => gap(box, o) >= 0)) continue;
-        // As close as there's room; in the target's own room (not through a
+        if (!hard.every((o) => gap(box, o) >= 0)) continue;
+        // As close as there's room; in the host's own room (not through a
         // wall); not on a bystander; off the room names; then nearest where
         // they stood.
         const score =
           ring +
           (hostRoom && roomAt(box) !== hostRoom ? 2.5 : 0) +
-          (bystanderBoxes.every((o) => gap(box, o) >= 0) ? 0 : 2) +
+          (soft.every((o) => gap(box, o) >= 0) ? 0 : 2) +
           (labels.every((l) => gap(box, l) >= 0) ? 0 : 0.6) +
           (dist(box, from) / plan.w) * 0.5;
         if (score < bestScore) {
@@ -212,29 +214,57 @@ export function walkToTargets(
         }
       }
     }
-    const spot =
-      best ?? clearSpot({ ...me, x: host.x, y: host.y }, [...solid, ...arrived], floor)?.box ?? boxOf(id);
-    const roomId = roomAt(spot) ?? hostRoom ?? from.roomId;
-    at.set(id, { ...from, x: spot.x, y: spot.y, roomId });
-    arrived.push(spot);
-  }
+    const spot = best ?? clearSpot({ ...me, x: host.x, y: host.y }, hard, floor)?.box ?? boxOf(id);
+    at.set(id, { ...from, x: spot.x, y: spot.y, roomId: roomAt(spot) ?? hostRoom ?? from.roomId });
+  };
 
-  // Anyone the walkers landed on steps aside: within their own room, or out
-  // of it when it's too full.
-  for (const id of bystanders) {
-    const mine = boxOf(id);
-    if (arrived.every((o) => gap(mine, o) >= 0)) continue;
-    const t = at.get(id)!;
-    const own = plan.rooms.find((room) => room.id === t.roomId)?.spawn ?? floor;
-    const avoid = [...solid, ...arrived, ...bystanders.filter((o) => o !== id).map(boxOf)];
-    let spot = clearSpot(mine, avoid, own);
-    if (!spot || spot.tok < 0) {
-      const out = clearSpot(mine, avoid, floor);
-      if (out && (!spot || out.tok > spot.tok)) spot = out;
+  // Whom each actor went to (or already stood next to), once their turn came.
+  const goalOf = new Map<string, string>();
+  for (const id of turns) {
+    const from = at.get(id)!;
+    const goal = [...targetsOf.get(id)!].sort(
+      (u, v) => dist(at.get(u)!, from) - dist(at.get(v)!, from) || u.localeCompare(v)
+    )[0];
+    goalOf.set(id, goal);
+    if (beside(id, goal)) continue;
+
+    standBeside(id, goal);
+    const moved = [id];
+    const done = new Set([id]);
+    // Whoever stood next to someone who just walked goes along.
+    const queue = [id];
+    while (queue.length) {
+      const h = queue.shift()!;
+      for (const [f, g] of goalOf) {
+        if (g !== h || done.has(f) || fixed(f)) continue;
+        standBeside(f, h);
+        moved.push(f);
+        done.add(f);
+        queue.push(f);
+      }
     }
-    if (!spot) continue;
-    at.set(id, { ...t, x: spot.box.x, y: spot.box.y, roomId: roomAt(spot.box) ?? t.roomId });
-  }
 
-  return base.map((t) => at.get(t.id)!);
+    // Anyone they landed on steps aside: within their own room, or out of
+    // it when it's too full.
+    const landed = moved.map(boxOf);
+    for (const b of ids) {
+      if (!bystander(b)) continue;
+      const mine = boxOf(b);
+      if (landed.every((o) => gap(mine, o) >= 0)) continue;
+      const t = at.get(b)!;
+      const own = plan.rooms.find((room) => room.id === t.roomId)?.spawn ?? floor;
+      const avoid = ids.filter((o) => o !== b).map(boxOf);
+      let spot = clearSpot(mine, avoid, own);
+      if (!spot || spot.tok < 0) {
+        const out = clearSpot(mine, avoid, floor);
+        if (out && (!spot || out.tok > spot.tok)) spot = out;
+      }
+      if (!spot) continue;
+      at.set(b, { ...t, x: spot.box.x, y: spot.box.y, roomId: roomAt(spot.box) ?? t.roomId });
+    }
+
+    scenes.push(base.map((t) => ({ ...at.get(t.id)! })));
+    walkers.push(id);
+  }
+  return { scenes, walkers };
 }

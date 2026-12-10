@@ -110,6 +110,7 @@ export function CastleMap({
   ink = null,
   moveMs,
   include,
+  onMetrics,
 }: {
   room: Room;
   players: Player[];
@@ -152,6 +153,10 @@ export function CastleMap({
   // Who stands on the map at all (default: everyone; the dead only with
   // showDead). Everyone in `players` still counts for this game's colours.
   include?: (p: Player) => boolean;
+  // Told the token sizes whenever the map settles on a width (the same
+  // metrics `arrange` gets), so a parent can work out a whole scene ahead
+  // (the results map plans every walk before the first one starts).
+  onMetrics?: (m: MapMetrics) => void;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -233,6 +238,11 @@ export function CastleMap({
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placeKey, bucket, scatterSeed, plan]);
+
+  useEffect(() => {
+    if (bucket > 0) onMetrics?.(mapMetrics(bucket, plan));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bucket, plan]);
 
   const m = mapMetrics(mapPx || plan.minPx, plan);
   const nameById = (id: string) => {

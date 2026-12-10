@@ -29,7 +29,7 @@ export function ProfileStats({ stats }: { stats: UserStats | null }) {
         <div className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold text-gold">Milestones</h2>
           <div className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-lg border border-gold/20 bg-cream/5 px-3 py-2">
+            <div className="rounded-lg border border-gold/20 bg-[#14132e]/75 px-3 py-2 backdrop-blur-sm">
               <p className="text-sm text-cream/90">
                 Total wins{" "}
                 <span className="text-cream/50">({stats.totalWins})</span>
@@ -40,7 +40,7 @@ export function ProfileStats({ stats }: { stats: UserStats | null }) {
                 />
               </div>
             </div>
-            <div className="rounded-lg border border-gold/20 bg-cream/5 px-3 py-2">
+            <div className="rounded-lg border border-gold/20 bg-[#14132e]/75 px-3 py-2 backdrop-blur-sm">
               <p className="text-sm text-cream/90">
                 Games played{" "}
                 <span className="text-cream/50">({stats.totalGames})</span>
@@ -85,7 +85,7 @@ export function BadgeProgressStrip({ progress }: { progress: BadgeProgress }) {
 // A single stat tile (Games / Wins / Win rate).
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col items-center gap-1 rounded-lg border border-gold/30 bg-cream/5 px-3 py-3">
+    <div className="flex flex-col items-center gap-1 rounded-lg border border-gold/30 bg-[#14132e]/75 px-3 py-3 backdrop-blur-sm">
       <span className="text-2xl font-bold text-gold">{value}</span>
       <span className="text-xs text-cream/60">{label}</span>
     </div>

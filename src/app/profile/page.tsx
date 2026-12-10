@@ -9,12 +9,13 @@ import { ProfileDashboard } from "@/components/ProfileDashboard";
 
 // The standalone /profile route — just a page frame around the shared, fully
 // editable ProfileDashboard (the same one the hub's Profile tab renders).
+// On the castle in the void, like the hub (2026-12-10; was the wooden desk).
 export default function ProfilePage() {
   const { profile, loading } = useAuth();
 
   if (loading) {
     return (
-      <main className="wood-desk-startscreen flex min-h-screen items-center justify-center bg-home-bg text-cream">
+      <main className="castle-void-bg flex min-h-screen items-center justify-center text-cream">
         <p className="animate-pulse text-cream/70">Loading…</p>
       </main>
     );
@@ -22,7 +23,7 @@ export default function ProfilePage() {
 
   if (!profile) {
     return (
-      <main className="wood-desk-startscreen flex min-h-screen flex-col items-center justify-center gap-4 bg-home-bg px-6 text-cream">
+      <main className="castle-void-bg flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-cream">
         <p className="text-cream/80">You need to be logged in to see your profile.</p>
         <Link
           href="/"
@@ -36,7 +37,7 @@ export default function ProfilePage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="wood-desk-startscreen min-h-screen bg-home-bg px-6 py-8 text-cream">
+      <main className="castle-void-bg min-h-screen px-6 py-8 text-cream">
         <div className="mx-auto w-full max-w-5xl">
           <Link
             href="/"
