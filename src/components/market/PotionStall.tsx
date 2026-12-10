@@ -14,6 +14,12 @@ import type { CharacterConfig } from "@/lib/character";
 // (market-stall-bg): midnight blue like the hub's night panels
 // (nightPanelStyle) with thin gold edges, cream text; only the lanterns stay
 // warm. (It was plum-and-bone stripes on brown wood with bone tags.)
+//
+// On a PC (xl, 1280 px+) the stall is wide and low so the whole Market fits
+// on one screen (2026-12-10, Matthijs: "on pc you dont have to scroll in the
+// potion phase anymore"): the merchant stands in a column on the left with
+// his bubble under him, the shelves hold four bottles each beside him, and
+// the bottles are a little smaller. Store.tsx puts the rest in a side column.
 
 const C = {
   stripeA: "#34316a",
@@ -59,7 +65,7 @@ export function StallFrame({
   counter: ReactNode;
 }) {
   return (
-    <div className="relative mx-auto w-full max-w-3xl">
+    <div className="relative mx-auto w-full max-w-3xl xl:max-w-none">
       {/* The awning: two blues in stripes, scalloped edge, the stall's sign. */}
       <div className="relative z-10">
         <div
@@ -100,8 +106,10 @@ export function StallFrame({
       >
         <Lantern className="left-2 sm:left-4" />
         <Lantern className="right-2 sm:right-4" />
-        {top}
-        <div className="mt-3 flex flex-col gap-1">{children}</div>
+        <div className="xl:grid xl:grid-cols-[15rem_minmax(0,1fr)] xl:items-start xl:gap-5">
+          {top}
+          <div className="mt-3 flex flex-col gap-1 xl:mt-0 xl:pt-4">{children}</div>
+        </div>
       </div>
 
       {/* The counter. */}
@@ -136,15 +144,24 @@ function Lantern({ className = "" }: { className?: string }) {
 }
 
 // One shelf: the bottles standing on a plank, their price tags and Buy
-// buttons hanging below it. Three slots a shelf (a six-column grid, each slot
-// two columns wide), so a shelf with fewer bottles keeps them the same width
-// and centred.
-export function ShelfRow({ bottles, tags }: { bottles: ReactNode[]; tags: ReactNode[] }) {
+// buttons hanging below it. `per` slots a shelf (three; four on a PC), each
+// slot two columns of a grid twice that wide, so a shelf with fewer bottles
+// keeps them the same width and centred.
+export function ShelfRow({
+  bottles,
+  tags,
+  per = 3,
+}: {
+  bottles: ReactNode[];
+  tags: ReactNode[];
+  per?: number;
+}) {
   const n = bottles.length;
-  const place = (i: number) => ({ gridColumn: `${1 + (3 - n) + 2 * i} / span 2` });
+  const place = (i: number) => ({ gridColumn: `${1 + (per - n) + 2 * i} / span 2` });
+  const cols = { gridTemplateColumns: `repeat(${2 * per}, minmax(0, 1fr))` };
   return (
     <div>
-      <div className="grid grid-cols-6 items-end gap-1 sm:gap-3">
+      <div className="grid items-end gap-1 sm:gap-3" style={cols}>
         {bottles.map((b, i) => (
           <div key={i} className="flex justify-center" style={place(i)}>
             {b}
@@ -159,7 +176,7 @@ export function ShelfRow({ bottles, tags }: { bottles: ReactNode[]; tags: ReactN
           boxShadow: `inset 0 -2px 0 ${C.plankEdge}, 0 5px 8px rgba(0,0,0,.55)`,
         }}
       />
-      <div className="grid grid-cols-6 gap-1 pb-3 pt-1.5 sm:gap-3">
+      <div className="grid gap-1 pb-3 pt-1.5 sm:gap-3 xl:pb-2" style={cols}>
         {tags.map((t, i) => (
           <div key={i} style={place(i)}>
             {t}
@@ -272,15 +289,18 @@ export const Bubble = forwardRef<HTMLDivElement, { children: ReactNode }>(functi
       ref={ref}
       role="status"
       aria-live="polite"
-      className="relative min-w-0 flex-1 self-center rounded-2xl border px-3 py-2.5 text-sm text-cream shadow-[0_4px_12px_rgba(0,0,0,.45)]"
+      className="relative min-w-0 flex-1 self-center rounded-2xl border px-3 py-2.5 text-sm text-cream shadow-[0_4px_12px_rgba(0,0,0,.45)] xl:w-full xl:flex-none xl:self-stretch"
       style={{ background: C.bubble, borderColor: "rgba(227,181,16,.45)" }}
     >
       <span
         aria-hidden
-        className="absolute -left-[7px] top-6 h-3 w-3 rotate-45 border-b border-l"
+        // Points at the merchant: left of the bubble, or up at him on a PC.
+        className="absolute -left-[7px] top-6 h-3 w-3 rotate-45 border-b border-l xl:-top-[7px] xl:left-1/2 xl:-ml-1.5 xl:rotate-[135deg]"
         style={{ background: C.bubble, borderColor: "rgba(227,181,16,.45)" }}
       />
-      <div className="relative">{children}</div>
+      {/* On a PC a long answer (who to target, the prisoners) scrolls inside
+          the bubble, so the stall keeps its height. */}
+      <div className="relative xl:max-h-[13rem] xl:overflow-y-auto xl:pr-1">{children}</div>
     </div>
   );
 });

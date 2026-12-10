@@ -48,6 +48,26 @@ export function displayedName(
   return deduplicatedName(player, players);
 }
 
+// The players as this viewer sees them. Without `swapNames` everyone keeps
+// their own (numbered) name — every phase but Outreach, where Envy's swap
+// never shows (migration 147). With them (the server's get_display_names
+// for this Outreach) a swapped row shows someone else's name, and `shown_as`
+// says whose, so the maps draw that player's face and colour with it (else
+// the face would give the swap away). The real names are already in this
+// browser.
+export function displayRoster(
+  players: Player[],
+  swapNames: Record<string, string> | null
+): Player[] {
+  const real = new Map(players.map((p) => [p.id, deduplicatedName(p, players)]));
+  const owner = new Map(players.map((p) => [real.get(p.id)!, p.id]));
+  return players.map((p) => {
+    const name = swapNames?.[p.id] ?? real.get(p.id)!;
+    const whose = owner.get(name);
+    return { ...p, name, ...(whose && whose !== p.id ? { shown_as: whose } : {}) };
+  });
+}
+
 // If multiple players share a name, prefix with "1. ", "2. ", etc by
 // join order. Solo names are returned unchanged. (get_display_names builds
 // the same names server-side.)

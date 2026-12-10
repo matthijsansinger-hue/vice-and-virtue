@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { motion, MotionConfig, AnimatePresence } from "framer-motion";
 import {
   heading,
@@ -65,6 +65,24 @@ const SHELVES: PotionId[][] = [
   ["camp_reveal", "eye", "vote_reveal"],
   ["comms", "iron_will"],
 ];
+// On a PC (xl) the same bottles on two shelves of four, so the Market fits on
+// one screen.
+const WIDE_SHELVES: PotionId[][] = [
+  ["kill", "hospitalise", "protect", "camp_reveal"],
+  ["eye", "vote_reveal", "comms", "iron_will"],
+];
+const WIDE = "(min-width: 1280px)";
+function useWide(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(WIDE);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => false
+  );
+}
 
 const POTIONS: Record<PotionId, PotionDef> = {
   kill: {
@@ -185,6 +203,8 @@ export function Store({
   const [armed, setArmed] = useState<Armed>(NO_ARMED);
   const [busy, setBusy] = useState<PotionId | null>(null);
   const [talk, setTalkState] = useState<Talk>({ kind: "hello" });
+  // A PC-wide screen: the wide stall (two shelves of four).
+  const wide = useWide();
   const bubbleRef = useRef<HTMLDivElement>(null);
   // Camps revealed so far this store (camp-reveal is repeatable).
   const [revealed, setRevealed] = useState<{ name: string; camp: string }[]>([]);
@@ -533,7 +553,7 @@ export function Store({
         }
       >
         <span className="block transition-transform duration-200 motion-safe:group-hover:-translate-y-1">
-          <PotionBottle id={id} className="h-[4.5rem] w-14 sm:h-24 sm:w-[4.5rem]" />
+          <PotionBottle id={id} className="h-[4.5rem] w-14 sm:h-24 sm:w-[4.5rem] xl:h-20 xl:w-[3.75rem]" />
         </span>
         {isArmed && (
           <span
@@ -584,7 +604,7 @@ export function Store({
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="flex min-h-screen flex-col items-center market-stall-bg px-3 pb-10 pt-16 text-cream sm:px-4">
+      <main className="flex min-h-screen flex-col items-center market-stall-bg px-3 pb-10 pt-16 text-cream sm:px-4 xl:pb-4">
         {/* Market-entry bonus notification — everyone not in prison gets +50 SE. */}
         <AnimatePresence>
           {showBonus && (
@@ -603,7 +623,15 @@ export function Store({
           )}
         </AnimatePresence>
 
-        <motion.div className="w-full max-w-3xl" initial="hidden" animate="show" variants={staggerContainer}>
+        {/* Phones and narrow windows: one column. A PC (xl): the stall on the
+            left, everything else in a column beside it, so nothing scrolls. */}
+        <motion.div
+          className="w-full max-w-3xl xl:grid xl:max-w-6xl xl:grid-cols-[minmax(0,1fr)_17rem] xl:grid-rows-[auto_1fr] xl:items-start xl:gap-x-6"
+          initial="hidden"
+          animate="show"
+          variants={staggerContainer}
+        >
+          <div className="xl:col-start-2 xl:row-start-1">
           <motion.div variants={fadeUp}>{header}</motion.div>
 
           <PhaseTip
@@ -618,12 +646,13 @@ export function Store({
               can&rsquo;t buy this round.
             </p>
           )}
+          </div>
 
           {/* The stall. */}
-          <motion.div variants={fadeUp} className="mt-4">
+          <motion.div variants={fadeUp} className="mt-4 xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:mt-0">
             <StallFrame
               top={
-                <div className="flex items-start gap-3 pt-6 sm:gap-5">
+                <div className="flex items-start gap-3 pt-6 sm:gap-5 xl:flex-col xl:items-center xl:gap-4 xl:pt-4">
                   <Merchant
                     onClick={() => say({ kind: "prison" })}
                     prisoners={prisoners.length}
@@ -638,11 +667,12 @@ export function Store({
                 </p>
               }
             >
-              {SHELVES.map((row, i) => {
+              {(wide ? WIDE_SHELVES : SHELVES).map((row, i) => {
                 const slots = row.map(slot);
                 return (
                   <ShelfRow
                     key={i}
+                    per={wide ? 4 : 3}
                     bottles={slots.map((s) => s.bottle)}
                     tags={slots.map((s) => s.tag)}
                   />
@@ -651,6 +681,7 @@ export function Store({
             </StallFrame>
           </motion.div>
 
+          <div className="xl:col-start-2 xl:row-start-2">
           {/* What you found out this market (camp reveals + the Eye). */}
           {(revealed.length > 0 || eyeResult) && (
             <div className="mx-auto mt-4 max-w-md">
@@ -720,6 +751,7 @@ export function Store({
               )}
             </motion.div>
           )}
+          </div>
         </motion.div>
       </main>
     </MotionConfig>

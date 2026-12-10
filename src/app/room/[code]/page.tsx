@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import { deduplicatedName } from "@/lib/swaps";
+import { displayRoster } from "@/lib/swaps";
 import { getStoredPlayerId } from "@/lib/player";
 // Public room columns only (migration 139 makes the rest unreadable).
 import { PUBLIC_ROOM_COLS } from "@/lib/room";
@@ -96,6 +96,8 @@ const POLL_MS_WITH_NUDGES = 6000;
 const SECRETS_REFRESH_MS = 10000;
 // Server-hosted rooms: how often each player pings tick_room (presence + nudge).
 const TICK_MS = 4000;
+// Outreach's display names failed to load: try again after this long.
+const NAMES_RETRY_MS = 1500;
 
 // Cheap structural equality for small JSON-shaped state — lets us keep the old
 // object (and skip a re-render) when a re-pull returns identical data.
@@ -143,7 +145,13 @@ export default function RoomPage() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [myPlayerId, setMyPlayerId] = useState<string | null>(null);
   const [mySecrets, setMySecrets] = useState<MySecrets>(EMPTY_SECRETS);
-  const [displayNames, setDisplayNames] = useState<Record<string, string>>({});
+  // Envy's swapped names for this Outreach, from the server, tagged with the
+  // phase + day they were fetched for (names from another phase are never
+  // shown — see the display-names effect below).
+  const [swapNames, setSwapNames] = useState<{
+    key: string;
+    names: Record<string, string>;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Set when the room is deleted out from under us (e.g. an un-started lobby
@@ -422,25 +430,42 @@ export default function RoomPage() {
     };
   }, [myPlayerId, inRoom, myRowKey, room?.phase, room?.day]);
 
-  // Per-viewer display names (Envy swap + duplicate indexing) from the
-  // server — the raw envy_swap fields never reach the client.
+  // Per-viewer display names. Envy's swap only shows during Outreach
+  // (migration 147: get_display_names swaps only while the room is in
+  // 'outreach', never for the dead), and the raw envy_swap fields never reach
+  // the client — so only Outreach needs the server's names. Every other phase
+  // builds the same names here (duplicates numbered by join order), at once.
+  // This used to fetch on every phase change and keep showing the previous
+  // phase's names until the answer came, so the Market opened for a moment
+  // with Outreach's swapped names and faces, and Outreach with the real ones —
+  // both give the swap away. Now Outreach waits for its own names (the
+  // screen holds until then) and nothing else ever shows a swap.
+  const namesKey = room?.phase === "outreach" ? `outreach:${room.day}` : null;
   useEffect(() => {
-    if (!roomId || !myPlayerId) {
-      setDisplayNames({});
-      return;
-    }
+    if (!roomId || !myPlayerId || !namesKey) return;
     let cancelled = false;
-    supabase
-      .rpc("get_display_names", { p_room_id: roomId, p_viewer_id: myPlayerId })
-      .then(({ data }) => {
-        if (!cancelled && data && typeof data === "object") {
-          setDisplayNames(data as Record<string, string>);
-        }
-      });
+    let retry: ReturnType<typeof setTimeout> | null = null;
+    const again = () => {
+      if (!cancelled) retry = setTimeout(load, NAMES_RETRY_MS);
+    };
+    function load() {
+      supabase
+        .rpc("get_display_names", { p_room_id: roomId, p_viewer_id: myPlayerId })
+        .then(({ data, error }) => {
+          if (cancelled) return;
+          if (!error && data && typeof data === "object") {
+            setSwapNames({ key: namesKey!, names: data as Record<string, string> });
+          } else {
+            again();
+          }
+        }, again);
+    }
+    load();
     return () => {
       cancelled = true;
+      if (retry) clearTimeout(retry);
     };
-  }, [roomId, myPlayerId, room?.phase, room?.day, players.length]);
+  }, [roomId, myPlayerId, namesKey, players.length]);
 
   // Bots (migration 124): the HOST's client asks the server to act for every
   // bot whenever the phase, day or re-vote changes. The server does the
@@ -493,22 +518,17 @@ export default function RoomPage() {
     };
   }, [roomId, myPlayerId, inRoom, serverHosted]);
 
-  // Apply server display names so Envy's swap renders without the client
-  // ever seeing the raw swap fields — existing `.name` / displayedName
-  // usages just work on these.
-  // Under a swap a row shows someone else's name; `shown_as` says whose, so
-  // the maps draw that player's face and colour with it (else the face would
-  // give the swap away). The real names are already in this browser.
-  const nameOwner = new Map(players.map((p) => [deduplicatedName(p, players), p.id]));
-  const displayPlayers = players.map((p) => {
-    const name = displayNames[p.id] ?? p.name;
-    const owner = nameOwner.get(name);
-    return {
-      ...p,
-      name,
-      ...(owner && owner !== p.id ? { shown_as: owner } : {}),
-    };
-  });
+  // Apply display names so Envy's swap renders without the client ever
+  // seeing the raw swap fields — existing `.name` / displayedName usages just
+  // work on these (displayRoster also sets `shown_as` for the maps' faces).
+  // The dead never see a swap, so they need no server names either.
+  const meDead = players.find((p) => p.id === myPlayerId)?.dead ?? false;
+  const needSwapNames = namesKey !== null && !meDead;
+  const outreachNames =
+    needSwapNames && swapNames?.key === namesKey ? swapNames.names : null;
+  // Outreach's names haven't arrived yet: hold its screen (see phaseScreen).
+  const namesPending = needSwapNames && !outreachNames;
+  const displayPlayers = displayRoster(players, outreachNames);
 
   const publicMe = displayPlayers.find((p) => p.id === myPlayerId) ?? null;
   const myPlayer: Player | null = publicMe
@@ -703,6 +723,19 @@ export default function RoomPage() {
           </div>
           {spectator}
         </>
+      );
+    }
+    // Outreach is only drawn once its own names are in: drawn earlier it
+    // would show the real names and faces for a moment and then turn into
+    // Envy's swap, giving it away. The wait is usually a fraction of a second
+    // and hidden behind Outreach's phase intro.
+    if (namesPending) {
+      return (
+        <main className="flex min-h-screen items-center justify-center outreach-whisper-bg px-6 pt-16 text-cream">
+          <p role="status" className="animate-pulse text-sm text-cream/70">
+            Gathering in the courtyard&hellip;
+          </p>
+        </main>
       );
     }
     return renderPhase();
