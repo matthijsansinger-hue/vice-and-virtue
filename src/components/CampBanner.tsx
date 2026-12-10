@@ -1,5 +1,6 @@
 // A camp's hand-drawn hanging banner (public/camp-banners/*.webp) used as the
-// backdrop behind a camp's roles: the hub Roles tab and the in-game cast.
+// backdrop behind a camp's roles: the hub Roles tab, the in-game cast and
+// role select.
 //
 // The art is drawn in three slices so it can hold any number of roles without
 // warping its ends: the crenellated top and the pointed, fringed bottom keep
@@ -18,6 +19,8 @@
 //   banners share one grid so their rows line up (the hub Roles tab: each
 //   class row is as tall as the taller side, so Exterminators sits level with
 //   Protectors, and so on).
+// - <CampBackdrop> — a whole screen in the camp's colours with the banner
+//   hanging behind the content (role select).
 //
 // The art is cut so nothing outside the cloth is paper: the fringe and the
 // outline's rim are pencil with the white separated out (colour-to-alpha), so
@@ -89,6 +92,39 @@ export function BannerArt({
       <div
         className="shrink-0"
         style={{ aspectRatio: `${a.w} / ${bottom}`, background: `${url} center bottom / 100% auto no-repeat` }}
+      />
+    </div>
+  );
+}
+
+// A screen's backdrop in one camp's colours: a dark wash of the camp's hue
+// with its banner hanging in the middle, from the top of the screen to the
+// bottom (the whole drawing shows, crenellations to fringe). Fixed, so the
+// content scrolls over it. Used by role select (2026-12-10, Matthijs: "make
+// the background the vice banner if you play as vice and the virtue banner if
+// you play as virtue"). Put it inside a container with `isolate` (it sits at
+// -z-10 inside that stacking context).
+const BACKDROP: Record<Camp, string> = {
+  vice: "radial-gradient(ellipse at 50% 35%, #4a1a0c 0%, #24100a 45%, #0d0605 100%)",
+  virtue: "radial-gradient(ellipse at 50% 35%, #12344a 0%, #0a1a28 45%, #04080e 100%)",
+};
+
+export function CampBackdrop({ camp }: { camp: Camp }) {
+  const glow = camp === "vice" ? "rgba(255,120,60,.28)" : "rgba(110,190,240,.26)";
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      style={{ background: BACKDROP[camp] }}
+    >
+      <BannerArt
+        camp={camp}
+        className="absolute left-1/2 top-0 -translate-x-1/2"
+        style={{
+          width: "auto",
+          height: "100dvh",
+          filter: `brightness(.82) drop-shadow(0 0 40px ${glow}) drop-shadow(0 14px 18px rgba(0,0,0,.55))`,
+        }}
       />
     </div>
   );

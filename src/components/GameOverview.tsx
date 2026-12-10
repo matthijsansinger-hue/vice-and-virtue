@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ROLES, getRole, type RoleDef } from "@/lib/roles";
+import { ROLES, getRole, type RoleDef, isShownInCast } from "@/lib/roles";
 import { setReady, endGameOverview } from "@/lib/game";
 import { useMajorityAdvance } from "@/lib/useMajorityAdvance";
 import type { Player, Room } from "@/lib/types";
@@ -43,7 +43,7 @@ export function GameOverview({
 
   // Unique roles in this game (from the room's role_pool, so we don't read
   // individual players' roles). One entry per role.
-  const assignedIds = (room.role_pool ?? []).filter((r) => r in ROLES);
+  const assignedIds = (room.role_pool ?? []).filter((r) => r in ROLES && isShownInCast(r));
   const assignedRoles: RoleDef[] = assignedIds
     .map((id) => getRole(id))
     .filter((r): r is RoleDef => !!r)

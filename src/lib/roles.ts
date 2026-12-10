@@ -375,6 +375,16 @@ export function isPlayableRole(roleId: string): boolean {
   return !COLLECTION_ONLY_ROLE_IDS.has(roleId);
 }
 
+// The filler roles are a bonus on top of a game's cast (extra seats in private
+// matches), so the in-game lists of "the roles in this game" (the cast screen,
+// the TopBar's roles button) never show them (Matthijs, 2026-12-11). They're
+// still dealt and played as before.
+const HIDDEN_FROM_CAST = new Set(["vice_worshipper", "virtue_seeker"]);
+
+export function isShownInCast(roleId: string): boolean {
+  return !HIDDEN_FROM_CAST.has(roleId);
+}
+
 // Anomaly roles (the Wandering Soul) are neutral specials dealt only on odd
 // counts. They must be hidden from the hub roles gallery, role-config, and any
 // Vice/Virtue iteration; How-to-play shows them in a dedicated section.

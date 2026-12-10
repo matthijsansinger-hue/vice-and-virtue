@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { IconMasksTheater } from "@tabler/icons-react";
 import { heading, CornerFrame, SoulCost, SoulEnergyText } from "@/components/ui/royal";
-import { ROLES, type RoleDef, ROLE_CLASSES, CLASS_PAIRS } from "@/lib/roles";
+import { ROLES, type RoleDef, ROLE_CLASSES, CLASS_PAIRS, isShownInCast } from "@/lib/roles";
 import { supabase } from "@/lib/supabase";
 import { displayedName } from "@/lib/swaps";
 import {
@@ -91,7 +91,8 @@ export function TopBar({
   const group = PHASE_GROUP[room.phase];
   if (!group) return null;
 
-  const rolePool = room.role_pool ?? [];
+  // Never the Worshipper / Seeker (bonus roles, see isShownInCast).
+  const rolePool = (room.role_pool ?? []).filter(isShownInCast);
 
   const myRole: RoleDef | null = myPlayer?.role
     ? ROLES[myPlayer.role] ?? null

@@ -20,6 +20,7 @@ import {
   LE_ABBR,
 } from "@/lib/economy";
 import { PhaseTip } from "./PhaseTip";
+import { CampBackdrop } from "./CampBanner";
 import type { Player, Room } from "@/lib/types";
 
 // The role_select phase ('choose' rooms): every player was dealt a camp + a
@@ -28,7 +29,8 @@ import type { Player, Room } from "@/lib/types";
 // team panel so the camp can coordinate — and "Lock in" makes it final. On
 // expiry the host resolves: stragglers get their tentative pick, else a random
 // role of their class. Desktop shows the team panel on the left; mobile at the
-// bottom. Roles you haven't UNLOCKED (the 8 new 1000-LP roles; guests own only
+// bottom. Your camp's banner hangs behind the screen (CampBackdrop) so you see
+// at a glance which side you play. Roles you haven't UNLOCKED (the 8 new 1000-LP roles; guests own only
 // the default 12) show greyed with a lock — the server enforces the same rule.
 export function RoleSelect({
   room,
@@ -306,7 +308,9 @@ export function RoleSelect({
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="castle-void-bg flex min-h-screen flex-col items-center px-4 pb-10 pt-10 text-cream">
+    <main className="relative isolate flex min-h-screen flex-col items-center px-4 pb-10 pt-10 text-cream">
+      {/* Your camp's banner is the background: orange for Vice, blue for Virtue. */}
+      <CampBackdrop camp={isVice ? "vice" : "virtue"} />
       <motion.div
         className="w-full max-w-5xl"
         initial="hidden"
@@ -320,7 +324,7 @@ export function RoleSelect({
 
         {/* Header: camp + tier + timer. */}
         <motion.div variants={fadeUp} className="text-center">
-          <p className={`text-sm uppercase tracking-[0.3em] text-gold ${heading}`}>
+          <p className={`text-sm uppercase tracking-[0.3em] text-gold [text-shadow:0_2px_6px_rgba(0,0,0,.95)] ${heading}`}>
             Choose your role
           </p>
           <div className="mt-2.5 flex items-center justify-center gap-2">
@@ -371,7 +375,7 @@ export function RoleSelect({
               ))}
             </motion.div>
             {pickableCount === 1 && options.length > 1 && (
-              <p className="mt-2 text-center text-xs text-cream/50">
+              <p className="mt-2 text-center text-xs text-cream/75 [text-shadow:0_1px_3px_rgba(0,0,0,.95)]">
                 Locked roles can be unlocked in the Roles tab for{" "}
                 {roleUnlockCost()} {LE_ABBR}.
               </p>
