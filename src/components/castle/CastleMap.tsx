@@ -15,6 +15,7 @@ import { InkDrop } from "@/components/InkName";
 import {
   CASTLE_PLAN,
   mapMetrics,
+  placementMetrics,
   placeTokens,
   roomById,
   tokenSize,
@@ -80,6 +81,11 @@ export type CastleMenuContext = {
   close: () => void;
 };
 
+// The castle's default scatter: this room, this day, this viewer. The
+// results map starts from the same one, so everyone starts where they stood.
+export const mapSeed = (room: Room, myPlayerId: string | null) =>
+  `${room.id}:${room.day}:${myPlayerId ?? ""}`;
+
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 const kindOf = (p: Player): TokenKind =>
   p.dead ? "dead" : p.in_prison ? "prison" : p.in_hospital ? "hospital" : "free";
@@ -110,7 +116,6 @@ export function CastleMap({
   ink = null,
   moveMs,
   include,
-  onMetrics,
 }: {
   room: Room;
   players: Player[];
@@ -153,10 +158,6 @@ export function CastleMap({
   // Who stands on the map at all (default: everyone; the dead only with
   // showDead). Everyone in `players` still counts for this game's colours.
   include?: (p: Player) => boolean;
-  // Told the token sizes whenever the map settles on a width (the same
-  // metrics `arrange` gets), so a parent can work out a whole scene ahead
-  // (the results map plans every walk before the first one starts).
-  onMetrics?: (m: MapMetrics) => void;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -221,28 +222,16 @@ export function CastleMap({
   // everyone scattered in the open.
   const kindFor = (p: Player): TokenKind => (ink && !p.dead ? "free" : kindOf(p));
 
-  // Placement uses the width rounded to 16 px, so small resizes (a scrollbar
-  // appearing) don't reshuffle everyone.
-  const bucket = Math.round(mapPx / 16) * 16;
-  const placeKey = living
-    .map((p) => `${p.id}:${kindFor(p)}:${nameOf(p)}`)
-    .join("|");
-  const scatterSeed = seed ?? `${room.id}:${room.day}:${myPlayerId ?? ""}`;
-  const scattered = useMemo(() => {
-    if (bucket <= 0) return [];
-    return placeTokens(
-      living.map((p) => ({ id: p.id, name: nameOf(p), kind: kindFor(p) })),
-      scatterSeed,
-      mapMetrics(bucket, plan),
-      plan
-    );
+  // Where people stand depends only on who is here and the seed — not on the
+  // map's width or anyone's name (2026-12-10: both used to reshuffle
+  // everyone a moment into a phase). See placeTokens.
+  const placeKey = living.map((p) => `${p.id}:${kindFor(p)}`).join("|");
+  const scatterSeed = seed ?? mapSeed(room, myPlayerId);
+  const scattered = useMemo(
+    () => placeTokens(living.map((p) => ({ id: p.id, kind: kindFor(p) })), scatterSeed, placementMetrics(plan), plan),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placeKey, bucket, scatterSeed, plan]);
-
-  useEffect(() => {
-    if (bucket > 0) onMetrics?.(mapMetrics(bucket, plan));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bucket, plan]);
+    [placeKey, scatterSeed, plan]
+  );
 
   const m = mapMetrics(mapPx || plan.minPx, plan);
   const nameById = (id: string) => {
@@ -250,7 +239,7 @@ export function CastleMap({
     return p ? nameOf(p) : "";
   };
   const arranged =
-    arrange && scattered.length ? arrange(scattered, mapMetrics(bucket, plan), nameById) : null;
+    arrange && scattered.length ? arrange(scattered, placementMetrics(plan), nameById) : null;
   const placed = arranged?.placed ?? scattered;
   const links = arranged?.links ?? [];
   const tokenH = m.avatar + 3 + m.barH;

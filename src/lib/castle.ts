@@ -257,7 +257,6 @@ export type TokenKind = "free" | "prison" | "hospital" | "dead";
 
 export type TokenInput = {
   id: string;
-  name: string;
   kind: TokenKind; // which kind of room this player belongs in
 };
 
@@ -269,6 +268,24 @@ export function tokenSize(name: string, m: MapMetrics): { w: number; h: number }
     w: barWidthPx(name, m) * m.unit,
     h: (m.avatar + 3 + m.barH) * m.unit,
   };
+}
+
+// The sizes the scatter works with, whatever width the map is drawn at: the
+// narrowest map's (phones, `minPx`). In map units a token is biggest there
+// (tokens follow the map's height, but are clamped to a minimum size), so on
+// a wider map tokens only come out with a little more room between them than
+// planned — and everyone stands in the same spot at every width (2026-12-10:
+// a measured width used to reshuffle everyone when the page settled).
+export function placementMetrics(plan: MapPlan): MapMetrics {
+  return mapMetrics(plan.minPx, plan);
+}
+
+// The box every token is planned with: as wide as the widest name bar, so
+// where people stand doesn't depend on their names (the room page swaps in
+// the server's display names a moment into each phase, which used to
+// reshuffle everyone).
+export function placeSize(m: MapMetrics): { w: number; h: number } {
+  return { w: m.barMax * m.unit, h: (m.avatar + 3 + m.barH) * m.unit };
 }
 
 // How far a token's face (its avatar) sits above the token's centre, in map
@@ -344,24 +361,31 @@ const roomKindFor: Record<TokenKind, RoomKind> = {
 // only tried once a token's own rooms have no spot clear of the others, and
 // as a last resort a reserved token stands in an open room — it still shows
 // what it is (bars, a red cross, a ghost).
+//
+// Stable on purpose (2026-12-10, Matthijs: "the character icons keep flying
+// around"): every token is planned at the same size (placeSize — names don't
+// count) and draws its spots from its OWN seeded sequence (seed + id), in an
+// order that depends only on the seed and the ids. So the same people give
+// the same scene whatever order the list comes in, and one person more or
+// less only moves whoever would have stood where they stand. Pass
+// placementMetrics(plan) for the same scene at every map width.
 export function placeTokens(
   tokens: TokenInput[],
   seed: string,
   m: MapMetrics,
   plan: MapPlan = CASTLE_PLAN
 ): PlacedToken[] {
-  const rand = rng(hash(seed));
-  const sizeOf = (name: string) => tokenSize(name, m);
+  const { w, h } = placeSize(m);
   const lift = faceLift(m);
 
   // The lettering etc. Tokens keep off them when they can.
   const labels: Box[] = keepOffBoxes(plan);
   const placed: Box[] = [];
 
-  // Seeded shuffle, then reserved rooms first.
+  // Seeded shuffle (by id), then reserved rooms first.
   const order = tokens
-    .map((t) => ({ t, k: rand() }))
-    .sort((a, b) => a.k - b.k)
+    .map((t) => ({ t, k: hash(`${seed}|${t.id}`) }))
+    .sort((a, b) => a.k - b.k || (a.t.id < b.t.id ? -1 : 1))
     .map((x) => x.t)
     .sort((a, b) => Number(a.kind === "free") - Number(b.kind === "free"));
 
@@ -384,9 +408,9 @@ export function placeTokens(
 
   const out: PlacedToken[] = [];
   for (const t of order) {
+    const rand = rng(hash(`${seed}:${t.id}`));
     const rooms = roomsFor(t.kind);
     const tiers = [...new Set(rooms.map((q) => q.tier))].sort((a, b) => a - b);
-    const { w, h } = sizeOf(t.name);
 
     // (Typed by a cast: tryAt below assigns it, which TS can't see.)
     let best = null as Pick | null;

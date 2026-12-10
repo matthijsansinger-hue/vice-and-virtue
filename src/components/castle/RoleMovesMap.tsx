@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { IconLockOpen, IconRefresh, IconSkull } from "@tabler/icons-react";
-import { CastleMap, CASTLE_VIEW, type MapArrange, type TokenDecor } from "@/components/castle/CastleMap";
-import { placeTokens, type MapMetrics, type TokenKind } from "@/lib/castle";
+import { CastleMap, CASTLE_VIEW, mapSeed, type MapArrange, type TokenDecor } from "@/components/castle/CastleMap";
+import { placementMetrics, placeTokens, type TokenKind } from "@/lib/castle";
 import { fetchRoleMoves, walkInTurn, type RoleMove } from "@/lib/roleMoves";
 import { displayedName } from "@/lib/swaps";
 import type { EventSummaryEntry, Player, Room } from "@/lib/types";
@@ -30,7 +30,8 @@ import type { EventSummaryEntry, Player, Room } from "@/lib/types";
 // freeings — the same list as below the map); swaps, conversions, bombs,
 // protection and the like stay hidden. Envy's swap included: everyone shows
 // with their own name and face here, and Envy just walks over to the player
-// he swapped with. Everyone sees the same scene (seed: room + day).
+// he swapped with. The opening scene is exactly the role-action map you saw
+// (same seed — room, day, you — and the same width-free scatter).
 
 // The still opening scene before the first walk.
 const HOLD_MS = 2200;
@@ -65,8 +66,6 @@ export function RoleMovesMap({
   events: EventSummaryEntry[];
 }) {
   const [moves, setMoves] = useState<RoleMove[] | null>(null);
-  // The map's token sizes (from CastleMap), to plan every walk ahead.
-  const [metrics, setMetrics] = useState<MapMetrics | null>(null);
   // How many walks have played (0 = everyone where they stood).
   const [shown, setShown] = useState(0);
   // The outcomes are on.
@@ -136,13 +135,13 @@ export function RoleMovesMap({
     [plain, killed, hospitalised, freed]
   );
 
-  const seed = `${room.id}:${room.day}:moves`;
+  const seed = mapSeed(room, myPlayerId);
   const plan = CASTLE_VIEW.plan;
+  const metrics = placementMetrics(plan);
 
   // Every scene, worked out ahead from the role-action state, so nobody jumps
   // when the outcome lands. scenes[k] = after k walks.
   const planned = useMemo(() => {
-    if (!metrics) return null;
     const cast = before.filter((p) => !wasDead.has(p.id));
     const byId = new Map(cast.map((p) => [p.id, p]));
     // The same names the map shows (token widths follow them).
@@ -154,7 +153,7 @@ export function RoleMovesMap({
     const kindOf = (p: Player): TokenKind =>
       p.in_prison ? "prison" : p.in_hospital ? "hospital" : "free";
     const start = placeTokens(
-      cast.map((p) => ({ id: p.id, name: nameOf(p.id), kind: kindOf(p) })),
+      cast.map((p) => ({ id: p.id, kind: kindOf(p) })),
       seed,
       metrics,
       plan
@@ -165,10 +164,11 @@ export function RoleMovesMap({
       return !!p && (p.in_prison || p.in_hospital);
     };
     return walkInTurn(start, moves ?? [], { fixed, nameOf, m: metrics, plan, seed });
-  }, [metrics, before, wasDead, moves, myPlayerId, plainRoom, plain, seed, plan]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [before, wasDead, moves, myPlayerId, plainRoom, plain, seed, plan]);
 
-  const ready = moves !== null && planned !== null;
-  const total = planned ? planned.scenes.length - 1 : 0;
+  const ready = moves !== null;
+  const total = planned.scenes.length - 1;
 
   // The scene: a still moment to take in where everyone stood, then one walk
   // after another, then the outcome. On a replay everyone first glides back
@@ -185,26 +185,10 @@ export function RoleMovesMap({
     return () => timers.forEach(clearTimeout);
   }, [ready, total, run]);
 
-  const arrange: MapArrange = (_scatter, m, nameOf) => {
-    if (planned) return { placed: planned.scenes[Math.min(shown, total)] };
-    // Before the map has measured itself: where everyone stood.
-    const cast = before.filter((p) => !wasDead.has(p.id));
-    return {
-      placed: placeTokens(
-        cast.map((p) => ({
-          id: p.id,
-          name: nameOf(p.id),
-          kind: p.in_prison ? "prison" : p.in_hospital ? "hospital" : "free",
-        })),
-        seed,
-        m,
-        plan
-      ),
-    };
-  };
+  const arrange: MapArrange = () => ({ placed: planned.scenes[Math.min(shown, total)] });
 
   // Who is walking right now wears a gold ring, so the eye can follow them.
-  const walking = !outcome && shown > 0 && planned ? planned.walkers[shown - 1] : null;
+  const walking = !outcome && shown > 0 ? planned.walkers[shown - 1] : null;
 
   const decorate = (p: Player): TokenDecor | undefined => {
     if (!outcome) return p.id === walking ? { active: true } : undefined;
@@ -249,7 +233,6 @@ export function RoleMovesMap({
         arrange={arrange}
         decorate={decorate}
         moveMs={WALK_MS}
-        onMetrics={setMetrics}
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
         <p className="text-xs text-cream/70">
