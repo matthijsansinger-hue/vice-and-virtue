@@ -187,7 +187,7 @@ export function RoleAction({
           </p>
           <p className="mt-2 text-cream/70">The game continues without you.</p>
         </StatePanel>
-        <CastleView room={room} players={players} myPlayerId={myPlayer.id} className="mt-6 w-full max-w-2xl" />
+        <CastleView room={room} players={players} myPlayerId={myPlayer.id} className="mt-6 w-full max-w-4xl" />
         <div className="mt-6 w-full max-w-sm">
           <DeadChat room={room} players={players} myPlayer={myPlayer} />
         </div>
@@ -213,7 +213,7 @@ export function RoleAction({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           // Vengeance's revenge is on the castle map, which wants the room.
-          className={`w-full ${myPlayer.role === "vengeance" ? "max-w-2xl" : "max-w-sm"}`}
+          className={`w-full ${myPlayer.role === "vengeance" ? "max-w-4xl" : "max-w-sm"}`}
         >
           <div className="text-center">
             <p className={`text-xs uppercase tracking-[0.3em] text-gold ${heading}`}>
@@ -258,7 +258,7 @@ export function RoleAction({
             Waiting for the other players&hellip;
           </p>
         </StatePanel>
-        <CastleView room={room} players={players} myPlayerId={myPlayer.id} className="mt-6 w-full max-w-2xl" />
+        <CastleView room={room} players={players} myPlayerId={myPlayer.id} className="mt-6 w-full max-w-4xl" />
       </main>
       </MotionConfig>
     );
@@ -268,7 +268,7 @@ export function RoleAction({
     <MotionConfig reducedMotion="user">
     <main className="flex min-h-screen flex-col items-center castle-void-bg px-4 pb-8 pt-16 text-cream">
       <motion.div
-        className="w-full max-w-4xl"
+        className="w-full max-w-6xl"
         initial="hidden"
         animate="show"
         variants={staggerContainer}

@@ -21,7 +21,6 @@ import { useBlockedIds } from "@/lib/blocks";
 import { useReportedIds , isSilenced } from "@/lib/reports";
 import { BlockedStrip } from "./BlockedStrip";
 import { DeadChat } from "./DeadChat";
-import { PhaseTip } from "./PhaseTip";
 import { InkName } from "./InkName";
 import {
   CastleMap,
@@ -29,7 +28,7 @@ import {
   type MapArrange,
   type TokenDecor,
 } from "./castle/CastleMap";
-import { COURTYARD_PLAN, YARD, huddle, type Talk } from "@/lib/courtyard";
+import { COURTYARD_PLAN, COURTYARD_WALK, huddle, type Talk } from "@/lib/courtyard";
 import { SentencePicker } from "./SentencePicker";
 import {
   renderSentence,
@@ -415,12 +414,6 @@ export function Outreach({
   // see (and send) messages until the host advances or the timer
   // expires. The Done button below reflects the ready state.
 
-  // Active player: either partner list or a single thread. Blocked players
-  // are hidden from your partner list (you won't see or receive their DMs).
-  const partners = eligible
-    .filter((p) => p.id !== myPlayer?.id && !blocked.has(p.id))
-    // Tormented: list in blot-number order, not the (known) join order.
-    .sort((a, b) => (inkNo ? (inkNo.get(a.id) ?? 0) - (inkNo.get(b.id) ?? 0) : 0));
   const activePartner = activePartnerId
     ? players.find((p) => p.id === activePartnerId) ?? null
     : null;
@@ -521,7 +514,7 @@ export function Outreach({
       m,
       plan: COURTYARD_PLAN,
       seed: courtyardSeed,
-      area: YARD,
+      area: COURTYARD_WALK,
     });
   const lastWith = (id: string) => {
     for (let i = allMessages.length - 1; i >= 0; i--) {
@@ -631,7 +624,7 @@ export function Outreach({
     <MotionConfig reducedMotion="user">
     <main className="flex min-h-screen flex-col items-center outreach-whisper-bg px-4 pb-8 pt-16 text-cream">
       <motion.div
-        className="w-full max-w-5xl"
+        className="w-full max-w-7xl"
         initial="hidden"
         animate="show"
         variants={staggerContainer}
@@ -651,31 +644,13 @@ export function Outreach({
             variants={fadeUp}
             className={activePartner ? "hidden lg:block" : "block"}
           >
-            <PhaseTip
-              id="outreach"
-              text="Tap someone in the courtyard to talk. Chats are one-on-one: you can start a chat with ONE player each cycle, but you can always answer anyone who writes to you. Everyone can see who's talking: the two people in each chat stand together, joined by a line."
-            />
-
-            <p className="mb-3 rounded-lg border border-outreach-outline/40 bg-[#ece6d2] px-3 py-2 text-center text-xs font-medium text-outreach-outline shadow-[0_4px_14px_rgba(0,0,0,.35)] lg:text-left">
-              {broadcast
-                ? "Pride has taken over today's Outreach — nobody talks privately."
-                : freeStart
-                  ? "You can start a chat with anyone this cycle."
-                  : lockedPartnerName
-                    ? `You started a chat with ${lockedPartnerName} this cycle. You can still answer anyone who writes to you.`
-                    : "You may start a chat with one player this cycle, and answer anyone who writes to you."}
-              {!broadcast && (
-                <span className="mt-0.5 block font-normal opacity-80">
-                  {Math.max(0, TOTAL_CHARS - usedTotal)} of {TOTAL_CHARS} characters left
-                  &middot; at most {PER_PERSON_CHARS} per player
-                </span>
-              )}
-              {!broadcast && (
-                <span className="mt-0.5 block font-normal opacity-80">
-                  Everyone can see who&rsquo;s talking: the two people in each chat stand together, joined by a line. What you say stays private.
-                </span>
-              )}
-            </p>
+            {/* Only the character budget (Matthijs, 2026-12-06: "remove all
+                the text"). The per-player count is in the open chat. */}
+            {!broadcast && (
+              <p className="mb-3 rounded-lg border border-outreach-outline/40 bg-[#ece6d2] px-3 py-2 text-center text-xs font-medium text-outreach-outline shadow-[0_4px_14px_rgba(0,0,0,.35)]">
+                {Math.max(0, TOTAL_CHARS - usedTotal)} of {TOTAL_CHARS} characters left in total
+              </p>
+            )}
 
             {inkNo && (
               <p className="mb-3 rounded-lg border border-[#150f1c]/40 bg-[#150f1c]/85 px-3 py-2 text-center text-xs font-medium text-cream lg:text-left">
@@ -712,18 +687,10 @@ export function Outreach({
               decorate={decorate}
               label="The courtyard: tap someone to talk"
             />
-            {!broadcast && partners.length === 0 && (
-              <p className="mt-2 text-center text-sm text-cream/60 italic">
-                No one else is in the courtyard.
-              </p>
-            )}
 
             {myPlayer?.ready ? (
               <div className="glow-gold-pulse mt-4 w-full rounded-xl border-2 border-gold/50 bg-black/55 py-3 text-center font-semibold text-cream">
                 Done &mdash; waiting for the others
-                <p className="mt-1 text-xs font-normal text-cream/70">
-                  You can keep chatting until the phase ends.
-                </p>
               </div>
             ) : (
               <motion.button
@@ -829,11 +796,6 @@ export function Outreach({
                   ref={threadScrollRef}
                   className="flex h-[55vh] flex-col gap-2 overflow-y-auto px-4 py-4 lg:h-[26rem]"
                 >
-                  {threadMessages.length === 0 && (
-                    <li className="text-center text-sm text-outreach-outline/60 italic">
-                      No messages yet. Say hi.
-                    </li>
-                  )}
                   {threadMessages.map((m) => {
                     const mine = m.sender_id === myPlayer?.id;
                     return (
@@ -861,11 +823,6 @@ export function Outreach({
                 <div className="border-t border-outreach-outline/20 bg-outreach-fg/30 p-3">
                   {(activePartner.is_bot || showSentences) && (
                     <div className="mb-2">
-                      {activePartner.is_bot && (
-                        <p className="mb-1.5 text-xs text-outreach-outline/70">
-                          Bots only understand premade sentences.
-                        </p>
-                      )}
                       <SentencePicker
                         players={aboutOptions}
                         roles={roleOptions}
@@ -912,11 +869,11 @@ export function Outreach({
                     </button>
                   </div>
                   )}
-                  {canSendToActive && (
-                    <p className="mt-1 text-[11px] text-outreach-outline/60">
-                      {Math.max(0, charsLeft - draft.length)} characters left for this player
-                    </p>
-                  )}
+                  <p className="mt-1 text-[11px] text-outreach-outline/60">
+                    {Math.max(0, PER_PERSON_CHARS - usedTo(activePartner.id) - draft.length)} left
+                    for this player &middot;{" "}
+                    {Math.max(0, TOTAL_CHARS - usedTotal - draft.length)} left in total
+                  </p>
                   {sendError && (
                     <p className="mt-1 text-xs font-medium text-red-700">
                       {sendError}
@@ -925,9 +882,10 @@ export function Outreach({
                 </div>
               </div>
             ) : (
-              <div className="hidden h-[26rem] items-center justify-center rounded-xl border-2 border-dashed border-cream/25 bg-black/40 px-6 text-center text-sm text-cream/60 lg:flex">
-                Tap someone in the courtyard to talk to them.
-              </div>
+              <div
+                aria-hidden
+                className="hidden h-[26rem] rounded-xl border-2 border-dashed border-cream/25 bg-black/40 lg:block"
+              />
             )}
           </motion.section>
         </div>

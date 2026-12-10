@@ -26,9 +26,9 @@ import type { Player, Room } from "@/lib/types";
 import { fireHostAdvance } from "@/lib/hostAdvance";
 import { pacers } from "@/lib/bots";
 
-// Dark wooden-sign fill for the passive-screen StatePanel — sits on the
-// merchant's wood-desk backdrop.
-const SIGN_BG = "rgba(47,33,18,.92)";
+// Night-glass fill for the passive-screen StatePanel — sits on the night
+// potion stall backdrop (market-stall-bg).
+const SIGN_BG = "rgba(19,18,34,.9)";
 
 // Communal prison-release pool (migration 092): 100 SE a go, 500 frees them.
 // Kept as constants so the progress bar's notches stay in step with the cost.
@@ -387,7 +387,7 @@ export function Store({
   if (myPlayer?.dead) {
     return (
       <MotionConfig reducedMotion="user">
-        <main className="flex min-h-screen flex-col items-center wood-desk-startscreen px-6 pb-12 pt-16 text-cream">
+        <main className="flex min-h-screen flex-col items-center market-stall-bg px-6 pb-12 pt-16 text-cream">
           <div className="w-full max-w-sm">
             <div className="text-center">{header}</div>
             <div className="mt-4 flex justify-center">
@@ -584,7 +584,7 @@ export function Store({
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="flex min-h-screen flex-col items-center wood-desk-startscreen px-3 pb-10 pt-16 text-cream sm:px-4">
+      <main className="flex min-h-screen flex-col items-center market-stall-bg px-3 pb-10 pt-16 text-cream sm:px-4">
         {/* Market-entry bonus notification — everyone not in prison gets +50 SE. */}
         <AnimatePresence>
           {showBonus && (

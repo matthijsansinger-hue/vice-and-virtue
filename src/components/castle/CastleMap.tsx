@@ -6,21 +6,14 @@ import {
   useMemo,
   useRef,
   useState,
-  type ComponentType,
   type CSSProperties,
   type ReactNode,
 } from "react";
 import { motion } from "framer-motion";
-import { CastleFloorPlan } from "./CastleFloorPlan";
-import { CourtyardPlan } from "./CourtyardPlan";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
 import { InkDrop } from "@/components/InkName";
-import { heading } from "@/components/ui/royal";
 import {
   CASTLE_PLAN,
-  CASTLE_ROOMS,
-  MAP_H,
-  MAP_W,
   mapMetrics,
   placeTokens,
   roomById,
@@ -38,23 +31,26 @@ import { usePlayerCharacters } from "@/lib/usePlayerCharacters";
 import type { Player, Room } from "@/lib/types";
 
 // The interactive map. Every living player stands somewhere on it as their
-// avatar + this game's name bar. In role actions it's the castle by night and
-// tapping a player opens the role's menu for them (Murder: Kill); each role
-// brings its own cursor, accent colour and menu. In Outreach it's the
-// courtyard by day: tapping a player opens your chat with them, and the
-// people who are talking gather into huddles (`arrange`). Where people stand:
-// lib/castle.ts and lib/courtyard.ts.
+// avatar + this game's name bar, over the artist's chalk floor plan. In role
+// actions it's the castle and tapping a player opens the role's menu for them
+// (Murder: Kill); each role brings its own cursor, accent colour and menu. In
+// Outreach it's the courtyard: tapping a player opens your chat with them, and
+// the people who are talking gather into huddles (`arrange`). Where people
+// stand: lib/castle.ts and lib/courtyard.ts.
+//
+// The plans are landscape. On a screen narrower than the plan's `minPx` the
+// map keeps that width and pans sideways (it opens centred on you, and on
+// whoever you tap), so names stay legible on a phone.
 
-// A plan plus how to draw it.
+// A plan plus how to draw around it.
 export type MapView = {
   plan: MapPlan;
-  Drawing: ComponentType;
-  // Night (the castle: light labels on dark) or day (the courtyard).
+  // Night (light ink on dark — both chalk plans) or day.
   tone: "night" | "day";
 };
 
-export const CASTLE_VIEW: MapView = { plan: CASTLE_PLAN, Drawing: CastleFloorPlan, tone: "night" };
-export const COURTYARD_VIEW: MapView = { plan: COURTYARD_PLAN, Drawing: CourtyardPlan, tone: "day" };
+export const CASTLE_VIEW: MapView = { plan: CASTLE_PLAN, tone: "night" };
+export const COURTYARD_VIEW: MapView = { plan: COURTYARD_PLAN, tone: "night" };
 
 // Per-token extras a screen adds (Outreach: unread dot, level star, open chat).
 export type TokenDecor = {
@@ -135,7 +131,7 @@ export function CastleMap({
   // Dim everyone who can't be picked, so the few who can stand out
   // (Vengeance in prison: only her jailers).
   dimUnpickable?: boolean;
-  // Show the dead too, as ghosts lying in the Chapel (Certainty).
+  // Show the dead too, as ghosts lying in the Morgue (Certainty).
   showDead?: boolean;
   label?: string;
   // Which map (the castle by default).
@@ -149,25 +145,45 @@ export function CastleMap({
   // colours, prison bars or reserved rooms — see lib/ink.ts).
   ink?: Map<string, number> | null;
 }) {
+  const frameRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const tokenRefs = useRef(new Map<string, HTMLButtonElement>());
   const [mapPx, setMapPx] = useState(0);
+  const [frameW, setFrameW] = useState(0);
+  // Panning (phones): whether there's more map off each side.
+  const [more, setMore] = useState({ left: false, right: false });
   const [openId, setOpenId] = useState<string | null>(null);
+  const { plan } = view;
+  const night = view.tone === "night";
 
-  // The map's drawn width decides the token sizes.
+  const updateMore = () => {
+    const f = frameRef.current;
+    if (!f) return;
+    const max = f.scrollWidth - f.clientWidth;
+    const next = { left: max > 1 && f.scrollLeft > 2, right: max > 1 && f.scrollLeft < max - 2 };
+    setMore((cur) => (cur.left === next.left && cur.right === next.right ? cur : next));
+  };
+
+  // The map's drawn width decides the token sizes; the frame's width whether
+  // it pans.
   useLayoutEffect(() => {
     const el = wrapRef.current;
-    if (!el) return;
-    const measure = () => setMapPx(el.getBoundingClientRect().width);
+    const frame = frameRef.current;
+    if (!el || !frame) return;
+    const measure = () => {
+      setMapPx(el.getBoundingClientRect().width);
+      setFrameW(frame.clientWidth);
+      updateMore();
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
+    ro.observe(frame);
     return () => ro.disconnect();
   }, []);
+  const pans = frameW > 0 && frameW < plan.minPx;
 
   const characters = usePlayerCharacters(players);
-  const { plan } = view;
-  const night = view.tone === "night";
   const colors = useMemo(
     () => gameColors(room.id, players.map((p) => p.id)),
     [room.id, players]
@@ -203,26 +219,56 @@ export function CastleMap({
     return placeTokens(
       living.map((p) => ({ id: p.id, name: nameOf(p), kind: kindFor(p) })),
       scatterSeed,
-      mapMetrics(bucket),
+      mapMetrics(bucket, plan),
       plan
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [placeKey, bucket, scatterSeed, plan]);
 
-  const m = mapMetrics(mapPx || 360);
+  const m = mapMetrics(mapPx || plan.minPx, plan);
   const nameById = (id: string) => {
     const p = living.find((x) => x.id === id);
     return p ? nameOf(p) : "";
   };
   const arranged =
-    arrange && scattered.length ? arrange(scattered, mapMetrics(bucket), nameById) : null;
+    arrange && scattered.length ? arrange(scattered, mapMetrics(bucket, plan), nameById) : null;
   const placed = arranged?.placed ?? scattered;
   const links = arranged?.links ?? [];
   const tokenH = m.avatar + 3 + m.barH;
+  const mapH = (mapPx * plan.h) / plan.w;
+  // The hospitalised outside an infirmary (the courtyard has none; a full one
+  // spills over) wear a red cross.
+  const inHospitalRoom = (roomId: string) => roomById(roomId, plan)?.kind === "hospital";
 
   const openPlayer = openId ? living.find((p) => p.id === openId) : undefined;
   const openSpot = openId ? placed.find((t) => t.id === openId) : undefined;
   const menuOpen = !!openPlayer && !!openSpot && canPick(openPlayer);
+
+  // Panning: open centred on you (or the middle of the map) the first time
+  // the tokens are down…
+  const centred = useRef(false);
+  useEffect(() => {
+    const f = frameRef.current;
+    if (!f || centred.current || mapPx <= 0 || placed.length === 0) return;
+    centred.current = true;
+    if (f.scrollWidth > f.clientWidth + 1) {
+      const me = placed.find((t) => t.id === myPlayerId);
+      f.scrollLeft = ((me?.x ?? plan.w / 2) / plan.w) * mapPx - f.clientWidth / 2;
+    }
+    updateMore();
+  });
+  // …and bring whoever you tap into the middle, so their menu is in view.
+  useEffect(() => {
+    const f = frameRef.current;
+    const spot = openId ? placed.find((t) => t.id === openId) : undefined;
+    if (!f || !spot || f.scrollWidth <= f.clientWidth + 1) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    f.scrollTo({
+      left: (spot.x / plan.w) * mapPx - f.clientWidth / 2,
+      behavior: reduce ? "auto" : "smooth",
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId]);
 
   function close(refocus = false) {
     const id = openId;
@@ -245,41 +291,33 @@ export function CastleMap({
   const drawOrder = [...placed].sort((a, b) => a.y - b.y);
 
   return (
+    <div role="group" aria-label={label} className="relative">
+    <div
+      ref={frameRef}
+      onScroll={updateMore}
+      className={pans ? "overflow-x-auto overscroll-x-contain [scrollbar-width:thin]" : ""}
+    >
     <div
       ref={wrapRef}
-      role="group"
-      aria-label={label}
       className="relative mx-auto touch-manipulation select-none"
       style={{
-        aspectRatio: `${MAP_W} / ${MAP_H}`,
-        // As wide as the column, but short enough to sit on one screen.
-        width: "min(100%, max(20rem, calc((100dvh - 16rem) * 1000 / 1120)))",
+        aspectRatio: `${plan.w} / ${plan.h}`,
+        // As wide as the column, but short enough to sit on one screen — and
+        // never narrower than minPx (a phone pans instead).
+        width: `max(${plan.minPx}px, min(100%, calc((100dvh - 16rem) * ${plan.w} / ${plan.h})))`,
         cursor,
       }}
       // A tap on the map itself (not a token or the menu) closes the menu.
       onPointerDown={() => menuOpen && close()}
     >
-      <view.Drawing />
-
-      {plan.labels.map((l) => (
-        <span
-          key={l.text}
-          aria-hidden
-          className={
-            "pointer-events-none absolute whitespace-nowrap leading-none tracking-[0.04em] " +
-            (night ? "text-[#cbbdf0]/75 " : "text-[#5b4128]/85 ") +
-            heading
-          }
-          style={{
-            left: pct(l.x, MAP_W),
-            top: pct(l.y, MAP_H),
-            fontSize: m.labelFont,
-            textShadow: night ? "0 1px 3px rgba(5,3,12,.9)" : "0 1px 0 rgba(255,250,235,.9)",
-          }}
-        >
-          {l.text}
-        </span>
-      ))}
+      {/* The artist's floor plan; its room names are part of the drawing. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={plan.src}
+        alt=""
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full rounded-xl shadow-[0_10px_30px_rgba(0,0,0,.55)] ring-1 ring-[#b9a7e3]/25"
+      />
 
       {/* One link per chat — chats are one-on-one, so a person in two
           chats has two links, never a ring around a "group". A dashed line
@@ -292,13 +330,12 @@ export function CastleMap({
           const ta = placed.find((x) => x.id === a);
           const tb = placed.find((x) => x.id === b);
           if (!ta || !tb) return null;
-          const mapH = (mapPx * MAP_H) / MAP_W;
           // Token boxes in px: centre + half-size.
           const boxPx = (t: PlacedToken) => {
             const s = tokenSize(nameById(t.id), m);
             return {
-              x: (t.x / MAP_W) * mapPx,
-              y: (t.y / MAP_H) * mapH,
+              x: (t.x / plan.w) * mapPx,
+              y: (t.y / plan.h) * mapH,
               hw: s.w / m.unit / 2,
               hh: s.h / m.unit / 2,
             };
@@ -380,13 +417,14 @@ export function CastleMap({
           const inkNo = ink && !isMe ? ink.get(p.id) ?? 0 : null;
           // The tormented see no colours: they'd tell people apart.
           const gc = inkNo === null ? colors.get(personaOf(p)) : undefined;
-          const roomName = roomById(spot.roomId, plan)?.name ?? "castle";
+          const roomWhere = roomById(spot.roomId, plan)?.where ?? "in the castle";
           // The dead are ghosts: faded and grey until picked.
           const ghost = p.dead && !isOpen && !isMarked;
+          const crossed = p.in_hospital && !p.dead && inkNo === null && !inHospitalRoom(spot.roomId);
 
           const style = {
-            left: pct(spot.x, MAP_W),
-            top: pct(spot.y, MAP_H),
+            left: pct(spot.x, plan.w),
+            top: pct(spot.y, plan.h),
             zIndex: isOpen ? 30 : isMarked ? 20 : 10,
             cursor: "inherit",
             "--ring": gc?.hex ?? (night ? "#b9a7e3" : "#735333"),
@@ -423,6 +461,17 @@ export function CastleMap({
                     className="absolute inset-0 rounded-full"
                     style={{ background: BARS }}
                   />
+                )}
+                {crossed && (
+                  <span
+                    aria-hidden
+                    className="absolute -bottom-1 -right-1.5 z-10 flex items-center justify-center rounded-full bg-[#f4ecdc] ring-2 ring-[#120a1f]"
+                    style={{ width: Math.max(14, m.avatar * 0.42), height: Math.max(14, m.avatar * 0.42) }}
+                  >
+                    <svg viewBox="0 0 10 10" className="h-[72%] w-[72%]" aria-hidden>
+                      <path d="M3.9 1h2.2v2.9H9v2.2H6.1V9H3.9V6.1H1V3.9h2.9z" fill="#c62828" />
+                    </svg>
+                  </span>
                 )}
                 {decor?.badge && (
                   <span className="absolute -left-1.5 -top-1.5 z-10">{decor.badge}</span>
@@ -478,7 +527,8 @@ export function CastleMap({
             (dim ? "opacity-45 saturate-50 " : ghost ? "opacity-60 grayscale " : "");
           const who = inkNo !== null ? `Ink-blotted player ${inkNo}` : name;
           const where =
-            (p.dead ? `dead, in the ${roomName}` : `in the ${roomName}`) +
+            (p.dead ? `dead, ${roomWhere}` : roomWhere) +
+            (crossed ? ", in hospital" : "") +
             (decor?.note ? `, ${decor.note}` : "");
 
           if (!pickable) {
@@ -523,8 +573,10 @@ export function CastleMap({
         <MenuAnchor
           x={openSpot.x}
           y={openSpot.y}
+          planW={plan.w}
+          planH={plan.h}
           gapPx={tokenH / 2 + 8}
-          mapHeightPx={(mapPx * MAP_H) / MAP_W}
+          mapHeightPx={mapH}
           accent={accent}
           name={nameOf(openPlayer)}
         >
@@ -532,12 +584,42 @@ export function CastleMap({
             render={renderMenu}
             player={openPlayer}
             name={nameOf(openPlayer)}
-            room={roomById(openSpot.roomId, plan) ?? CASTLE_ROOMS[0]}
+            room={roomById(openSpot.roomId, plan) ?? plan.rooms[0]}
             dead={openPlayer.dead}
             onClose={() => close(true)}
           />
         </MenuAnchor>
       )}
+    </div>
+    </div>
+      {/* More map off to the side (phones): a soft fade + chevron. */}
+      {pans &&
+        (["left", "right"] as const).map((side) =>
+          more[side] ? (
+            <span
+              key={side}
+              aria-hidden
+              className={
+                "pointer-events-none absolute inset-y-0 z-[45] flex w-9 items-center " +
+                (side === "left"
+                  ? "left-0 justify-start rounded-l-xl bg-gradient-to-r"
+                  : "right-0 justify-end rounded-r-xl bg-gradient-to-l") +
+                " from-[#080520]/90 to-transparent"
+              }
+            >
+              <svg viewBox="0 0 10 16" className="mx-1 h-4 w-2.5 text-[#cbbdf0]/80" aria-hidden>
+                <path
+                  d={side === "left" ? "M8 2 2 8l6 6" : "M2 2l6 6-6 6"}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+          ) : null
+        )}
     </div>
   );
 }
@@ -571,6 +653,8 @@ function MenuBody({
 function MenuAnchor({
   x,
   y,
+  planW,
+  planH,
   gapPx,
   mapHeightPx,
   accent,
@@ -579,6 +663,8 @@ function MenuAnchor({
 }: {
   x: number;
   y: number;
+  planW: number;
+  planH: number;
   gapPx: number;
   mapHeightPx: number;
   accent: string;
@@ -586,12 +672,12 @@ function MenuAnchor({
   children: ReactNode;
 }) {
   const menuRef = useRef<HTMLDivElement>(null);
-  const preferAbove = y > MAP_H * 0.5;
+  const preferAbove = y > planH * 0.5;
   // The menu's top edge relative to the token, once measured.
   const [topPx, setTopPx] = useState<number | null>(null);
   useLayoutEffect(() => {
     const h = menuRef.current?.offsetHeight ?? 0;
-    const tokenPx = (y / MAP_H) * mapHeightPx;
+    const tokenPx = (y / planH) * mapHeightPx;
     const roomAbove = tokenPx - gapPx;
     const roomBelow = mapHeightPx - tokenPx - gapPx;
     const fitsPreferred = h <= (preferAbove ? roomAbove : roomBelow);
@@ -604,9 +690,9 @@ function MenuAnchor({
       t = Math.max(t, -tokenPx);
     }
     setTopPx(t);
-  }, [y, gapPx, mapHeightPx, preferAbove]);
+  }, [y, planH, gapPx, mapHeightPx, preferAbove]);
   const above = topPx === null ? preferAbove : topPx < 0;
-  const side = x < MAP_W * 0.33 ? "left" : x > MAP_W * 0.67 ? "right" : "center";
+  const side = x < planW * 0.33 ? "left" : x > planW * 0.67 ? "right" : "center";
   const style: CSSProperties = {
     // Until measured: just above / below the token.
     ...(topPx !== null ? { top: topPx } : { [preferAbove ? "bottom" : "top"]: gapPx }),
@@ -617,7 +703,7 @@ function MenuAnchor({
   return (
     <div
       className="absolute z-40 h-0 w-0"
-      style={{ left: pct(x, MAP_W), top: pct(y, MAP_H), cursor: "auto" }}
+      style={{ left: pct(x, planW), top: pct(y, planH), cursor: "auto" }}
       onPointerDown={(e) => e.stopPropagation()}
     >
       <motion.div

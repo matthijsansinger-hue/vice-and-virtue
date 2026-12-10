@@ -13,7 +13,7 @@ const CERTAINTY_COST = 125;
 
 // Certainty: pick a single player on the castle map with a magnifying glass,
 // reveal their specific role (and its camp). Flat 125 Soul Energy. The dead
-// can be read too, so her map shows them as ghosts in the Chapel. After the
+// can be read too, so her map shows them as ghosts in the Morgue. After the
 // reveal the target wears their role's head instead of the glass.
 export function CertaintyAction({
   myPlayer,
@@ -42,7 +42,7 @@ export function CertaintyAction({
     button: ["#2f7fb3", "#123a57"],
     cursor: LENS_CURSOR,
     Icon: LensIcon,
-    prompt: "Pick someone to see their exact role. The dead lie in the Chapel, and you can read theirs too.",
+    prompt: "Pick someone to see their exact role. The dead lie in the Morgue, and you can read theirs too.",
     actedLine: "You already used Certainty today.",
     actions: [
       {

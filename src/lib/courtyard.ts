@@ -1,19 +1,20 @@
-// The courtyard map used in Outreach: the open yard at the heart of the castle
-// (the Courtyard room of lib/castle.ts, seen close up). Every living player
-// stands in it, and the people who are talking to each other gather into a
-// huddle, so anyone can see who's talking — that's the point of the map.
+// The courtyard map used in Outreach: the artist's chalk plan of the open yard
+// beside the Great Hall (public/courtyard-map.webp — the Courtyard of the
+// castle map, seen close up, with the Holding Cell and the Dungeons on its
+// west side). Every living player stands in it, and the people who are
+// talking to each other gather into a huddle, so anyone can see who's
+// talking — that's the point of the map.
 //
-// Same units as the castle map (MAP_W × MAP_H), so tokens, metrics and the
-// placement in lib/castle.ts work unchanged. The drawing is
-// components/castle/CourtyardPlan.tsx.
+// Same kind of plan as the castle (lib/castle.ts), so tokens, metrics and the
+// placement work unchanged. Units are the picture's pixels (1600×1111).
 
 import {
   COMFORT,
-  MAP_H,
-  MAP_W,
+  faceLift,
   gap,
   hash,
-  labelBoxes,
+  inRects,
+  keepOffBoxes,
   rng,
   tokenSize,
   type Box,
@@ -21,80 +22,62 @@ import {
   type MapMetrics,
   type MapPlan,
   type PlacedToken,
+  type Rect,
 } from "./castle";
 
-// The yard: open stone between the four wings of the castle. The wings are
-// kept thin so the yard holds a full game (16–20 people) even on a phone.
-export const YARD = { x: 76, y: 140, w: 848, h: 880 };
-// The well in the middle of the yard.
-export const WELL = { x: 500, y: 580 };
-
-const X0 = YARD.x;
-const Y0 = YARD.y;
-const X1 = YARD.x + YARD.w;
-const Y1 = YARD.y + YARD.h;
-// The middle column (the well) that the four open zones surround.
-const MID_L = X0 + 250;
-const MID_R = 640;
+const r = (x0: number, y0: number, x1: number, y1: number): Rect => ({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
 
 const ZONES: CastleRoom[] = [
-  // Hospitalised players sit under the infirmary's awning (top-left corner).
+  // Everyone free stands anywhere in the yard (round the fountain, down to
+  // the rose-garden gate) or on the stairs up to the Great Hall.
   {
-    id: "infirmary",
-    name: "Infirmary",
-    kind: "hospital",
-    floor: { x: X0, y: Y0, w: 290, h: 230 },
-    spawn: { x: X0 + 50, y: Y0 + 100, w: 220, h: 110 },
+    id: "yard",
+    name: "Courtyard",
+    where: "in the Courtyard",
+    kind: "free",
+    // (The second rect keeps clear of the wall's rounded north-east corner.)
+    spawn: [r(510, 190, 1250, 420), r(1250, 240, 1360, 420), r(665, 420, 1360, 885), r(1045, 885, 1340, 960)],
   },
-  // Prisoners look up through the dungeon grates (bottom-left corner).
+  { id: "stairs", name: "Great Hall stairs", where: "on the Great Hall stairs", kind: "free", spawn: [r(345, 185, 495, 390)] },
+  // Prisoners stay in their cells (bars across their face). There's no
+  // infirmary on this map, so the hospitalised stand in the yard with a red
+  // cross (CastleMap) and can't walk over to anyone.
+  { id: "holding", name: "Holding Cell", where: "in the Holding Cell", kind: "prison", spawn: [r(248, 452, 470, 640)] },
   {
-    id: "dungeon",
-    name: "Dungeon",
+    id: "dungeons",
+    name: "Dungeons",
+    where: "in the Dungeons",
     kind: "prison",
-    floor: { x: X0, y: Y1 - 240, w: 320, h: 240 },
-    spawn: { x: X0 + 50, y: Y1 - 150, w: 230, h: 125 },
-  },
-  // Everyone else stands anywhere in the yard, around the well.
-  {
-    id: "yard-north",
-    name: "courtyard",
-    kind: "free",
-    floor: { x: MID_L, y: Y0, w: X1 - MID_L, h: 250 },
-    spawn: { x: MID_L + 40, y: Y0 + 100, w: X1 - 40 - (MID_L + 40), h: 130 },
-  },
-  {
-    id: "yard-west",
-    name: "courtyard",
-    kind: "free",
-    floor: { x: X0, y: Y0 + 230, w: 250, h: Y1 - 240 - (Y0 + 230) },
-    spawn: { x: X0 + 45, y: Y0 + 280, w: 175, h: Y1 - 290 - (Y0 + 280) },
-  },
-  {
-    id: "yard-east",
-    name: "courtyard",
-    kind: "free",
-    floor: { x: MID_R, y: Y0 + 250, w: X1 - MID_R, h: Y1 - (Y0 + 250) },
-    spawn: { x: MID_R + 40, y: Y0 + 290, w: X1 - 40 - (MID_R + 40), h: Y1 - 40 - (Y0 + 290) },
-  },
-  {
-    id: "yard-south",
-    name: "courtyard",
-    kind: "free",
-    floor: { x: MID_L, y: WELL.y + 95, w: MID_R - MID_L, h: Y1 - (WELL.y + 95) },
-    spawn: { x: MID_L + 30, y: WELL.y + 145, w: MID_R - 40 - (MID_L + 30), h: Y1 - 40 - (WELL.y + 145) },
+    // The three cells and the stair down.
+    spawn: [r(495, 445, 590, 550), r(495, 565, 630, 680), r(495, 700, 630, 795), r(335, 660, 475, 795)],
   },
 ];
 
 export const COURTYARD_PLAN: MapPlan = {
+  w: 1600,
+  h: 1111,
+  src: "/courtyard-map.webp?v=1",
   rooms: ZONES,
-  labels: [
-    { text: "Great Hall", x: 420, y: 62 },
-    { text: "Gatehouse", x: 110, y: 1046 },
-    { text: "Infirmary", x: X0 + 18, y: Y0 + 14 },
-    { text: "Dungeon", x: X0 + 18, y: Y1 - 226 },
-    { text: "Well", x: WELL.x - 18, y: WELL.y + 61 },
+  keepOff: [
+    r(445, 55, 938, 118), // COURTYARD
+    r(118, 255, 290, 360), // GREAT HALL
+    r(58, 338, 290, 392), // its arrow
+    r(258, 500, 452, 592), // HOLDING CELL
+    r(676, 745, 968, 795), // DUNGEONS
+    r(436, 895, 632, 935), // CELLAR
+    r(1148, 835, 1322, 928), // ROSE GARDEN
+    r(1120, 220, 1290, 380), // the fountain
   ],
+  // The yard is only about a third of the picture, so tokens are drawn
+  // smaller than on the castle, and a phone gets a wider map to pan: room for
+  // a full game of 20.
+  minPx: 760,
+  tokenScale: 0.82,
 };
+
+// Where people can walk to join a chat: the free floor (yard + stairs), as
+// centre regions like the rooms' spawn rects.
+export const COURTYARD_WALK: Rect[] = ZONES.filter((z) => z.kind === "free").flatMap((z) => z.spawn);
 
 // ---- Huddles ---------------------------------------------------------------
 
@@ -109,7 +92,8 @@ export type Talk = { a: string; b: string; at: string };
 // put — a prisoner or a hospitalised player if there is one (they can't walk),
 // otherwise whoever was written to first — and the others join chat by chat,
 // each walking to the free spot beside their partner nearest to where they
-// stood. Anyone the huddles land on steps aside. Returns the new positions and
+// stood. Nobody who can't walk ever moves: two prisoners talking stay in their
+// cells, joined by a longer link. Anyone the huddles land on steps aside. Returns the new positions and
 // the chats to draw (one [a, b] per pair).
 export function huddle(
   base: PlacedToken[],
@@ -120,12 +104,12 @@ export function huddle(
     m: MapMetrics;
     plan: MapPlan;
     seed: string;
-    // Where people can stand (the yard — not on the roofs).
-    area?: { x: number; y: number; w: number; h: number };
+    // Where people can walk to (centre regions: the yard, not the cells).
+    area?: Rect[];
   }
 ): { placed: PlacedToken[]; links: [string, string][] } {
   const { fixed, nameOf, m, plan, seed } = opts;
-  const area = opts.area ?? { x: 0, y: 0, w: MAP_W, h: MAP_H };
+  const area = opts.area ?? [{ x: 0, y: 0, w: plan.w, h: plan.h }];
   const present = new Set(base.map((t) => t.id));
   const links = talks
     .filter((t) => t.a !== t.b && present.has(t.a) && present.has(t.b))
@@ -166,14 +150,16 @@ export function huddle(
     const t = at.get(id)!;
     return { x: t.x, y: t.y, ...sizeOf(id) };
   };
-  // The whole token inside the walkable area (a little slack at the edges).
-  type Rect = { x: number; y: number; w: number; h: number };
+  // A spot someone can stand on: their face on walkable floor (a little
+  // slack at the edges) and the whole token on the map.
   const slack = 12;
-  const inside = (b: Box, r: Rect) =>
-    b.x - b.w / 2 >= r.x - slack &&
-    b.x + b.w / 2 <= r.x + r.w + slack &&
-    b.y - b.h / 2 >= r.y - slack &&
-    b.y + b.h / 2 <= r.y + r.h + slack;
+  const lift = faceLift(m);
+  const inside = (b: Box, rects: Rect[]) =>
+    inRects(b.x, b.y - lift, rects, slack) &&
+    b.x - b.w / 2 >= 0 &&
+    b.x + b.w / 2 <= plan.w &&
+    b.y - b.h / 2 >= 0 &&
+    b.y + b.h / 2 <= plan.h;
   const inMap = (b: Box) => inside(b, area);
 
   // The space between two people in a chat — room for the link the map draws
@@ -182,11 +168,11 @@ export function huddle(
   // How far out the spots around a partner go, as multiples of "just beside".
   const RADII = [1, 1.2, 1.45, 1.75, 2.1, 2.5, 3, 3.6];
   const rand = rng(hash(seed + ":aside"));
-  const labels = labelBoxes(plan, m);
+  const labels = keepOffBoxes(plan);
 
   // The nearest spot to `b` that clears `avoid` (spiralling out), else the
   // least crowded one tried.
-  const clearSpot = (b: Box, avoid: Box[], within: Rect = area): Box => {
+  const clearSpot = (b: Box, avoid: Box[], within: Rect[] = area): Box => {
     let best = b;
     let bestScore = -Infinity;
     for (let i = 0; i < 60; i++) {
@@ -283,7 +269,9 @@ export function huddle(
       for (const { a, b } of mine) {
         if (standing.has(a) === standing.has(b)) continue;
         const [guest, host] = standing.has(a) ? [b, a] : [a, b];
-        joinNextTo(guest, host);
+        // Prisoners and the hospitalised stay where they are (their spot is
+        // already reserved below); the link reaches them there.
+        if (!fixed(guest)) joinNextTo(guest, host);
         standing.add(guest);
         moved = true;
       }
@@ -297,7 +285,8 @@ export function huddle(
   // someone already is, and its partners gather round it.
   const stays = groupList.filter((g) => fixed(g.anchor));
   const walks = groupList.filter((g) => !fixed(g.anchor));
-  for (const g of stays) huddled.push(boxOf(g.anchor));
+  // Everyone in a chat who can't walk holds their spot from the start.
+  for (const g of groupList) for (const id of g.members) if (fixed(id)) huddled.push(boxOf(id));
   for (const g of stays) gather(g);
   for (const g of walks) {
     let a = boxOf(g.anchor);
@@ -316,7 +305,7 @@ export function huddle(
     const me = boxOf(t.id);
     if (huddled.every((h) => gap(me, h) >= 0)) continue;
     const others = singles.filter((o) => o.id !== t.id).map((o) => boxOf(o.id));
-    const own = plan.rooms.find((r) => r.id === t.roomId)?.floor;
+    const own = plan.rooms.find((room) => room.id === t.roomId)?.spawn;
     const spot = clearSpot(me, [...labels, ...huddled, ...others], own ?? area);
     at.set(t.id, { ...at.get(t.id)!, x: spot.x, y: spot.y });
   }

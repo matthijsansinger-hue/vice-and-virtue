@@ -24,7 +24,7 @@ type Intro = {
 // Consultation.tsx / court/Court.tsx), so the hand-over is seamless.
 const INTROS: Record<string, Intro> = {
   outreach: { bg: "outreach-whisper-bg", lines: ["Talk in secret.", "Lie.", "Test loyalties."], accent: 1 },
-  store: { bg: "wood-desk-startscreen", lines: ["Buy potions.", "Change the outcome."], accent: 1 },
+  store: { bg: "market-stall-bg", lines: ["Buy potions.", "Change the outcome."], accent: 1 },
   consultation: { bg: "consultation-council-bg", lines: ["Expose the enemy.", "Vote to imprison."], accent: 1 },
 };
 

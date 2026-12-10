@@ -158,7 +158,8 @@ export function MapMultiPick({
               <>
                 <p className={`truncate text-base font-semibold ${heading}`}>{name}</p>
                 <p className="text-xs text-cream/60">
-                  In the {where.name}.{role.menuNote ? ` ${role.menuNote}` : ""}
+                  {where.where.charAt(0).toUpperCase() + where.where.slice(1)}.
+                  {role.menuNote ? ` ${role.menuNote}` : ""}
                 </p>
                 <button
                   type="button"

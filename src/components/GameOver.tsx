@@ -86,6 +86,9 @@ export function GameOver({
 
   // All roles, revealed by the server now that the game has ended.
   const [rolesById, setRolesById] = useState<Record<string, string | null>>({});
+  // The role someone had before Wrath / Love turned them (migration 156;
+  // absent before it ran, and for anyone never converted).
+  const [originalById, setOriginalById] = useState<Record<string, string>>({});
   useEffect(() => {
     let cancelled = false;
     supabase
@@ -93,10 +96,19 @@ export function GameOver({
       .then(({ data }) => {
         if (cancelled || !Array.isArray(data)) return;
         const map: Record<string, string | null> = {};
-        for (const r of data as { player_id: string; role: string | null }[]) {
+        const originals: Record<string, string> = {};
+        for (const r of data as {
+          player_id: string;
+          role: string | null;
+          original_role?: string | null;
+        }[]) {
           map[r.player_id] = r.role;
+          if (r.original_role && r.original_role !== r.role) {
+            originals[r.player_id] = r.original_role;
+          }
         }
         setRolesById(map);
+        setOriginalById(originals);
       });
     return () => {
       cancelled = true;
@@ -374,6 +386,11 @@ export function GameOver({
           {players.map((player) => {
             const roleId = rolesById[player.id];
             const role = roleId ? ROLES[roleId] : undefined;
+            const originalId = originalById[player.id];
+            const original = originalId ? ROLES[originalId] : undefined;
+            // Wrath makes Vice Worshippers, Love makes Virtue Seekers.
+            const turnedBy =
+              roleId === "vice_worshipper" ? "Wrath" : roleId === "virtue_seeker" ? "Love" : null;
             const isMe = player.id === myPlayer?.id;
             // Anomaly roles (the Wandering Soul, …) belong to neither camp.
             const campLabel = role
@@ -464,6 +481,20 @@ export function GameOver({
                     {campLabel}
                   </span>
                 </div>
+                {/* Converted: the role they started with (migration 156). */}
+                {originalId && original && (
+                  <div className="flex items-center gap-1.5 text-xs text-home-bg/70">
+                    <RoleIcon
+                      roleId={originalId}
+                      camp={original.camp}
+                      className="h-5 w-5 shrink-0 opacity-80"
+                    />
+                    <span className="min-w-0 truncate">
+                      Was {original.name}
+                      {turnedBy ? ` · turned by ${turnedBy}` : ""}
+                    </span>
+                  </div>
+                )}
               </motion.li>
             );
           })}

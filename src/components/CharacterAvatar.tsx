@@ -785,7 +785,7 @@ function Eye({ cx, color, t, expr, uid, skin }: { cx: number; color: string; t: 
 }
 
 // Bump when the art files change (the browser caches them hard).
-const ART_V = 1;
+const ART_V = 2;
 
 export function characterArt(character: CharacterConfig, variant: "badge" | "full"): string {
   const who = character.gender === "female" ? "girl" : "boy";

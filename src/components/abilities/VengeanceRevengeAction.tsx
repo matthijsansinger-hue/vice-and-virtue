@@ -29,7 +29,7 @@ const REVENGE: MapMultiRole = {
 };
 
 // Shown by RoleAction when Vengeance is imprisoned. On the castle map she
-// stands in the Dungeon; EVERY player who voted to jail her (the room
+// stands in the cells; EVERY player who voted to jail her (the room
 // remembers them for the whole game) stands out, everyone else is dimmed.
 // She may take as many jailers as she can pay for — 150 SE each, picked one by
 // one with the hammer and sealed in one go (migration 113). Justice protect

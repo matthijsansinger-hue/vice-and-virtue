@@ -11,7 +11,7 @@ const PLANT_COST = 50;
 
 // Fanaticism, role-action (migration 072): plant a bomb on a player on the
 // castle map (50 SE, up to 2 per game). It lands straight away; from tomorrow
-// the holder must pass it on. Nobody in the Dungeon or Infirmary can take one.
+// the holder must pass it on. Nobody in the cells or the Infirmary can take one.
 // Two bombs per game (rooms.bombs_planted); fanatic_state counts them.
 // Checking carriers + detonating happen in the shop phase (FanaticismShop).
 export function FanaticismAction({
@@ -47,7 +47,7 @@ export function FanaticismAction({
     Icon: BombIcon,
     canTarget: (p) => !p.in_prison && !p.in_hospital,
     prompt:
-      "Plant a bomb on someone outside the Dungeon and Infirmary. From tomorrow they must pass it on each day; you can detonate it in the shop.",
+      "Plant a bomb on someone outside the cells and the Infirmary. From tomorrow they must pass it on each day; you can detonate it in the shop.",
     actions: [
       {
         verb: "Plant",

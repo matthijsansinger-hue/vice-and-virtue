@@ -7,7 +7,7 @@ import type { Player, Room } from "@/lib/types";
 // The castle map to look at, for everyone in the role action whose ability
 // isn't on the map (Justice, Empathy, …), for those who are done and waiting,
 // and for the dead. Nobody can be tapped. Same scatter as the role maps
-// (room + day + viewer), so prisoners stand in the Dungeon and the
+// (room + day + viewer), so prisoners stand in the cells and the
 // hospitalised in the Infirmary, as on every castle map.
 
 // Roles whose own ability already shows the castle map.
@@ -41,7 +41,7 @@ export function CastleView({
     <section className={className} aria-label="The castle tonight">
       <h2 className={`text-center text-sm font-semibold text-[#cdbfe6] ${heading}`}>The castle tonight</h2>
       <p className="mt-0.5 text-center text-xs text-cream/60">
-        Prisoners are in the Dungeon, the hospitalised in the Infirmary.
+        Prisoners are in the cells, the hospitalised in the Infirmary.
       </p>
       <div className="mt-3">
         <CastleMap

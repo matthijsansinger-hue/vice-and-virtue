@@ -212,7 +212,7 @@ export function MapTargetAbility({
               <>
                 <p className={`truncate text-base font-semibold ${heading}`}>{name}</p>
                 <p className="text-xs text-cream/60">
-                  {dead ? `Dead, lying in the ${where.name}` : `In the ${where.name}`}
+                  {dead ? `Dead, lying ${where.where}` : where.where.charAt(0).toUpperCase() + where.where.slice(1)}
                 </p>
                 {role.actions.map((a, i) =>
                   se >= a.cost ? (

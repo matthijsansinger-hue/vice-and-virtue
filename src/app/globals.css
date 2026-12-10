@@ -228,7 +228,7 @@ body {
    rest of the screen is plain black. A dark wash keeps it behind the UI. */
 .outreach-whisper-bg {
   isolation: isolate;
-  background-color: #000;
+  background-color: #080520;
 }
 .outreach-whisper-bg::before {
   content: "";
@@ -236,10 +236,11 @@ body {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-color: #000;
+  /* The drawing's own night sky, so its edges melt into the page. */
+  background-color: #080520;
   background-image:
     linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
-    url("/outreach-whisper-bg.webp?v=1");
+    url("/outreach-whisper-bg.webp?v=2");
   background-size: 100% 100%, cover;
   background-position: center, center 75%;
   background-repeat: no-repeat, no-repeat;
@@ -247,6 +248,36 @@ body {
 @media (max-aspect-ratio: 1/1) {
   .outreach-whisper-bg::before {
     background-size: 100% 100%, 125vw auto;
+    background-position: center, center bottom;
+  }
+}
+
+/* The Market (store phase, 2026-12-10): the hand-drawn night potion stall
+   (`public/market-stall-bg.webp`) on its own night sky, under a dark wash so
+   the drawn stall UI on top stays readable. Same fixed-layer pattern as
+   .wood-desk-startscreen below. Portrait screens show the whole stall
+   (160vw wide, its lights on the ground at the bottom). */
+.market-stall-bg {
+  isolation: isolate;
+  background-color: #080520;
+}
+.market-stall-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #080520;
+  background-image:
+    linear-gradient(rgba(8, 5, 32, 0.45), rgba(8, 5, 32, 0.45)),
+    url("/market-stall-bg.webp?v=1");
+  background-size: 100% 100%, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+}
+@media (max-aspect-ratio: 1/1) {
+  .market-stall-bg::before {
+    background-size: 100% 100%, 160vw auto;
     background-position: center, center bottom;
   }
 }

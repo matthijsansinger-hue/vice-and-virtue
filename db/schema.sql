@@ -3248,7 +3248,8 @@ begin
   if v_status <> 'ended' then return '[]'::jsonb; end if;
 
   select coalesce(jsonb_agg(jsonb_build_object(
-    'player_id', p.id, 'user_id', p.user_id, 'role', s.role)), '[]'::jsonb)
+    'player_id', p.id, 'user_id', p.user_id, 'role', s.role,
+    'original_role', s.original_role)), '[]'::jsonb)
   into v_result
   from players p join player_secrets s on s.player_id = p.id
   where p.room_id = p_room_id;
@@ -3258,6 +3259,35 @@ end;
 $$;
 
 grant execute on function reveal_all_roles(uuid) to anon, authenticated;
+
+-- The role a player had before Wrath / Love turned them (migration 156): kept
+-- the first time the role becomes vice_worshipper / virtue_seeker, for the
+-- game-over reveal above. Cleared when the role goes back to null (a deal).
+alter table player_secrets add column if not exists original_role text;
+
+create or replace function vv_keep_original_role()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.role is null then
+    new.original_role := null;
+  elsif old.role is not null
+        and new.role is distinct from old.role
+        and new.role in ('vice_worshipper', 'virtue_seeker')
+        and old.original_role is null then
+    new.original_role := old.role;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function vv_keep_original_role() from public, anon, authenticated;
+
+drop trigger if exists vv_keep_original_role on player_secrets;
+create trigger vv_keep_original_role
+  before update of role on player_secrets
+  for each row execute function vv_keep_original_role();
 
 -- The game-over "who killed who" overview (migration 074). Like reveal_all_roles
 -- this is gated on the game being ENDED, so the kill attributions (which would
