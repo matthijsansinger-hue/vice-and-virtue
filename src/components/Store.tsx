@@ -8,7 +8,7 @@ import {
   fadeUp,
   PhaseTimer,
   StatePanel,
-  ParchmentCard,
+  nightPanelStyle,
   SoulCost,
   SoulEnergyText,
 } from "@/components/ui/royal";
@@ -329,7 +329,7 @@ export function Store({
           text: (
             <>
               <strong>{tName}</strong> is a{" "}
-              <strong className={camp === "vice" ? "text-consultation-bg" : "text-consultation-fg"}>
+              <strong className={camp === "vice" ? "text-[#ffa06e]" : "text-[#a9d2ec]"}>
                 {camp === "vice" ? "Vice" : "Virtue"}
               </strong>
               .
@@ -431,12 +431,12 @@ export function Store({
         return (
           <>
             <p className={`font-semibold ${heading}`}>
-              {p.name} <span className="ml-1 text-xs"><SoulCost value={p.cost} onLight /></span>
+              {p.name} <span className="ml-1 text-xs"><SoulCost value={p.cost} /></span>
             </p>
             <p className="mt-0.5">
-              <SoulEnergyText onLight>{p.blurb}</SoulEnergyText>
+              <SoulEnergyText>{p.blurb}</SoulEnergyText>
             </p>
-            <p className="mt-1 text-xs text-[#3a2a18]/70">{p.timing}</p>
+            <p className="mt-1 text-xs text-cream/60">{p.timing}</p>
           </>
         );
       }
@@ -452,7 +452,7 @@ export function Store({
                     type="button"
                     onClick={() => buy(p, t.id)}
                     disabled={busy === p.id || se < p.cost}
-                    className="w-full truncate rounded-lg border border-[#3b2615]/50 bg-white/60 px-2 py-1.5 text-left text-sm font-medium transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gold disabled:opacity-40"
+                    className="w-full truncate rounded-lg border border-gold/30 bg-white/10 px-2 py-1.5 text-left text-sm font-medium text-cream transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gold disabled:opacity-40"
                   >
                     {nameOf(t)}
                     {t.in_prison && <span className="ml-1 text-xs opacity-60">(prison)</span>}
@@ -508,7 +508,7 @@ export function Store({
           </>
         );
       case "said":
-        return <p className={talk.error ? "font-semibold text-[#9c1b38]" : ""}>{talk.text}</p>;
+        return <p className={talk.error ? "font-semibold text-red-300" : ""}>{talk.text}</p>;
     }
   }
 
@@ -538,7 +538,7 @@ export function Store({
         {isArmed && (
           <span
             aria-hidden
-            className="absolute -right-1 top-1 rotate-12 rounded-sm bg-[#efe1c2] px-1 text-[10px] font-bold text-[#2f6b2f] shadow-[0_2px_4px_rgba(0,0,0,.5)]"
+            className="absolute -right-1 top-1 rotate-12 rounded-sm bg-[#9fe3b0] px-1 text-[10px] font-bold text-[#0f3a1c] shadow-[0_2px_4px_rgba(0,0,0,.5)]"
           >
             Yours
           </span>
@@ -547,11 +547,11 @@ export function Store({
     );
 
     const button = lockedRound ? (
-      <span className="block rounded-md border border-[#3a2a18]/30 py-1 text-[11px] font-semibold opacity-70">
+      <span className="block rounded-md border border-cream/25 py-1 text-[11px] font-semibold text-cream/70">
         From round {potion.fromDay}
       </span>
     ) : isArmed ? (
-      <span className="block rounded-md border border-[#2f6b2f]/50 bg-[#2f6b2f]/10 py-1 text-xs font-semibold text-[#2f6b2f]">
+      <span className="block rounded-md border border-emerald-400/50 bg-emerald-400/10 py-1 text-xs font-semibold text-emerald-300">
         Bought ✓
       </span>
     ) : (
@@ -563,7 +563,7 @@ export function Store({
         disabled={!isActive || !canAfford || isBusy}
         title={!canAfford ? "Not enough Soul Energy" : undefined}
         aria-label={`Buy ${potion.name} for ${potion.cost} Soul Energy`}
-        className={`w-full cursor-pointer rounded-md bg-gold py-1 text-sm font-semibold text-home-bg shadow-[0_1px_0_#8a6a08,0_2px_6px_rgba(0,0,0,.35)] transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3a2a18] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100 ${heading}`}
+        className={`w-full cursor-pointer rounded-md bg-gold py-1 text-sm font-semibold text-home-bg shadow-[0_1px_0_#8a6a08,0_2px_6px_rgba(0,0,0,.35)] transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100 ${heading}`}
       >
         {isBusy ? "Buying…" : picking ? "Choose…" : "Buy"}
       </button>
@@ -574,7 +574,7 @@ export function Store({
         key={id}
         name={potion.name}
         dim={lockedRound}
-        price={<SoulCost value={potion.cost} onLight className={canAfford ? "" : "opacity-60"} />}
+        price={<SoulCost value={potion.cost} className={canAfford ? "" : "opacity-60"} />}
       >
         {button}
       </PriceTag>
@@ -593,7 +593,7 @@ export function Store({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -24 }}
               transition={{ type: "spring", stiffness: 380, damping: 26 }}
-              className="glow-gold-pulse fixed left-1/2 top-20 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-gold bg-home-bg/95 px-5 py-2.5 shadow-[0_6px_24px_rgba(0,0,0,.5)]"
+              className="glow-gold-pulse fixed left-1/2 top-20 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-gold bg-[#1e1d42]/95 px-5 py-2.5 shadow-[0_6px_24px_rgba(0,0,0,.5)]"
             >
               <span className={`text-lg font-bold text-gold ${heading}`}>+50</span>
               <span className="text-sm text-cream/90">
@@ -608,11 +608,12 @@ export function Store({
 
           <PhaseTip
             id="store"
+            night
             text="Before the vote, spend your Soul Energy on single-use potions that last one day. Each is bought privately — no one sees what you buy."
           />
 
           {!isActive && (
-            <p className="mt-3 rounded-xl border border-gold/40 bg-black/25 px-3 py-2 text-center text-sm font-semibold text-cream/80">
+            <p className="mt-3 rounded-xl border border-gold/40 bg-[#14132e]/75 px-3 py-2 text-center text-sm font-semibold text-cream/80 backdrop-blur-sm">
               You&rsquo;re in {myPlayer?.in_hospital ? "hospital" : "prison"} &mdash; you can watch but
               can&rsquo;t buy this round.
             </p>
@@ -653,7 +654,13 @@ export function Store({
           {/* What you found out this market (camp reveals + the Eye). */}
           {(revealed.length > 0 || eyeResult) && (
             <div className="mx-auto mt-4 max-w-md">
-              <ParchmentCard kicker="What you found out">
+              <div
+                className="relative overflow-hidden rounded-xl border-2 border-gold/50 p-5 text-cream"
+                style={nightPanelStyle()}
+              >
+                <p className={`text-sm uppercase tracking-widest text-gold/80 ${heading}`}>
+                  What you found out
+                </p>
                 <ul className="mt-2 flex flex-col gap-1 text-sm">
                   {revealed.map((r, i) => (
                     <li key={i}>
@@ -661,7 +668,7 @@ export function Store({
                       <span
                         className={
                           "font-semibold " +
-                          (r.camp === "vice" ? "text-consultation-bg" : "text-consultation-fg")
+                          (r.camp === "vice" ? "text-[#ffa06e]" : "text-[#a9d2ec]")
                         }
                       >
                         {r.camp === "vice" ? "Vice" : "Virtue"}
@@ -671,7 +678,7 @@ export function Store({
                   ))}
                   {eyeResult && <li>{eyeLine(eyeResult.vices, eyeResult.virtues)}</li>}
                 </ul>
-              </ParchmentCard>
+              </div>
             </div>
           )}
 
@@ -694,7 +701,7 @@ export function Store({
           {isActive && (
             <motion.div variants={fadeUp} className="mx-auto mt-6 max-w-sm">
               {myPlayer?.ready ? (
-                <div className="glow-gold-pulse w-full rounded-xl border-2 border-gold/50 bg-black/25 py-3 text-center font-semibold text-cream">
+                <div className="glow-gold-pulse w-full rounded-xl border-2 border-gold/50 bg-[#14132e]/75 py-3 text-center font-semibold text-cream backdrop-blur-sm">
                   Done &mdash; waiting for the others
                   <p className="mt-1 text-xs font-normal text-cream/70">
                     You can keep shopping until the phase ends.
@@ -743,7 +750,7 @@ function PrisonerRow({
   const pct = (have / RELEASE_GOAL) * 100;
   const notches = Math.round(RELEASE_GOAL / RELEASE_STEP);
   return (
-    <li className="rounded-lg border border-[#3b2615]/35 bg-white/50 px-2.5 py-2">
+    <li className="rounded-lg border border-gold/25 bg-white/5 px-2.5 py-2">
       <div className="flex items-baseline justify-between gap-2">
         <span className="truncate text-sm font-semibold">{name}</span>
         <span className="shrink-0 text-xs font-semibold tabular-nums opacity-70">
@@ -756,7 +763,7 @@ function PrisonerRow({
         aria-valuemax={RELEASE_GOAL}
         aria-valuenow={have}
         aria-label={`Release progress for ${name}`}
-        className="relative mt-1.5 h-2.5 overflow-hidden rounded-full bg-[#3b2615]/15 ring-1 ring-inset ring-[#3b2615]/20"
+        className="relative mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/10 ring-1 ring-inset ring-white/15"
       >
         <motion.div
           className="h-full rounded-full bg-gold shadow-[0_0_8px_rgba(227,181,16,.65)]"
@@ -768,7 +775,7 @@ function PrisonerRow({
           {Array.from({ length: notches - 1 }).map((_, i) => (
             <span
               key={i}
-              className="absolute top-0 h-full w-px bg-[#3b2615]/25"
+              className="absolute top-0 h-full w-px bg-white/20"
               style={{ left: `${((i + 1) / notches) * 100}%` }}
             />
           ))}
@@ -787,7 +794,7 @@ function PrisonerRow({
           type="button"
           onClick={onGive}
           disabled={!canGive}
-          className={`mt-1.5 w-full cursor-pointer rounded-md bg-gold py-1 text-sm font-semibold text-home-bg shadow-[0_1px_0_#8a6a08] transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3a2a18] disabled:cursor-not-allowed disabled:opacity-40 ${heading}`}
+          className={`mt-1.5 w-full cursor-pointer rounded-md bg-gold py-1 text-sm font-semibold text-home-bg shadow-[0_1px_0_#8a6a08] transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream disabled:cursor-not-allowed disabled:opacity-40 ${heading}`}
         >
           {busy ? "Chipping in…" : `Chip in ${RELEASE_STEP}`}
         </button>
