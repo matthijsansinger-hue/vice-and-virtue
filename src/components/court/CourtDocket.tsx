@@ -16,8 +16,8 @@ import {
   type CourtState,
 } from "@/lib/court";
 import { usePlayerCharacters } from "@/lib/usePlayerCharacters";
-import { Name, useCourtNames } from "./names";
-import { BoardFrame, INK, Poster, RED_INK, WarrantSheet } from "./BountyBoard";
+import { INK, Name, NIGHT, SLIP, useCourtNames } from "./names";
+import { BoardFrame, Poster, RED_INK, WarrantSheet } from "./BountyBoard";
 import type { Player } from "@/lib/types";
 
 // Step 1 — the docket, as a bounty board. Every living player has a poster;
@@ -103,7 +103,7 @@ export function CourtDocket({
 
   return (
     <div className="space-y-3">
-      <p className="mx-auto max-w-xl text-center text-sm text-home-bg">
+      <p className={`text-sm sm:max-w-xl ${SLIP}`}>
         {leader ? (
           <>
             <Name id={leader.id} /> has the biggest bounty and goes on trial if the docket closes now.
@@ -143,7 +143,11 @@ export function CourtDocket({
       </BoardFrame>
 
       {feed.length > 0 && (
-        <ul className="space-y-1 text-xs text-home-bg" aria-label="Latest charges">
+        <ul
+          className="space-y-1 rounded-xl border border-gold/35 px-3 py-2.5 text-xs text-cream"
+          style={{ background: NIGHT.panel }}
+          aria-label="Latest charges"
+        >
           {feed.map((f, i) => (
             <li key={i} className="flex flex-wrap items-center gap-1">
               <Name id={f.who} small />
@@ -275,7 +279,7 @@ function Warrant({
       <div className="flex items-center gap-3 pr-8">
         <span
           className="block h-16 w-16 shrink-0 rounded-full"
-          style={{ boxShadow: `0 0 0 2px ${INK}, 0 0 0 4px rgba(42,28,16,.15)` }}
+          style={{ boxShadow: `0 0 0 2px ${INK}, 0 0 0 4px rgba(28,26,54,.15)` }}
         >
           <CharacterAvatar
             character={character}
@@ -320,7 +324,7 @@ function Warrant({
             const by = new Map<string, number>();
             for (const s of c.stakes) by.set(s.player_id, (by.get(s.player_id) ?? 0) + s.amount);
             return (
-              <li key={c.id} className="rounded-lg border border-[#5a3c1c]/25 bg-white/40 p-2.5">
+              <li key={c.id} className="rounded-lg border border-night/20 bg-white/40 p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 flex-wrap items-center gap-1 text-sm font-semibold">
                     <ChargeTitle c={c} />
@@ -345,7 +349,7 @@ function Warrant({
                       run("back_charge", { p_player_id: me, p_charge_id: c.id }, () => `You put ${STAKE_STEP} more on it.`)
                     }
                     disabled={busy}
-                    className="mt-2 inline-flex items-center gap-1 rounded-lg bg-home-bg px-3 py-1.5 text-xs font-bold text-cream hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-50"
+                    className="mt-2 inline-flex items-center gap-1 rounded-lg bg-night px-3 py-1.5 text-xs font-bold text-cream hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-50"
                   >
                     Back it +{STAKE_STEP}
                     <SoulFlame size={12} />
@@ -365,7 +369,7 @@ function Warrant({
 
       {/* Your own charge. */}
       {canPress ? (
-        <div className="mt-4 border-t border-[#5a3c1c]/25 pt-3">
+        <div className="mt-4 border-t border-night/20 pt-3">
           <p className="text-sm font-bold">Press a charge</p>
           <div role="radiogroup" aria-label="The charge" className="mt-2 flex flex-wrap gap-1.5">
             {options.map((o) => (
@@ -378,8 +382,8 @@ function Warrant({
                 className={
                   "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold " +
                   (picked.key === o.key
-                    ? "border-home-bg bg-home-bg text-cream"
-                    : "border-home-bg/35 bg-white/50 text-home-bg hover:bg-white/80")
+                    ? "border-night bg-night text-cream"
+                    : "border-night/35 bg-white/50 text-night hover:bg-white/80")
                 }
               >
                 {o.kind === "vice" ? (
@@ -412,7 +416,7 @@ function Warrant({
                 disabled={se < v || v > headroom}
                 className={
                   "w-10 rounded-md py-1 text-xs font-bold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-30 " +
-                  (stake === v ? "bg-home-bg text-cream" : "border border-home-bg/35 bg-white/50 text-home-bg")
+                  (stake === v ? "bg-night text-cream" : "border border-night/35 bg-white/50 text-night")
                 }
               >
                 {v}
@@ -447,7 +451,7 @@ function Warrant({
           </p>
         </div>
       ) : (
-        note && <p className="mt-4 border-t border-[#5a3c1c]/25 pt-3 text-xs opacity-75">{note}</p>
+        note && <p className="mt-4 border-t border-night/20 pt-3 text-xs opacity-75">{note}</p>
       )}
 
       {error && (

@@ -7,31 +7,30 @@ import { heading, SoulFlame } from "@/components/ui/royal";
 import { hash } from "@/lib/castle";
 import type { CharacterConfig } from "@/lib/character";
 import type { GameColor } from "@/lib/gameColors";
+import { INK, NIGHT } from "./names";
 
-// The docket as a bounty board: an oak notice board with a poster nailed up
+// The docket as a bounty board: a midnight-blue notice board with a poster nailed up
 // for every living player — their face, their name in this game's colour,
 // and the bounty: all the Soul Energy pressed and backed against them. A
 // charged poster is stamped "Wanted" in red ink; the biggest bounty carries a
 // wax seal (on trial if the docket closed now). Presentation only — pressing
 // and backing live in CourtDocket.tsx.
 
-export const INK = "#2a1c10";
 export const RED_INK = "#9e1b1b";
-const OAK = { frame: "#3b2615", plank: "#5a3a1e", seam: "#462c15" };
-const POSTER_PAPER = "linear-gradient(176deg, #f6ead0 0%, #ecd9ab 100%)";
+const POSTER_PAPER = "linear-gradient(176deg, #f5eedf 0%, #e3d8c0 100%)";
 const POSTER_EDGE =
-  "inset 0 0 0 1px rgba(90,60,20,.22), inset 0 0 16px rgba(128,80,24,.38), 0 5px 9px rgba(0,0,0,.5)";
+  "inset 0 0 0 1px rgba(40,36,80,.18), inset 0 0 16px rgba(84,74,116,.3), 0 5px 9px rgba(0,0,0,.5)";
 const BARS =
-  "repeating-linear-gradient(90deg, transparent 0 7px, rgba(28,24,22,.85) 7px 10px)";
+  "repeating-linear-gradient(90deg, transparent 0 7px, rgba(22,21,40,.88) 7px 10px)";
 
 export function BoardFrame({ children }: { children: ReactNode }) {
   return (
     <div
-      className="rounded-xl border-[6px] p-2.5 pb-4 shadow-[0_10px_26px_rgba(0,0,0,.45)] sm:p-4 sm:pb-5"
+      className="rounded-xl border-[6px] p-2.5 pb-4 sm:p-4 sm:pb-5"
       style={{
-        borderColor: OAK.frame,
-        background: `radial-gradient(ellipse 60% 40% at 50% 0%, rgba(255,214,140,.10), transparent 70%), repeating-linear-gradient(90deg, ${OAK.plank} 0 62px, ${OAK.seam} 62px 64px)`,
-        boxShadow: "inset 0 0 28px rgba(0,0,0,.5), 0 10px 26px rgba(0,0,0,.45)",
+        borderColor: NIGHT.edge,
+        background: `radial-gradient(ellipse 60% 40% at 50% 0%, rgba(255,214,140,.12), transparent 70%), repeating-linear-gradient(90deg, ${NIGHT.plank} 0 62px, ${NIGHT.seam} 62px 64px)`,
+        boxShadow: `0 0 0 1px ${NIGHT.gold}, inset 0 0 0 1px ${NIGHT.gold}, inset 0 0 28px rgba(0,0,0,.45), 0 10px 26px rgba(0,0,0,.5)`,
       }}
     >
       <ul className="grid grid-cols-3 items-start gap-x-2 gap-y-4 sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] sm:gap-x-3 sm:gap-y-5">
@@ -116,7 +115,7 @@ export function Poster(p: PosterProps) {
 
       <span
         className="relative mt-0.5 block h-[52px] w-[52px] rounded-full sm:h-16 sm:w-16"
-        style={{ boxShadow: `0 0 0 2px ${INK}, 0 0 0 4px rgba(42,28,16,.15)` }}
+        style={{ boxShadow: `0 0 0 2px ${INK}, 0 0 0 4px rgba(28,26,54,.15)` }}
       >
         <CharacterAvatar
           character={p.character}
@@ -282,7 +281,7 @@ export function WarrantSheet({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 sm:items-center sm:p-6"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-[#05041a]/70 sm:items-center sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -299,7 +298,7 @@ export function WarrantSheet({
         className="relative max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-t-2xl px-4 pb-5 pt-4 outline-none sm:rounded-xl"
         style={{
           background: POSTER_PAPER,
-          boxShadow: "inset 0 0 22px rgba(128,80,24,.35), 0 18px 40px rgba(0,0,0,.55)",
+          boxShadow: "inset 0 0 22px rgba(84,74,116,.28), 0 18px 40px rgba(0,0,0,.6)",
           color: INK,
         }}
       >

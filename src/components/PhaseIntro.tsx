@@ -131,7 +131,7 @@ function IntroLayer({ def, onDone }: { def: Intro; onDone: () => void }) {
       role="presentation"
     >
       {/* A soft dark pool behind the lines, so cream + gold read on every
-          background (the throne room is light), like the old clips. */}
+          background (the chalk lines run behind them), like the old clips. */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { heading } from "@/components/ui/royal";
+import { heading, nightPanelStyle } from "@/components/ui/royal";
 import { supabase } from "@/lib/supabase";
 import { sendConsultationMessage } from "@/lib/consultationChat";
 import { displayedName } from "@/lib/swaps";
@@ -134,10 +134,10 @@ export function ConsultationChat({
 
   return (
     <div
-      className="rounded-xl border-2 border-gold/60 p-3 text-home-bg shadow-[0_4px_14px_rgba(0,0,0,.18)]"
-      style={{ background: "linear-gradient(170deg, #fff8e0 0%, #f5e6b6 100%)" }}
+      className="rounded-xl border-2 border-gold/50 p-3 text-cream"
+      style={{ ...nightPanelStyle(), boxShadow: "0 6px 18px rgba(0,0,0,.45)" }}
     >
-      <p className={`text-center text-[10px] uppercase tracking-widest text-home-bg/55 ${heading}`}>
+      <p className={`text-center text-[10px] uppercase tracking-widest text-gold/90 ${heading}`}>
         Group chat
       </p>
 
@@ -145,15 +145,16 @@ export function ConsultationChat({
         room={room}
         players={players}
         myPlayerId={myPlayer?.id}
+        dark
         className="mt-2"
       />
 
       <ul
         ref={listRef}
-        className="mt-2 flex h-48 flex-col gap-1 overflow-y-auto rounded bg-home-bg/5 px-2 py-2 text-sm"
+        className="mt-2 flex h-48 flex-col gap-1 overflow-y-auto rounded bg-black/25 px-2 py-2 text-sm"
       >
         {visibleMessages.length === 0 && (
-          <li className="text-center text-xs text-home-bg/50 italic">
+          <li className="text-center text-xs text-cream/60 italic">
             No messages yet.
           </li>
         )}
@@ -166,13 +167,13 @@ export function ConsultationChat({
           return (
             <li
               key={m.id}
-              className="flex flex-col break-words rounded bg-cream px-2 py-1"
+              className="flex flex-col break-words rounded bg-cream/10 px-2 py-1"
             >
               <span className="flex items-center justify-between gap-2">
                 <span
                   className={
                     "text-[10px] font-semibold uppercase tracking-wide " +
-                    (isMine ? "text-gold" : "text-home-bg/60")
+                    (isMine ? "text-gold" : "text-cream/75")
                   }
                 >
                   {isMine ? "You" : senderName}
@@ -181,14 +182,14 @@ export function ConsultationChat({
                   <span className="flex shrink-0 items-center gap-2">
                     {myPlayer &&
                       (isReported(m.sender_id) ? (
-                        <span className="text-[10px] text-home-bg/30">
+                        <span className="text-[10px] text-cream/40">
                           Reported
                         </span>
                       ) : (
                         <button
                           onClick={() => report(myPlayer.id, m.sender_id)}
                           title="Report this player"
-                          className="text-[10px] text-home-bg/40 hover:text-red-600"
+                          className="text-[10px] text-cream/50 hover:text-red-300"
                         >
                           Report
                         </button>
@@ -196,7 +197,7 @@ export function ConsultationChat({
                     <button
                       onClick={() => block(m.sender_id)}
                       title="Block this player"
-                      className="text-[10px] text-home-bg/40 hover:text-red-600"
+                      className="text-[10px] text-cream/50 hover:text-red-300"
                     >
                       Block
                     </button>
@@ -217,7 +218,7 @@ export function ConsultationChat({
           onKeyDown={onKeyDown}
           disabled={!canSend || sending}
           placeholder={disabledReason ?? "Say something…"}
-          className="flex-1 rounded border border-home-bg/20 bg-cream px-3 py-2 text-sm text-home-bg placeholder:text-home-bg/40 focus:outline-none focus:ring-1 focus:ring-gold disabled:bg-home-bg/5 disabled:placeholder:text-home-bg/50"
+          className="min-w-0 flex-1 rounded border border-gold/35 bg-[#0f0e26] px-3 py-2 text-sm text-cream placeholder:text-cream/55 focus:outline-none focus:ring-1 focus:ring-gold disabled:bg-black/20 disabled:placeholder:text-cream/55"
         />
         <button
           onClick={send}
@@ -228,7 +229,7 @@ export function ConsultationChat({
         </button>
       </div>
       {sendError && (
-        <p className="mt-1 text-xs text-red-600">{sendError}</p>
+        <p className="mt-1 text-xs text-red-300">{sendError}</p>
       )}
     </div>
   );

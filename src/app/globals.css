@@ -34,6 +34,10 @@
      instead of near-transparent bg-cream/5 washes. */
   --color-panel: #3a281a;
 
+  /* Midnight blue — the solid fill of the night panels (nightPanelStyle's
+     middle tone) and, on the court's paper sheets, the ink. */
+  --color-night: #1e1d42;
+
   /* Soul Energy — the in-match currency's own spectral cyan, app-wide.
      Deliberately distinct from gold (= interactive), LP's violet, and the
      Reflection periwinkle. Use --color-soul on dark surfaces; on light
@@ -53,15 +57,15 @@ body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
-/* Consultation phase — sketched throne-room backdrop on cream. The
-   image's natural background is slightly darker (#edde99); a
-   translucent cream wash sits on top to lift it to the target
-   #f4eea9 while keeping the throne / banners / pillar line art
-   visible. Foreground type and borders should use #4e3624 (home-bg)
-   so the cream-on-cream readability problem is avoided. */
+/* The imprisonment phase (hand-drawn, 2026-12-13) — the artist's chalk
+   courtroom at night: the judge's bench between two Justices with their scales.
+   (It was a throne room on cream, with dark-brown text.) The drawing's
+   lines are close to white, so a night wash dims them behind the UI;
+   text and panels on top are cream on midnight blue. `cover` on every
+   screen: a phone shows the bench, the arch and the dove. */
 .consultation-council-bg {
   isolation: isolate;
-  background-color: #f4eea9;
+  background-color: #080520;
 }
 .consultation-council-bg::before {
   content: "";
@@ -69,14 +73,12 @@ body {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-color: #f4eea9;
+  background-color: #080520;
   background-image:
-    /* Cream wash that lifts the image up to our target #f4eea9. */
-    linear-gradient(rgba(244, 238, 169, 0.5), rgba(244, 238, 169, 0.5)),
-    /* Throne-room line art. */
-    url("/consultation-bg.png");
+    linear-gradient(rgba(8, 5, 32, 0.55), rgba(8, 5, 32, 0.55)),
+    url("/courtroom-bg.webp?v=1");
   background-size: 100% 100%, cover;
-  background-position: center, center;
+  background-position: center, center 25%;
   background-repeat: no-repeat, no-repeat;
 }
 
@@ -270,7 +272,7 @@ body {
   background-color: #080520;
   background-image:
     linear-gradient(rgba(8, 5, 32, 0.45), rgba(8, 5, 32, 0.45)),
-    url("/market-stall-bg.webp?v=1");
+    url("/market-stall-bg.webp?v=2");
   background-size: 100% 100%, cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;

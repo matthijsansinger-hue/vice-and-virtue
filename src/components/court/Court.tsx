@@ -11,7 +11,7 @@ import { canAct, useCourtState, type CourtStep } from "@/lib/court";
 import { ConsultationChat } from "../ConsultationChat";
 import { DeadChat } from "../DeadChat";
 import { PhaseTip } from "../PhaseTip";
-import { CourtNamesProvider } from "./names";
+import { CourtNamesProvider, NightPool, SLIP } from "./names";
 import { CourtDocket } from "./CourtDocket";
 import { CourtTrial } from "./CourtTrial";
 import { CourtVerdict } from "./CourtVerdict";
@@ -133,37 +133,40 @@ export function Court({
 
   return (
     <CourtNamesProvider value={names}>
-      <main className="consultation-council-bg min-h-screen px-4 pb-10 pt-16 text-home-bg">
+      <main className="consultation-council-bg min-h-screen px-4 pb-10 pt-16 text-cream">
         <div className="mx-auto grid w-full max-w-6xl gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
           {/* The step */}
           <section className="min-w-0 space-y-4">
-            <div className="text-center">
-              <p className={`text-xs font-bold uppercase tracking-[0.3em] text-home-bg/70 ${heading}`}>
-                Day {room.day} &mdash; the court
-              </p>
-              <h1 className={`mt-1 text-2xl font-bold text-home-bg lg:text-3xl ${heading}`}>{STEP_TITLE[step]}</h1>
-              {remaining !== null && <PhaseTimer seconds={remaining} onLight className="mt-1" />}
-            </div>
+            <div className="relative isolate space-y-4">
+              <NightPool />
+              <div className="text-center">
+                <p className={`text-xs font-bold uppercase tracking-[0.3em] text-cream/75 ${heading}`}>
+                  Day {room.day} &mdash; the court
+                </p>
+                <h1 className={`mt-1 text-2xl font-bold text-cream lg:text-3xl ${heading}`}>{STEP_TITLE[step]}</h1>
+                {remaining !== null && <PhaseTimer seconds={remaining} glow="rgba(227,181,16,.5)" className="mt-1" />}
+              </div>
 
-            {/* Where we are */}
-            <ol className="flex flex-wrap justify-center gap-1.5">
-              {STEPS.map((s, i) => (
-                <li
-                  key={s.id}
-                  className={
-                    "rounded-full px-3 py-1 text-xs font-bold " +
-                    (i === stepIndex
-                      ? "bg-home-bg text-cream shadow-[0_2px_6px_rgba(0,0,0,.3)]"
-                      : i < stepIndex
-                        ? "bg-home-bg/20 text-home-bg/70"
-                        : "border border-home-bg/30 text-home-bg/60")
-                  }
-                >
-                  {i < stepIndex ? "✓ " : ""}
-                  {s.label}
-                </li>
-              ))}
-            </ol>
+              {/* Where we are */}
+              <ol className="flex flex-wrap justify-center gap-1.5">
+                {STEPS.map((s, i) => (
+                  <li
+                    key={s.id}
+                    className={
+                      "rounded-full px-3 py-1 text-xs font-bold " +
+                      (i === stepIndex
+                        ? "border border-gold bg-gold text-home-bg shadow-[0_0_12px_rgba(227,181,16,.4)]"
+                        : i < stepIndex
+                          ? "border border-gold/40 bg-[#2a2858] text-cream/80"
+                          : "border border-cream/25 bg-[#0d0b2a]/85 text-cream/65")
+                    }
+                  >
+                    {i < stepIndex ? "✓ " : ""}
+                    {s.label}
+                  </li>
+                ))}
+              </ol>
+            </div>
 
             {myPlayer?.dead && (
               <p className="mx-auto max-w-xl rounded-xl border-2 border-[#5b4a7a] bg-[#1d1630] px-3 py-2 text-center text-sm text-[#e6dcff]">
@@ -173,14 +176,14 @@ export function Court({
               </p>
             )}
             {state?.sworn && (
-              <p className="rounded-xl border-2 border-[#3a3d8f] bg-[#1d1640] px-3 py-2 text-center text-sm font-semibold text-[#e3e4fb]">
+              <p className="rounded-xl border-2 border-[#4a4db0] bg-[#1d1b45] px-3 py-2 text-center text-sm font-semibold text-[#e3e4fb]">
                 The court is sworn to truth today — no forged proof can be filed.
               </p>
             )}
-            <PhaseTip key={step} id={`court_${step}`} text={STEP_TIP[step]} />
+            <PhaseTip key={step} id={`court_${step}`} night text={STEP_TIP[step]} />
 
             {!state ? (
-              <p className="text-center text-sm text-home-bg/70">Opening the court…</p>
+              <p className={`text-sm ${SLIP}`}>Opening the court…</p>
             ) : step === "docket" ? (
               <CourtDocket state={state} players={players} myPlayer={myPlayer} />
             ) : step === "against" || step === "defence" ? (
@@ -193,13 +196,13 @@ export function Court({
 
             {showDone &&
               (myPlayer?.ready ? (
-                <p className="mx-auto max-w-md rounded-xl border-2 border-home-bg/40 bg-white/40 py-3 text-center text-sm font-bold text-home-bg">
+                <p className="mx-auto max-w-md rounded-xl border-2 border-gold/50 bg-[#14132e]/85 py-3 text-center text-sm font-bold text-cream">
                   {step === "settlement" ? "Ready" : "Done"} — waiting for the others ({ready}/{pace.length})
                 </p>
               ) : (
                 <button
                   onClick={() => myPlayer && setReady(myPlayer.id, true)}
-                  className={`mx-auto block w-full max-w-md rounded-xl bg-home-bg py-3 font-bold text-cream shadow-[0_3px_10px_rgba(0,0,0,.3)] hover:opacity-90 ${heading}`}
+                  className={`mx-auto block w-full max-w-md rounded-xl bg-gold py-3 font-bold text-home-bg shadow-[0_0_16px_rgba(227,181,16,.35)] transition-shadow hover:shadow-[0_0_26px_rgba(227,181,16,.55)] ${heading}`}
                 >
                   {step === "settlement" ? "Continue" : "Done"} ({ready}/{pace.length})
                 </button>
@@ -209,7 +212,7 @@ export function Court({
           {/* The chats — right column on wide screens, below on smaller ones. */}
           <aside className="space-y-3 lg:sticky lg:top-16">
             <ConsultationChat room={room} players={players} myPlayer={myPlayer} />
-            {myPlayer?.dead && <DeadChat room={room} players={players} myPlayer={myPlayer} />}
+            {myPlayer?.dead && <DeadChat room={room} players={players} myPlayer={myPlayer} night />}
           </aside>
         </div>
       </main>

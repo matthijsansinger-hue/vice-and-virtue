@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import type { Room, Player } from "@/lib/types";
 import { useAbilityAnimation } from "@/components/animations/AnimationProvider";
 import { clipForAbility } from "@/lib/animations/abilityClips";
-import { SoulCost, SoulEnergyText } from "@/components/ui/royal";
+import { nightPanelStyle, SoulCost, SoulEnergyText } from "@/components/ui/royal";
 
 const TRUTHFULNESS_COST = 200;
 
@@ -45,7 +45,7 @@ export function TruthfulnessAction({
   }
 
   return (
-    <div className="mt-6 w-full max-w-sm rounded-xl border border-gold/40 bg-consultation-bg p-4 text-cream">
+    <div className="mt-6 w-full max-w-sm rounded-xl border border-gold/50 p-4 text-cream" style={nightPanelStyle()}>
       <p className="text-sm uppercase tracking-widest text-gold">
         Truthfulness
       </p>

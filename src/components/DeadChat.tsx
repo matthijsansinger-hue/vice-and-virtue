@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { heading } from "@/components/ui/royal";
+import { heading, nightPanelStyle } from "@/components/ui/royal";
 import { supabase } from "@/lib/supabase";
 import { sendDeadMessage } from "@/lib/deadChat";
 import { useBlockedIds } from "@/lib/blocks";
@@ -13,15 +13,18 @@ const MESSAGE_MAX_LENGTH = 240;
 
 // Private group chat for dead players. Living players never see this
 // component — the caller is expected to gate its rendering on
-// `myPlayer.dead`. Spans the whole game; no day filtering.
+// `myPlayer.dead`. Spans the whole game; no day filtering. `night`: dark
+// blue instead of brown (the imprisonment phase).
 export function DeadChat({
   room,
   players,
   myPlayer,
+  night = false,
 }: {
   room: Room;
   players: Player[];
   myPlayer: Player | null;
+  night?: boolean;
 }) {
   const [messages, setMessages] = useState<DeadMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -112,7 +115,7 @@ export function DeadChat({
   return (
     <div
       className="rounded-xl border-2 border-gold/70 p-3 text-cream shadow-[0_6px_18px_rgba(0,0,0,.4),0_0_12px_rgba(227,181,16,.15)]"
-      style={{ background: "rgba(40,26,14,.92)" }}
+      style={{ background: night ? nightPanelStyle().background : "rgba(40,26,14,.92)" }}
     >
       <p className={`text-center text-[10px] uppercase tracking-widest text-gold ${heading}`}>
         The Dead &mdash; private chat
@@ -192,7 +195,12 @@ export function DeadChat({
           onKeyDown={onKeyDown}
           disabled={!canSend || sending}
           placeholder={deadPlaceholder}
-          className="flex-1 rounded border border-gold/40 bg-cream/95 px-3 py-2 text-sm text-home-bg placeholder:text-home-bg/40 focus:outline-none focus:ring-1 focus:ring-gold disabled:bg-cream/40 disabled:placeholder:text-home-bg/40"
+          className={
+            "min-w-0 flex-1 rounded border px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-gold " +
+            (night
+              ? "border-gold/35 bg-[#0f0e26] text-cream placeholder:text-cream/55 disabled:bg-black/20"
+              : "border-gold/40 bg-cream/95 text-home-bg placeholder:text-home-bg/40 disabled:bg-cream/40 disabled:placeholder:text-home-bg/40")
+          }
         />
         <button
           onClick={send}

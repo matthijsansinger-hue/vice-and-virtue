@@ -23,7 +23,7 @@ import { ExhibitCard } from "./ExhibitCard";
 import { ExhibitComposer } from "./ExhibitComposer";
 import { BlankSheet, DeskRow, DeskSurface } from "./Desk";
 import { WarrantSheet } from "./BountyBoard";
-import { Name, useCourtNames } from "./names";
+import { Name, NIGHT, SLIP, useCourtNames } from "./names";
 import type { Player } from "@/lib/types";
 
 // Who's on trial, for what, and the pot — above the desk in both halves.
@@ -37,7 +37,10 @@ export function TrialBanner({ state, players }: { state: CourtState; players: Pl
   const [main, ...rest] = charges;
   const defPlayer = players.find((p) => p.id === def);
   return (
-    <div className="rounded-xl border-2 border-gold bg-home-bg p-4 text-cream shadow-[0_6px_18px_rgba(0,0,0,.3)]">
+    <div
+      className="rounded-xl border-2 border-gold/70 p-4 text-cream shadow-[0_6px_18px_rgba(0,0,0,.45)]"
+      style={{ background: NIGHT.panel }}
+    >
       <div className="flex items-center gap-3">
         <span className="block h-14 w-14 shrink-0 rounded-full shadow-[0_0_0_2px_#e3b510]">
           <CharacterAvatar
@@ -165,7 +168,7 @@ export function CourtTrial({
       <p
         className={
           "rounded-lg py-1.5 text-center text-xs font-black uppercase tracking-[0.3em] text-cream " +
-          (half === "against" ? "bg-[#8a6a1c]" : "bg-[#3a3d8f]")
+          (half === "against" ? "bg-[#8a6a1c]" : "bg-[#4a4db0]")
         }
       >
         {half === "against" ? "The prosecution has the floor" : "The defence has the floor"}
@@ -193,7 +196,7 @@ export function CourtTrial({
       </DeskSurface>
 
       {/* The witness */}
-      <div className="rounded-xl border-2 border-[#3a3d8f] bg-[#1d1640] p-3 text-sm text-cream">
+      <div className="rounded-xl border-2 border-[#4a4db0] p-3 text-sm text-cream" style={{ background: NIGHT.panel }}>
         <p className="text-[11px] font-bold uppercase tracking-widest text-[#c9caf6]">Witness</p>
         <div className="mt-1">
           {!witness ? (
@@ -203,7 +206,7 @@ export function CourtTrial({
                 <select
                   value={callee}
                   onChange={(e) => setCallee(e.target.value)}
-                  className="rounded-lg border border-[#7678ed]/50 bg-[#2a2160] px-2 py-1.5 text-cream"
+                  className="rounded-lg border border-[#7678ed]/50 bg-[#14132e] px-2 py-1.5 text-cream"
                 >
                   <option value="">Who?</option>
                   {callable.map((p) => (
@@ -286,9 +289,9 @@ export function CourtTrial({
           />
         </WarrantSheet>
       )}
-      {error && <p className="text-sm font-semibold text-[#b3141b]">{error}</p>}
+      {error && <p role="alert" className={`text-sm font-semibold ${SLIP}`}><span className="text-red-300">{error}</span></p>}
       {!iAmProsecutor && !iAmDefendant && !iAmWitness && canAct(myPlayer) && (
-        <p className="text-center text-xs text-home-bg/75">
+        <p className={`text-xs ${SLIP}`}>
           You&rsquo;re on the jury: listen, ask questions out loud, and vote in the verdict.
         </p>
       )}

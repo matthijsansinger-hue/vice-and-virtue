@@ -7,7 +7,7 @@ import { playPrisonDoor } from "@/lib/sound";
 import { acceptedWitness, prosecution, type CourtState } from "@/lib/court";
 import { usePlayerCharacters } from "@/lib/usePlayerCharacters";
 import { DeskSurface, SHEET_PAPER } from "./Desk";
-import { useCourtNames } from "./names";
+import { INK, NIGHT, SLIP, useCourtNames } from "./names";
 import type { Player } from "@/lib/types";
 
 // Step 4 — settlement: the verdict, then everyone at the desk — face, name
@@ -15,7 +15,7 @@ import type { Player } from "@/lib/types";
 // court earned or cost them (one net total each, from the court ledger; a
 // stack of coins for a gain). Most players press Continue → the new day.
 
-const BARS = "repeating-linear-gradient(90deg, transparent 0 7px, rgba(28,24,22,.85) 7px 10px)";
+const BARS = "repeating-linear-gradient(90deg, transparent 0 7px, rgba(22,21,40,.88) 7px 10px)";
 const sign = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 
 export function CourtSettlement({
@@ -59,7 +59,10 @@ export function CourtSettlement({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border-2 border-gold bg-home-bg p-5 text-center text-cream shadow-[0_6px_18px_rgba(0,0,0,.3)]">
+      <div
+        className="rounded-xl border-2 border-gold/70 p-5 text-center text-cream shadow-[0_6px_18px_rgba(0,0,0,.45)]"
+        style={{ background: NIGHT.panel }}
+      >
         {t?.outcome === "adjourned" ? (
           <>
             <p className={`text-xl font-bold ${heading}`}>The court is adjourned</p>
@@ -100,7 +103,7 @@ export function CourtSettlement({
       </div>
 
       {myPlayer && (
-        <p className="flex items-center justify-center gap-1 text-lg font-black text-home-bg">
+        <p className={`flex items-center justify-center gap-1 text-lg font-black ${SLIP}`}>
           Your day in court: {sign(mine)} <SoulFlame size={16} />
         </p>
       )}
@@ -125,7 +128,7 @@ export function CourtSettlement({
                   style={{
                     boxShadow: isMe
                       ? "0 0 0 3px #e3b510, 0 4px 10px rgba(0,0,0,.5)"
-                      : `0 0 0 2px ${gc?.hex ?? "#e9d9a8"}, 0 4px 10px rgba(0,0,0,.5)`,
+                      : `0 0 0 2px ${gc?.hex ?? "#ffefc5"}, 0 4px 10px rgba(0,0,0,.5)`,
                   }}
                 >
                   <CharacterAvatar
@@ -143,12 +146,12 @@ export function CourtSettlement({
                   className="mt-1.5 block w-full max-w-[7.5rem] truncate rounded-[4px] px-1 text-[11px] font-semibold leading-[18px] shadow-[0_1px_3px_rgba(0,0,0,.4)] sm:text-xs sm:leading-5"
                   style={{
                     background: gc?.background ?? "#e9dcb5",
-                    color: gc ? (gc.lightText ? "#fff7e6" : "#1c140c") : "#2a1c10",
+                    color: gc ? (gc.lightText ? "#fff7e6" : "#1c140c") : INK,
                   }}
                 >
                   {nameOf(p.id)}
                 </span>
-                <span aria-hidden className="mt-0.5 text-[10px] text-[#e9d9a8]/85 sm:text-[11px]">
+                <span aria-hidden className="mt-0.5 text-[10px] text-cream/85 sm:text-[11px]">
                   {isMe ? "You, " + part(p.id).toLowerCase() : part(p.id)}
                 </span>
                 <span
@@ -156,7 +159,7 @@ export function CourtSettlement({
                   className={`mt-1 flex items-center gap-0.5 rounded-[3px] px-2 py-0.5 text-sm font-bold tabular-nums shadow-[0_2px_5px_rgba(0,0,0,.4)] ${heading}`}
                   style={{
                     background: SHEET_PAPER,
-                    color: n > 0 ? "#1d6b2c" : n < 0 ? "#b3141b" : "rgba(42,28,16,.55)",
+                    color: n > 0 ? "#1d6b2c" : n < 0 ? "#b3141b" : "rgba(28,26,54,.6)",
                   }}
                 >
                   {sign(n)}

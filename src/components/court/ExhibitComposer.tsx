@@ -147,11 +147,11 @@ export function ExhibitComposer({
   }
 
   const select =
-    "rounded-lg border border-home-bg/30 bg-white/70 px-2 py-1.5 text-sm text-home-bg focus:outline-none focus:ring-2 focus:ring-[#b08a2e]";
+    "rounded-lg border border-night/30 bg-white/70 px-2 py-1.5 text-sm text-night focus:outline-none focus:ring-2 focus:ring-[#b08a2e]";
   const days = kind === "quiz_peek" ? peekDays : kind === "quiz_hint" ? hintDays : chatDays;
 
   return (
-    <div className="pr-6 text-home-bg">
+    <div className="pr-6 text-night">
       <h2 id={titleId} className="text-base font-bold">
         {title}
       </h2>
@@ -173,7 +173,7 @@ export function ExhibitComposer({
             disabled={n === 0}
             className={
               "rounded-lg border px-3 py-1.5 text-xs font-semibold disabled:opacity-40 " +
-              (kind === k ? "border-home-bg bg-home-bg text-cream" : "border-home-bg/35 bg-white/50 text-home-bg")
+              (kind === k ? "border-night bg-night text-cream" : "border-night/35 bg-white/50 text-night")
             }
           >
             {label}
@@ -286,7 +286,7 @@ export function ExhibitComposer({
                         onChange={(e) =>
                           setLines(lines.map((x, j) => (j === i ? { from: m.from, text: e.target.value } : x)))
                         }
-                        className="min-w-0 flex-1 rounded-lg border border-home-bg/30 bg-white/70 px-2 py-1 text-sm text-home-bg"
+                        className="min-w-0 flex-1 rounded-lg border border-night/30 bg-white/70 px-2 py-1 text-sm text-night"
                       />
                     ) : (
                       <span className="flex-1 text-sm">{lineText(m, nameOf)}</span>
@@ -306,7 +306,7 @@ export function ExhibitComposer({
                   <button
                     key={who}
                     onClick={() => setLines([...lines, { from: who, text: "" }])}
-                    className="rounded-lg border border-home-bg/35 bg-white/50 px-2 py-1"
+                    className="rounded-lg border border-night/35 bg-white/50 px-2 py-1"
                   >
                     + a line from {who === me ? "me" : nameOf(who)}
                   </button>
@@ -329,11 +329,11 @@ export function ExhibitComposer({
         <button
           onClick={file}
           disabled={!kind || day === null || busy || (kind === "chat" && lines.length === 0)}
-          className="flex-1 rounded-lg bg-home-bg py-2 font-semibold text-cream disabled:opacity-50"
+          className="flex-1 rounded-lg bg-night py-2 font-semibold text-cream disabled:opacity-50"
         >
           {busy ? "Filing…" : "File it"}
         </button>
-        <button onClick={onCancel} className="rounded-lg border border-home-bg/35 bg-white/50 px-4 py-2 text-sm">
+        <button onClick={onCancel} className="rounded-lg border border-night/35 bg-white/50 px-4 py-2 text-sm">
           Cancel
         </button>
       </div>

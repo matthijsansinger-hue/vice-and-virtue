@@ -39,7 +39,7 @@ const SLIDES: Slide[] = [
     text: "Then the Market: spend Soul Energy on single-use potions — a kill, a hospitalisation, self-protection, a camp reveal, a peek at your voters — or the Revealing Eye to count who's left, and chip in to free someone from prison. Everyone gains +50 Soul Energy when the Market opens.",
   },
   {
-    img: "/consultation-bg.png",
+    img: "/courtroom-bg.webp?v=1",
     title: "3 · Consultation",
     text: "The court convenes. Press charges and back them with Soul Energy — the player with the most backed against them goes on trial. Prosecutors file proof (real or forged), the defendant calls a witness, each side can object to the other's proof, then everyone votes Guilty or Not guilty. Guilty means prison; the winning side's Soul Energy pays out. Then the day loops back to Reflection.",
   },

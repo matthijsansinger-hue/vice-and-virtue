@@ -8,7 +8,7 @@ import {
   PhaseTimer,
   StatePanel,
   CornerFrame,
-  ParchmentCard,
+  nightPanelStyle,
 } from "@/components/ui/royal";
 import {
   setVote,
@@ -27,6 +27,7 @@ import { ConsultationChat } from "./ConsultationChat";
 import { DeadChat } from "./DeadChat";
 import { PhaseTip } from "./PhaseTip";
 import { Court } from "./court/Court";
+import { NightPool, SLIP } from "./court/names";
 import { displayedName } from "@/lib/swaps";
 import { playPrisonDoor } from "@/lib/sound";
 import type { Room, Player } from "@/lib/types";
@@ -61,7 +62,8 @@ function EventNotice({
         initial={{ opacity: 0, scale: 0.88, y: 14 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 280, damping: 22 }}
-        className="relative w-full max-w-xs overflow-hidden rounded-2xl border-2 border-gold bg-home-bg p-6 text-center text-cream shadow-2xl"
+        className="relative w-full max-w-xs overflow-hidden rounded-2xl border-2 border-gold p-6 text-center text-cream"
+        style={nightPanelStyle()}
       >
         <CornerFrame accent />
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -410,7 +412,7 @@ function LegacyConsultation({
   // the public chat on the dead-passive screen.
   const deadChatBlock = myPlayer?.dead ? (
     <div className="mt-4 w-full max-w-sm">
-      <DeadChat room={room} players={players} myPlayer={myPlayer} />
+      <DeadChat room={room} players={players} myPlayer={myPlayer} night />
     </div>
   ) : null;
 
@@ -460,9 +462,9 @@ function LegacyConsultation({
   // Safety guard: not enough active players to keep playing.
   if (active.length <= 1) {
     return (
-      <Centered className="consultation-council-bg text-home-bg">
+      <Centered className="consultation-council-bg text-cream">
         <p className="text-2xl font-semibold">Game over</p>
-        <p className="mt-2 max-w-sm text-home-bg/75">
+        <p className="mt-2 max-w-sm text-cream/75">
           Only {active.length} active player(s) left.
         </p>
         <Link href="/" className="mt-4 text-gold underline">
@@ -504,9 +506,9 @@ function LegacyConsultation({
     if (myPlayer?.dead) {
       return (
         <MotionConfig reducedMotion="user">
-        <main className="flex min-h-screen flex-col items-center consultation-council-bg px-6 pb-12 pt-16 text-home-bg">
+        <main className="flex min-h-screen flex-col items-center consultation-council-bg px-6 pb-12 pt-16 text-cream">
           {groupActionBanner}
-          <StatePanel accentRgb="153,27,27" bg="rgba(47,33,18,.92)">
+          <StatePanel accentRgb="153,27,27" bg="rgba(20,19,46,.94)">
             <p className={`text-2xl font-bold text-red-200 ${heading}`}>You&rsquo;re dead</p>
             <p className="mt-2 text-cream/70">You cannot vote.</p>
             <p className="mt-4 text-sm text-cream/55">
@@ -526,7 +528,7 @@ function LegacyConsultation({
     if (myPlayer && !myPlayer.vote) {
       return (
         <MotionConfig reducedMotion="user">
-        <main className="flex min-h-screen flex-col items-center consultation-council-bg px-6 pb-12 pt-16 text-home-bg">
+        <main className="flex min-h-screen flex-col items-center consultation-council-bg px-6 pb-12 pt-16 text-cream">
           {groupActionBanner}
           <div className="grid w-full max-w-4xl gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
             {/* Vote panel (left on desktop, centered on mobile). */}
@@ -538,15 +540,19 @@ function LegacyConsultation({
             >
             <PhaseTip
               id="consultation"
+              night
               text="Discuss as a group, then vote to send someone to prison (or skip). The most-voted player is jailed and out of the game."
             />
-            <h1 className={`text-center text-xs uppercase tracking-[0.3em] text-home-bg/70 ${heading}`}>
-              Day {room.day} &mdash; {isRevote ? "re-vote" : "consultation"}
-            </h1>
-            <PhaseTimer seconds={remainingSec} onLight className="mt-1" />
-            <p className="mt-2 text-center text-sm text-home-bg/75">
-              Vote to send a player to prison
-            </p>
+            <div className="relative isolate">
+              <NightPool />
+              <h1 className={`text-center text-xs uppercase tracking-[0.3em] text-cream/75 ${heading}`}>
+                Day {room.day} &mdash; {isRevote ? "re-vote" : "consultation"}
+              </h1>
+              <PhaseTimer seconds={remainingSec} glow="rgba(227,181,16,.5)" className="mt-1" />
+              <p className="mt-2 text-center text-sm text-cream/85">
+                Vote to send a player to prison
+              </p>
+            </div>
 
             {voteRevealBlock}
 
@@ -565,14 +571,14 @@ function LegacyConsultation({
                   />
                 </li>
               ))}
-              <li className="mt-3 border-t border-home-bg/20 pt-3">
+              <li className="mt-3 border-t border-cream/20 pt-3">
                 <button
                   onClick={() => setSelected("skip")}
                   className={
                     "w-full rounded-lg px-4 py-3 text-left font-semibold shadow-[0_2px_8px_rgba(0,0,0,.2)] transition-[background-color,color,border-color,box-shadow] duration-150 " +
                     (selected === "skip"
                       ? "border-2 border-gold bg-gold text-home-bg shadow-[0_0_14px_rgba(227,181,16,.5)]"
-                      : "border-2 border-outreach-outline/60 bg-outreach-outline text-cream hover:border-outreach-outline")
+                      : "border-2 border-cream/30 bg-[#14132e]/90 text-cream hover:border-cream/60")
                   }
                 >
                   Skip vote
@@ -592,18 +598,18 @@ function LegacyConsultation({
                 {submitting ? "Submitting…" : "Submit vote"}
               </motion.button>
             ) : (
-              <div className="mt-6 w-full rounded-xl border-2 border-home-bg/30 bg-home-bg/10 py-3 text-center text-sm font-semibold text-home-bg/70">
+              <div className="mt-6 w-full rounded-xl border-2 border-gold/40 bg-[#14132e]/85 px-3 py-3 text-center text-sm font-semibold text-cream/85">
                 You&rsquo;re in {myPlayer?.in_hospital ? "hospital" : "prison"} &mdash; you can watch but can&rsquo;t vote this round.
               </div>
             )}
 
             {voteError && (
-              <p className="mt-3 rounded-lg border border-red-800/40 bg-red-900/15 px-3 py-2 text-center text-sm font-semibold text-red-900">
+              <p className="mt-3 rounded-lg border border-red-300/40 bg-[#2a0b18]/90 px-3 py-2 text-center text-sm font-semibold text-red-300">
                 {voteError}
               </p>
             )}
 
-            <p className="mt-3 text-center text-xs text-home-bg/60">
+            <p className={`mt-3 text-xs ${SLIP}`}>
               Votes are anonymous. {votedCount}/{voters.length} voted.
             </p>
             </motion.div>
@@ -619,11 +625,11 @@ function LegacyConsultation({
     // Active player who already voted: just waiting (chat continues).
     return (
       <MotionConfig reducedMotion="user">
-      <main className="flex min-h-screen flex-col items-center consultation-council-bg px-6 pb-12 pt-16 text-home-bg">
+      <main className="flex min-h-screen flex-col items-center consultation-council-bg px-6 pb-12 pt-16 text-cream">
         {groupActionBanner}
         <div className="grid w-full max-w-4xl gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
           <div className="mx-auto flex w-full max-w-sm flex-col items-center text-center lg:mx-0">
-            <StatePanel accentRgb="227,181,16" bg="rgba(47,33,18,.92)" pulse>
+            <StatePanel accentRgb="227,181,16" bg="rgba(20,19,46,.94)" pulse>
               <p className={`text-xl font-bold text-gold ${heading}`}>You voted.</p>
               <p className="mt-2 text-cream/70">
                 Waiting for the other players&hellip;
@@ -652,7 +658,7 @@ function LegacyConsultation({
   if (!tally) {
     return (
       <MotionConfig reducedMotion="user">
-      <main className="flex min-h-screen flex-col items-center consultation-council-bg px-6 pb-12 pt-16 text-center text-home-bg">
+      <main className="flex min-h-screen flex-col items-center consultation-council-bg px-6 pb-12 pt-16 text-center text-cream">
         {groupActionBanner}
         <p className={`animate-pulse text-lg font-semibold ${heading}`}>
           Tallying the vote&hellip;
@@ -684,10 +690,11 @@ function LegacyConsultation({
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="flex min-h-screen flex-col items-center consultation-council-bg px-6 pb-12 pt-16 text-center text-home-bg">
+    <main className="flex min-h-screen flex-col items-center consultation-council-bg px-6 pb-12 pt-16 text-center text-cream">
       {groupActionBanner}
-      <div className="w-full max-w-sm">
-        <h1 className={`text-xs uppercase tracking-[0.3em] text-home-bg/70 ${heading}`}>
+      <div className="relative isolate w-full max-w-sm">
+        <NightPool />
+        <h1 className={`text-xs uppercase tracking-[0.3em] text-cream/75 ${heading}`}>
           Day {room.day} &mdash; result
         </h1>
 
@@ -719,7 +726,7 @@ function LegacyConsultation({
             <p className={`mt-4 text-2xl font-bold ${heading}`}>
               No one was imprisoned.
             </p>
-            <p className="mt-2 text-sm text-home-bg/75">
+            <p className="mt-2 text-sm text-cream/80">
               {tally.kind === "skip_majority"
                 ? "The group chose to skip the vote."
                 : tally.kind === "tie"
@@ -730,7 +737,7 @@ function LegacyConsultation({
         )}
 
         {(myPlayer?.dead || myPlayer?.in_prison || myPlayer?.in_hospital) && (
-          <p className="mt-4 text-xs text-home-bg/50 italic">
+          <p className="mt-4 text-xs text-cream/65 italic">
             {myPlayer.dead
               ? "You are dead."
               : myPlayer.in_hospital
@@ -751,28 +758,29 @@ function LegacyConsultation({
         {/* The reveal itself, visible to everyone. */}
         {room.vote_reveal && imprisoned && (
           <div className="mt-6 w-full text-left">
-            <ParchmentCard
-              kicker={`Truthfulness — voters for ${displayedName(imprisoned, room, players, myPlayer?.id)}`}
-            >
+            <div className="rounded-xl border-2 border-gold/50 p-5 text-cream" style={nightPanelStyle()}>
+              <p className={`text-sm uppercase tracking-widest text-gold/80 ${heading}`}>
+                Truthfulness &mdash; voters for {displayedName(imprisoned, room, players, myPlayer?.id)}
+              </p>
               <ul className="mt-3 flex flex-col gap-1">
                 {revealedVoterIds.map((id) => {
                   const v = players.find((p) => p.id === id);
                   return v ? (
                     <li
                       key={id}
-                      className="rounded bg-home-bg/5 px-3 py-2 font-medium"
+                      className="rounded bg-cream/10 px-3 py-2 font-medium"
                     >
                       {displayedName(v, room, players, myPlayer?.id)}
                     </li>
                   ) : null;
                 })}
                 {revealedVoterIds.length === 0 && (
-                  <li className="text-sm text-home-bg/60 italic">
+                  <li className="text-sm text-cream/70 italic">
                     No one voted for {displayedName(imprisoned, room, players, myPlayer?.id)}.
                   </li>
                 )}
               </ul>
-            </ParchmentCard>
+            </div>
           </div>
         )}
 
@@ -792,7 +800,7 @@ function LegacyConsultation({
                 : `Re-vote between the ${tiedIds.length} tied players`}
             </motion.button>
           ) : (
-            <p className="mt-8 text-sm text-home-bg/60">
+            <p className="mt-8 text-sm text-cream/75">
               {room.server_hosted
                 ? // Server rooms re-vote automatically (migration 126).
                   "The vote was tied — a re-vote between the tied players starts now…"
@@ -804,7 +812,7 @@ function LegacyConsultation({
           // countdown into the next day.
           <div className="mt-8 flex flex-col items-center gap-2">
             {myPlayer?.ready ? (
-              <p className="rounded-full border border-home-bg/25 bg-home-bg/10 px-4 py-2 text-sm text-home-bg/70">
+              <p className="rounded-full border border-gold/40 bg-[#14132e]/85 px-4 py-2 text-sm text-cream/85">
                 You&rsquo;re ready &mdash; waiting for the others (
                 {continueReady}/{continueTotal})
               </p>
@@ -820,7 +828,7 @@ function LegacyConsultation({
               </motion.button>
             )}
             {continueSec !== null && (
-              <p className={`text-xs font-semibold text-home-bg/80 ${heading}`}>
+              <p className={`text-xs font-semibold text-cream/85 ${heading}`}>
                 Continuing in {continueSec}s
               </p>
             )}
@@ -872,7 +880,7 @@ function VoteOption({
         "w-full rounded-lg px-4 py-3 text-left font-medium shadow-[0_2px_8px_rgba(0,0,0,.2)] transition-[background-color,color,border-color,box-shadow] duration-150 " +
         (selected
           ? "border-2 border-consult-phase-vote bg-consult-phase-bg text-cream shadow-[0_0_14px_rgba(154,245,147,.55)]"
-          : "border-2 border-home-bg/50 bg-cream/80 text-home-bg hover:bg-cream")
+          : "border-2 border-gold/30 bg-[#1e1d42]/90 text-cream hover:border-gold/60 hover:bg-[#2d2b58]")
       }
     >
       {label}

@@ -9,7 +9,7 @@ import { CHARGE_LABEL, canAct, chargeTotal, potOf, triedCharges, type CourtState
 import { usePlayerCharacters } from "@/lib/usePlayerCharacters";
 import { ExhibitCard } from "./ExhibitCard";
 import { DeskRow, DeskSurface } from "./Desk";
-import { Name, useCourtNames } from "./names";
+import { Name, NIGHT, SLIP, useCourtNames } from "./names";
 import type { Player } from "@/lib/types";
 
 // Step 3 — the verdict. The defendant stands in the dock; everyone who may
@@ -155,33 +155,38 @@ export function CourtVerdict({
       {def && (
         <div className="mx-auto w-full max-w-sm">
           <div
-            className="relative overflow-hidden rounded-t-xl border-x-4 border-t-4 border-[#2b1a0e] pt-5"
+            className="relative overflow-hidden rounded-t-xl border-x-4 border-t-4 pt-5"
             style={{
-              background:
-                "radial-gradient(ellipse 55% 60% at 50% 30%, rgba(255,207,122,.32), transparent 72%), repeating-linear-gradient(90deg, #2e1d10 0 44px, #26180d 44px 46px)",
+              borderColor: NIGHT.edge,
+              boxShadow: `0 0 0 1px ${NIGHT.gold}`,
+              background: `radial-gradient(ellipse 55% 60% at 50% 30%, rgba(255,207,122,.3), transparent 72%), repeating-linear-gradient(90deg, ${NIGHT.plank} 0 44px, ${NIGHT.seam} 44px 46px)`,
             }}
           >
             <div className="flex justify-center">
               <CharacterAvatar
                 character={characters[defPlayer?.shown_as ?? def] ?? null}
                 initials={nameOf(def).charAt(0).toUpperCase()}
-                className="h-40 w-40 shadow-[0_6px_18px_rgba(0,0,0,.5)] ring-4 ring-[#2b1a0e] sm:h-48 sm:w-48"
+                className="h-40 w-40 shadow-[0_6px_18px_rgba(0,0,0,.5)] ring-4 ring-[#121130] sm:h-48 sm:w-48"
                 textClass="text-3xl"
               />
             </div>
           </div>
           {/* The dock's rail, with their name on it. */}
           <div
-            className="relative -mt-6 rounded-b-xl border-4 border-[#2b1a0e] px-4 pb-3 pt-3 text-center shadow-[0_10px_22px_rgba(0,0,0,.4)]"
-            style={{ background: "linear-gradient(180deg, #8a5c34 0 7px, #6b4526 7px)" }}
+            className="relative -mt-6 rounded-b-xl border-4 px-4 pb-3 pt-3 text-center"
+            style={{
+              borderColor: NIGHT.edge,
+              background: `linear-gradient(180deg, ${NIGHT.lit} 0 7px, #34316a 7px)`,
+              boxShadow: `0 0 0 1px ${NIGHT.gold}, 0 10px 22px rgba(0,0,0,.5)`,
+            }}
           >
             <Name id={def} />
             {main && (
-              <p className="mt-1.5 text-sm text-[#fbefd5]">
+              <p className="mt-1.5 text-sm text-cream">
                 Charged with {CHARGE_LABEL[main.kind]}
                 {main.victim_id && <> of {nameOf(main.victim_id)}</>}
                 {rest.length > 0 && (
-                  <span className="text-[#fbefd5]/75">
+                  <span className="text-cream/75">
                     , and also{" "}
                     {rest.map((c, i) => (
                       <span key={c.id}>
@@ -193,14 +198,14 @@ export function CourtVerdict({
                 )}
               </p>
             )}
-            <p className="mt-1 flex items-center justify-center gap-1 text-xs text-[#fbefd5]/80">
+            <p className="mt-1 flex items-center justify-center gap-1 text-xs text-cream/80">
               Pot {potOf(state)} <SoulFlame size={12} />
             </p>
           </div>
         </div>
       )}
 
-      <p className="text-center text-base font-bold text-home-bg" aria-live="polite">
+      <p className={`text-base font-bold ${SLIP}`} aria-live="polite">
         {voted} of {voters.length} have voted
       </p>
 
@@ -209,8 +214,8 @@ export function CourtVerdict({
           <div className="grid grid-cols-2 gap-3">
             {(
               [
-                ["guilty", "Guilty", "#8e1418"],
-                ["not_guilty", "Not guilty", "#1d5a2c"],
+                ["guilty", "Guilty", "#a0181e"],
+                ["not_guilty", "Not guilty", "#1f6b36"],
               ] as const
             ).map(([id, label, bg]) => {
               const chosen = mine === id;
@@ -222,7 +227,7 @@ export function CourtVerdict({
                   disabled={!!busy}
                   aria-pressed={chosen}
                   className={
-                    `rounded-xl py-4 text-lg font-bold text-[#fff4e4] shadow-[0_4px_12px_rgba(0,0,0,.3)] transition-[opacity,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:text-xl ${heading} ` +
+                    `rounded-xl py-4 text-lg font-bold text-[#fff4e4] shadow-[0_4px_12px_rgba(0,0,0,.45),inset_0_1px_0_rgba(255,255,255,.18)] transition-[opacity,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:text-xl ${heading} ` +
                     (chosen ? "ring-4 ring-gold " : "") +
                     (mine && !chosen ? "opacity-55 hover:opacity-80 " : "hover:opacity-90 ")
                   }
@@ -233,7 +238,7 @@ export function CourtVerdict({
               );
             })}
           </div>
-          <p className="mt-2 text-center text-xs text-home-bg/75">
+          <p className={`mt-2 text-xs ${SLIP}`}>
             {mine
               ? `You voted ${mine === "guilty" ? "Guilty" : "Not guilty"}. You can change it until the verdict closes.`
               : myPlayer?.has_voted
@@ -242,11 +247,11 @@ export function CourtVerdict({
           </p>
         </div>
       ) : (
-        voteNote && <p className="text-center text-sm font-semibold text-home-bg">{voteNote}</p>
+        voteNote && <p className={`text-sm font-semibold ${SLIP}`}>{voteNote}</p>
       )}
       {error && (
-        <p role="alert" className="text-center text-sm font-semibold text-[#b3141b]">
-          {error}
+        <p role="alert" className={`text-sm font-semibold ${SLIP}`}>
+          <span className="text-red-300">{error}</span>
         </p>
       )}
 

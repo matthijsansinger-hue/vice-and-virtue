@@ -5,7 +5,7 @@ import type { ChatLine, Exhibit } from "@/lib/court";
 import { heading, SoulFlame } from "@/components/ui/royal";
 import { hash } from "@/lib/castle";
 import { OBJECTION_COST } from "@/lib/court";
-import { Name, useCourtNames } from "./names";
+import { INK, Name, useCourtNames } from "./names";
 import { SHEET_PAPER, SHEET_SHADOW, SIDE } from "./Desk";
 
 // What a piece of proof says, in the court's words.
@@ -88,7 +88,7 @@ export function ExhibitCard({
     <article
       aria-label={`${e.side}${e.number}, ${SIDE[e.side].name.toLowerCase()} proof`}
       className="relative overflow-hidden rounded-[3px] px-3 pb-3 pt-3 text-left"
-      style={{ background: SHEET_PAPER, boxShadow: SHEET_SHADOW, color: "#2a1c10", rotate: `${tilt}deg` }}
+      style={{ background: SHEET_PAPER, boxShadow: SHEET_SHADOW, color: INK, rotate: `${tilt}deg` }}
     >
       {/* The side's colour along the top edge. */}
       <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ background: ink }} />
@@ -115,7 +115,7 @@ export function ExhibitCard({
           </span>
         </div>
 
-        <div className="mt-2.5 space-y-1.5 border-t border-[#5a3c1c]/20 pt-2.5 text-sm leading-snug">
+        <div className="mt-2.5 space-y-1.5 border-t border-night/20 pt-2.5 text-sm leading-snug">
           {e.kind === "chat" ? (
             ((e.payload?.messages ?? []) as ChatLine[]).map((m, i) => (
               <p key={i} className="flex items-start gap-1.5">

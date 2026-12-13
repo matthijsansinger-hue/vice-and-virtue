@@ -26,7 +26,7 @@ export function Name({ id, small = false, suffix }: { id: string | null | undefi
     <span
       title={c?.label}
       className={
-        "inline-flex max-w-full items-center gap-1 truncate rounded-md border border-black/15 font-semibold align-middle shadow-[0_1px_2px_rgba(0,0,0,.2)] " +
+        "inline-flex max-w-full items-center gap-1 truncate rounded-md border border-black/15 font-semibold align-middle shadow-[0_0_0_1px_rgba(255,255,255,.16),0_1px_3px_rgba(0,0,0,.3)] " +
         (small ? "px-1.5 py-0 text-[11px] leading-5 " : "px-2 py-0.5 text-sm ") +
         (c?.lightText ? "text-white" : "text-[#1c140c]")
       }
@@ -38,5 +38,35 @@ export function Name({ id, small = false, suffix }: { id: string | null | undefi
   );
 }
 
-// The beige paper used for cards throughout the game.
-export const PAPER = "linear-gradient(170deg, #fff6d8 0%, #f3e2ae 100%)";
+// The court at night (2026-12-13, with the chalk courtroom as its background):
+// what isn't paper is midnight blue — the board, the desk, the dock and the
+// panels — with thin gold edges and cream text, like the Market's stall. The
+// posters and the proof stay sheets of pale beige paper, in midnight ink.
+export const NIGHT = {
+  panel: "linear-gradient(165deg, rgba(45,43,88,.96) 0%, rgba(30,29,66,.96) 55%, rgba(20,19,46,.97) 100%)",
+  plank: "#2a2858",
+  seam: "#1a1939",
+  edge: "#121130",
+  // The worn top edge of a plank or rail, where the light catches it.
+  lit: "#55529c",
+  gold: "rgba(227,181,16,.45)",
+};
+export const INK = "#1c1a36";
+// A line of text straight on the background: a dark slip behind it, so the
+// drawing's chalk lines don't run through the words.
+export const SLIP = "mx-auto w-fit max-w-full rounded-2xl bg-[#0b0926]/85 px-4 py-1.5 text-center text-cream";
+
+// The same for a whole header (title, clock, steps): a soft pool of night
+// behind it. Put it first inside a `relative isolate` box.
+export function NightPool() {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute -inset-y-4 inset-x-0 -z-10"
+      style={{
+        background:
+          "radial-gradient(ellipse 50% 60% at 50% 50%, rgba(8,5,32,.92) 0%, rgba(8,5,32,.82) 55%, rgba(8,5,32,0) 100%)",
+      }}
+    />
+  );
+}
