@@ -19,7 +19,7 @@ const loreLine: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 1, ease: [0.22, 1, 0.36, 1] } },
 };
 
-// Shown when the Wandering Soul wins (winner = 'neutral'), before the
+// Shown when an anomaly wins (winner = 'neutral'), before the
 // scoreboard. The room moves to game_over after 10 s, or at once when a
 // majority has pressed Continue.
 //
@@ -68,7 +68,7 @@ export function SoulVictoryIntro({
   }, [isHost, room.id]);
 
   // A third way in (migration 118): the Game Master simply outlasted everyone
-  // to round 9. That one is flagged explicitly on the room rather than inferred,
+  // to his night (as many nights as players, migration 160). That one is flagged explicitly on the room rather than inferred,
   // because it can happen with the castle still full — no player count
   // distinguishes it from an ordinary turn.
   const endurance = room.anomaly_win === "gm_endurance";
@@ -162,14 +162,17 @@ export function SoulVictoryIntro({
             className="mx-auto mt-7 max-w-lg space-y-4 text-lg leading-relaxed text-cream/95 drop-shadow-md"
           >
             <motion.p variants={loreLine}>
-              Their own laxity was their undoing, and the stranger among them went
-              unnoticed.
+              {endurance
+                ? `Night ${room.day} has begun, as many nights as there were players, and the castle is still playing his game.`
+                : "Their own laxity was their undoing, and the stranger among them went unnoticed."}
             </motion.p>
             <motion.p variants={loreLine}>
               Neither Vice nor Virtue proved worthy of victory tonight.
             </motion.p>
             <motion.p variants={loreLine} className={`text-xl font-semibold text-cream ${heading}`}>
-              The Wandering Soul claims the night &mdash; and walks alone.
+              {endurance
+                ? "The Game Master wins, alone."
+                : "The Wandering Soul claims the night — and walks alone."}
             </motion.p>
           </motion.div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useMemo, useState } from "react";
+import { Fragment, useCallback, useId, useMemo, useState } from "react";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
 import { heading, SoulFlame } from "@/components/ui/royal";
 import {
@@ -24,8 +24,9 @@ import type { Player } from "@/lib/types";
 // the bounty on it is all the Soul Energy pressed and backed against them.
 // Tap a poster to see the charges against that player, back one (+10, at most
 // 100 per charge) or press your own (once a day, 10–100). Whoever has the
-// biggest bounty when the docket closes is today's only defendant. The rules
-// and the server calls are the same as before the board.
+// biggest bounty when the docket closes is today's only defendant. If the
+// biggest bounty is shared, nobody goes on trial (migration 159): the gavel
+// seal comes off the board and the line above it says so.
 
 const SHORT: Record<ChargeKind, string> = { vice: "Vice", murder: "Murder", false_witness: "False witness" };
 const KIND_ORDER: Record<ChargeKind, number> = { vice: 0, murder: 1, false_witness: 2 };
@@ -41,7 +42,7 @@ function ChargeTitle({ c }: { c: Pick<Charge, "kind" | "victim_id"> }) {
   return <>False witness</>;
 }
 
-type Bounty = { id: string; charges: Charge[]; total: number; backers: number; first: number };
+type Bounty = { id: string; charges: Charge[]; total: number };
 
 export function CourtDocket({
   state,
@@ -60,28 +61,29 @@ export function CourtDocket({
 
   const open = useMemo(() => state.charges.filter((c) => c.status === "open"), [state.charges]);
 
-  // Per defendant: total backed, distinct backers, earliest press. Highest
-  // total goes on trial; tie → more backers → charged first.
+  // Per defendant: the charges and the total backed.
   const bounties = useMemo(() => {
     const out = new Map<string, Bounty>();
     for (const c of open) {
-      const b = out.get(c.defendant_id) ?? { id: c.defendant_id, charges: [], total: 0, backers: 0, first: Infinity };
+      const b = out.get(c.defendant_id) ?? { id: c.defendant_id, charges: [], total: 0 };
       b.charges.push(c);
       b.total += chargeTotal(c);
-      b.first = Math.min(b.first, Date.parse(c.created_at));
       out.set(c.defendant_id, b);
     }
     for (const b of out.values()) {
-      b.backers = new Set(b.charges.flatMap((c) => c.stakes.map((s) => s.player_id))).size;
       b.charges.sort((x, y) => chargeTotal(y) - chargeTotal(x) || KIND_ORDER[x.kind] - KIND_ORDER[y.kind]);
     }
     return out;
   }, [open]);
-  const ranked = [...bounties.values()].sort(
-    (x, y) => y.total - x.total || y.backers - x.backers || x.first - y.first
+  // The highest total goes on trial; when several share it, nobody does — the
+  // same rule as vv_court_close_docket (which also skips anyone who died or
+  // went to prison since they were charged).
+  const triable = [...bounties.values()].filter((b) =>
+    players.some((p) => p.id === b.id && !p.dead && !p.in_prison)
   );
-  const leader = ranked[0] ?? null;
-  const tiedOnTotal = ranked.length > 1 && ranked[1].total === leader?.total;
+  const highest = Math.max(0, ...triable.map((b) => b.total));
+  const front = triable.filter((b) => b.total === highest);
+  const leader = front.length === 1 ? front[0] : null;
 
   // Everyone alive is on the board, in seat order.
   const onBoard = players.filter((p) => !p.dead);
@@ -107,7 +109,17 @@ export function CourtDocket({
         {leader ? (
           <>
             <Name id={leader.id} /> has the biggest bounty and goes on trial if the docket closes now.
-            {tiedOnTotal && " On a tied bounty, more backers wins, then whoever was charged first."}
+          </>
+        ) : front.length > 1 ? (
+          <>
+            {front.map((b, i) => (
+              <Fragment key={b.id}>
+                {i > 0 && (i === front.length - 1 ? " and " : ", ")}
+                <Name id={b.id} />
+              </Fragment>
+            ))}{" "}
+            have the same bounty. If it&rsquo;s still equal when the docket closes, nobody goes to prison today and
+            everyone gets their Soul Energy back.
           </>
         ) : (
           <>

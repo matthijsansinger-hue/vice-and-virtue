@@ -462,12 +462,9 @@ export function RoleAction({
                 {myCamp === "neutral" ? (
                   <>
                     <p className={`relative mt-1 font-semibold ${heading}`} style={{ color: "#cdbfe6" }}>
-                      The Wandering Soul
+                      {role?.name}
                     </p>
-                    <p className="relative mt-1 text-sm text-cream/75">
-                      You win by escaping — name every living player&rsquo;s camp here
-                      to break free and end the game.
-                    </p>
+                    <p className="relative mt-1 text-sm text-cream/75">{role?.goal}</p>
                   </>
                 ) : (
                   <>

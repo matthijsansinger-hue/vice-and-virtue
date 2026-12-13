@@ -218,12 +218,14 @@ export function GameOver({
     role: rolesById[p.id] ?? null,
   }));
   const winner = checkWinner(enrichedPlayers);
-  // The Wandering Soul escaped (a neutral win recorded server-side, since
-  // checkWinner only knows the two camps).
+  // An anomaly won (a neutral win recorded server-side, since checkWinner only
+  // knows the two camps): the Wandering Soul, or the Game Master, who
+  // outlasted as many nights as there were players (anomaly_win, migration 118).
   const soulWon = room.winner === "neutral";
+  const gmWon = soulWon && room.anomaly_win === "gm_endurance";
   const myCamp = myPlayer?.role ? ROLES[myPlayer.role]?.camp : undefined;
   const myOutcome = soulWon
-    ? myPlayer?.role === "wandering_soul"
+    ? myPlayer?.role === (gmWon ? "game_master" : "wandering_soul")
       ? "win"
       : "loss"
     : winner && myCamp
@@ -238,15 +240,17 @@ export function GameOver({
   const soulLastStanding =
     soulWon && players.filter((p) => !p.dead && !p.in_prison).length <= 1;
 
-  const winnerLabel = soulWon
-    ? soulLastStanding
-      ? "The Wandering Soul walks free"
-      : "The Wandering Soul escapes"
-    : winner === "virtue"
-      ? "Virtues win"
-      : winner === "vice"
-        ? "Vices win"
-        : "Game over";
+  const winnerLabel = gmWon
+    ? "The Game Master wins"
+    : soulWon
+      ? soulLastStanding
+        ? "The Wandering Soul walks free"
+        : "The Wandering Soul escapes"
+      : winner === "virtue"
+        ? "Virtues win"
+        : winner === "vice"
+          ? "Vices win"
+          : "Game over";
 
   const bannerClass = soulWon
     ? "bg-[#0d1c20] text-soul"

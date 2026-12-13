@@ -53,6 +53,9 @@ export type RoleDef = {
   // outside the normal Vice/Virtue deal. They're hidden from the hub roles
   // gallery + role-config and excluded from camp/tier iterations.
   anomaly?: boolean;
+  // How an anomaly wins, in one line. The two camps share theirs ("every Vice /
+  // Virtue is imprisoned or dead"), so only anomalies carry one.
+  goal?: string;
   description: string;
   // An in-world note shown in italics under the card text (RoleDisclaimer),
   // wherever the role's card is shown.
@@ -329,10 +332,11 @@ export const ROLES: Record<string, RoleDef> = {
     camp: "neutral",
     multipleAllowed: false,
     anomaly: true,
+    goal: "You win alone once there have been as many nights as players who started the game. You only have to be alive, even in prison.",
     description:
-      "A neutral anomaly who wants the castle to keep turning. He wins ALONE if the game is still being played at the start of round 9 — both camps lose, however close they were. He carries three lives, so the first three attempts on him are absorbed. Role action — spend 100 Soul Energy to pull a player out of prison, once a day; he can free himself this way too, so jailing him only slows him down. Every prisoner he returns is another player keeping the game alive.",
+      "A neutral anomaly who belongs to neither camp and wants the game to last. He wins alone once the number of nights equals the number of players who started the game: with 9 players, that is when night 9 begins. He only has to be alive, even in prison, and both camps lose. If a camp wins before that, he loses. He has three extra lives: the first three times someone would kill or hospitalise him, nothing happens, unless it is a bomb. Role action — once a day, free one player from prison for 100 Soul Energy. He can do this from his own cell too, and free himself. Everyone sees who was freed, but not who the Game Master is.",
     ability:
-      "Win alone if round 9 arrives. Three lives. Free a prisoner — or yourself — for 100 SE, once a day.",
+      "Win alone when there have been as many nights as players at the start. Three extra lives. Once a day, free a prisoner or yourself (100).",
     cost: "100 SE",
   },
   wandering_soul: {
@@ -341,6 +345,7 @@ export const ROLES: Record<string, RoleDef> = {
     camp: "neutral",
     multipleAllowed: false,
     anomaly: true,
+    goal: "You win by escaping — name every living player's camp to break free and end the game.",
     description:
       "A neutral anomaly — a soul that strayed into the castle on its way from the living world to heaven, now trapped. He appears only when the player count is odd. Role action — guess the camp (Vice or Virtue) of every player still in play; name them all correctly and you escape, ending the game as the sole winner. You also win by outlasting the castle: if every Vice and Virtue is dead or imprisoned while you are still alive, the game ends and you win alone. In the Market, spend 100 Soul Energy to ward yourself for one cycle against prison, killing, and hospitalisation. On the Quiz he belongs to neither camp: a player who reads his soul learns he is neutral, and Quiz hints never name him.",
     ability:

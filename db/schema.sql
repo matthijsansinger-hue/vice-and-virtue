@@ -8317,24 +8317,34 @@ begin
   v_res := gm_free_prisoner_core(p_player_id, p_target);
   if coalesce((v_res->>'ok')::boolean, false) then
     update player_secrets set gm_freed_target = p_target where player_id = p_player_id;
+    -- (159) Like every other ability: he has acted, so his button reads "Done".
+    update players set acted_this_day = true where id = p_player_id;
   end if;
   return v_res;
 end;
 $$;
 grant execute on function gm_free_prisoner(uuid, uuid) to anon, authenticated;
 
+-- The Game Master's win (migrations 118 + 160): as the night begins whose
+-- number equals the number of players the game started with (9 players -> night
+-- 9; it used to be night 9 in every game), he wins alone if he isn't dead.
+-- Being in prison doesn't stop him. Nobody can be removed once a game has
+-- started (the dead and the imprisoned keep their row), so the room's players
+-- are exactly the ones who started. Called right after the day advances, for
+-- both room types; does nothing without a Game Master.
 create or replace function resolve_gm_endurance(p_room_id uuid)
 returns boolean
 language plpgsql
 security definer
 set search_path = public
 as $$
-declare v_day int; v_status text;
+declare v_day int; v_status text; v_players int;
 begin
   if not vv_is_host(p_room_id) then raise exception 'not host' using errcode = '42501'; end if;
 
   select day, status into v_day, v_status from rooms where id = p_room_id;
-  if v_status is distinct from 'in_game' or coalesce(v_day, 1) < 9 then
+  select count(*) into v_players from players where room_id = p_room_id;
+  if v_status is distinct from 'in_game' or coalesce(v_day, 1) < v_players then
     return false;
   end if;
   if not exists (
@@ -8344,9 +8354,11 @@ begin
     return false;
   end if;
 
+  -- (160) status = 'ended', like every other ending: without it a private
+  -- lobby's results screen got no roles and the game wasn't recorded.
   update rooms
      set winner = 'neutral', anomaly_win = 'gm_endurance',
-         phase = 'soul_victory_intro', phase_ends_at = null
+         phase = 'soul_victory_intro', status = 'ended', phase_ends_at = null
    where id = p_room_id;
   update players set ready = false where room_id = p_room_id;
   return true;
@@ -12713,10 +12725,11 @@ revoke all on function vv_court_settle(uuid, integer, text) from public, anon, a
 
 -- ---------------------------------------------------------------------------
 -- Closing the docket: today's only defendant is the player with the most Soul
--- Energy backed against them in total (tie → more distinct backers → the
--- earliest press). Their charges are 'tried' (their backers are the
--- prosecutors); every other charge is refunded in full, now. No charges →
--- adjourned, straight to the new day.
+-- Energy backed against them in total. Their charges are 'tried' (their backers
+-- are the prosecutors); every other charge is refunded in full, now. No charges,
+-- or the highest total shared by several players (migration 159; it used to go
+-- to more backers, then the earliest press) -> adjourned, straight to the new
+-- day, nobody jailed.
 create or replace function vv_court_close_docket(p_room_id uuid)
 returns void
 language plpgsql
@@ -12730,15 +12743,23 @@ begin
   on conflict (room_id, day) do nothing;
 
   -- (A player who died or went to prison since can't be tried.)
-  select c.defendant_id into v_def
-    from court_charges c
-    join court_stakes s on s.charge_id = c.id
-    join players d on d.id = c.defendant_id
-   where c.room_id = p_room_id and c.day = v_day and c.status = 'open'
-     and not d.dead and not d.in_prison
-   group by c.defendant_id
-   order by sum(s.amount) desc, count(distinct s.player_id) desc, min(c.created_at)
-   limit 1;
+  -- (159) Only a bounty higher than everyone else's goes on trial. Shared by
+  -- two or more players -> no defendant: refunded and adjourned, below.
+  with bounties as (
+    select c.defendant_id, sum(s.amount) as total
+      from court_charges c
+      join court_stakes s on s.charge_id = c.id
+      join players d on d.id = c.defendant_id
+     where c.room_id = p_room_id and c.day = v_day and c.status = 'open'
+       and not d.dead and not d.in_prison
+     group by c.defendant_id
+  ), highest as (
+    select b.defendant_id from bounties b
+     where b.total = (select max(total) from bounties)
+  )
+  select h.defendant_id into v_def
+    from highest h
+   where (select count(*) from highest) = 1;
 
   if v_def is not null then
     update court_charges set status = 'tried'

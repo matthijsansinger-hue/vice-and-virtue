@@ -166,7 +166,8 @@ export function RulesGuide({ onClose }: { onClose: () => void }) {
               Every Consultation is a trial. <strong>Docket</strong>: press a charge
               (Vice, Murder or False witness) and back charges in steps of 10 — the
               player with the most Soul Energy backed against them is the only
-              defendant; everything else is refunded. <strong>Trial</strong>:
+              defendant; everything else is refunded. If the highest amount is a tie,
+              nobody goes on trial and everyone is refunded. <strong>Trial</strong>:
               prosecutors (everyone who backed the charge) file one piece of proof
               each — a Quiz whisper or a whole day&rsquo;s chat — real or
               forged. The defendant calls one witness; the defendant and the witness
@@ -200,7 +201,10 @@ export function RulesGuide({ onClose }: { onClose: () => void }) {
                 <InfoCard title="Winning">
                   When every player of the other camp is dead or imprisoned, your
                   camp wins. If both camps fall and the{" "}
-                  <strong>Wandering Soul</strong> is still alive, he wins alone.
+                  <strong>Wandering Soul</strong> is still alive, he wins alone. The{" "}
+                  <strong>Game Master</strong> wins alone if he is still alive
+                  once there have been as many nights as players who started the
+                  game.
                 </InfoCard>
               </div>
             </div>

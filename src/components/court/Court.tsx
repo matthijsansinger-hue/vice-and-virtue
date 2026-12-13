@@ -38,7 +38,7 @@ const STEP_TITLE: Record<CourtStep, string> = {
 };
 const STEP_TIP: Record<CourtStep, string> = {
   docket:
-    "Tap someone's poster to press a charge against them or back one with Soul Energy. The biggest bounty when the docket closes goes on trial. Talk: recruit backers out loud.",
+    "Tap someone's poster to press a charge against them or back one with Soul Energy. The biggest bounty when the docket closes goes on trial; if it's a tie, nobody does. Talk: recruit backers out loud.",
   against:
     "Prosecutors file proof — real or forged. The defendant may call a witness. Only the defence can object to the prosecution's proof.",
   defence:

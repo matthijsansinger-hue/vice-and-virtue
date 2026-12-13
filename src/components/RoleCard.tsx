@@ -48,7 +48,7 @@ export function RoleCard({ role }: { role: RoleDef }) {
 
       <p className="mt-3 text-center text-sm font-semibold text-home-bg/80">
         {isNeutral
-          ? "You win by escaping — name every living player's camp to break free and end the game."
+          ? role.goal
           : `Your camp wins when every ${isVice ? "Virtue" : "Vice"} is imprisoned or dead.`}
       </p>
 

@@ -13,7 +13,8 @@ import { INK, NIGHT } from "./names";
 // for every living player — their face, their name in this game's colour,
 // and the bounty: all the Soul Energy pressed and backed against them. A
 // charged poster is stamped "Wanted" in red ink; the biggest bounty carries a
-// wax seal (on trial if the docket closed now). Presentation only — pressing
+// wax seal (on trial if the docket closed now; nobody has it when the biggest
+// bounty is shared). Presentation only — pressing
 // and backing live in CourtDocket.tsx.
 
 export const RED_INK = "#9e1b1b";

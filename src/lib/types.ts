@@ -87,7 +87,7 @@ export type Room = {
   role_config?: Record<string, Partial<Record<string, string>>> | null; // host per-tier role config for random mode (lobby batch)
   winner?: string | null; // 'neutral' when an anomaly won (migration 094); camp wins stay null
   // Which anomaly win it was (migration 118) — 'gm_endurance' for the Game
-  // Master reaching round 9. Only set as the game ends, so the victory
+  // Master lasting as many nights as there were players. Only set as the game ends, so the victory
   // screen can tell the right story.
   anomaly_win?: string | null;
   created_at: string;
