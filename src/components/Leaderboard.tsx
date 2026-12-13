@@ -48,9 +48,9 @@ export function Leaderboard({ meUserId }: { meUserId?: string }) {
   );
 }
 
-// The popup: the 10 highest ranked players (tier, division, points), gold/silver/
-// bronze top three, with each player's favourited badges next to their name. `meUserId` highlights the
-// viewer's own row.
+// The popup: the 10 highest ranked players, gold/silver/bronze top three. A row is
+// the player's banner, their rank emblem (its art = the tier, its number = the
+// division) and their points in brackets. `meUserId` highlights the viewer's own row.
 export function LeaderboardModal({
   meUserId,
   onClose,
@@ -158,28 +158,27 @@ export function LeaderboardModal({
                     textClass="text-sm"
                   />
 
-                  {/* Name (in their name color) + featured badges, their rank under it */}
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5">
-                      <span className="min-w-0 truncate text-sm font-semibold" style={nameStyle}>
-                        {r.username}
-                        {isMe && (
-                          <span className={`ml-1.5 text-xs font-normal ${mutedFg}`}>(you)</span>
-                        )}
-                      </span>
-                      <ShowcaseBadges ids={r.featured_badges} sizeClass="h-5 w-5 sm:h-7 sm:w-7" />
+                  {/* Name (in their name color) + featured badges */}
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                    <span className="min-w-0 truncate text-sm font-semibold" style={nameStyle}>
+                      {r.username}
+                      {isMe && (
+                        <span className={`ml-1.5 text-xs font-normal ${mutedFg}`}>(you)</span>
+                      )}
                     </span>
-                    <span className={`block truncate text-xs ${mutedFg}`}>
-                      {tierName(r.tierIndex)} &middot; Division {r.division}
-                    </span>
+                    <ShowcaseBadges ids={r.featured_badges} sizeClass="h-5 w-5 sm:h-7 sm:w-7" />
                   </span>
 
-                  {/* Points + the rank's emblem */}
-                  <span className="shrink-0 text-right leading-tight">
-                    <span className="block text-sm font-bold tabular-nums">{r.points}</span>
-                    <span className={`block text-xs ${mutedFg}`}>points</span>
+                  {/* The rank's emblem + the points in that rank, in brackets. The fixed
+                      width keeps the emblems under each other ("(5)" vs "(97.5)"). */}
+                  <span
+                    role="img"
+                    aria-label={`${tierName(r.tierIndex)}, Division ${r.division}, ${r.points} points`}
+                    className="flex shrink-0 items-center gap-1.5"
+                  >
+                    <RankEmblem tier={tierKey(r.tierIndex)} division={r.division} sizeClass="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
+                    <span className="w-12 text-sm font-bold tabular-nums">({r.points})</span>
                   </span>
-                  <RankEmblem tier={tierKey(r.tierIndex)} division={r.division} sizeClass="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
                   </Link>
                 </li>
               );
