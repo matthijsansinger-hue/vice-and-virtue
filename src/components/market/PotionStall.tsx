@@ -233,7 +233,7 @@ export const Merchant = forwardRef<
         <img
           src={potionArt("merchant")}
           alt=""
-          width={310}
+          width={311}
           height={395}
           draggable={false}
           className="block h-28 w-auto max-w-none select-none sm:h-36 xl:h-[var(--merchant)]"

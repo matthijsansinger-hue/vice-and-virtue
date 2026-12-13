@@ -18,7 +18,7 @@ import { heading } from "@/components/ui/royal";
 // landscape screens) and <id>-phone.webp (780×1400, portrait screens). When a
 // phase's screen changes, its pictures need retaking (and ART_V bumping).
 
-const ART_V = 1;
+const ART_V = 2;
 
 const SLIDES: { id: string; title: string; line: string }[] = [
   {
