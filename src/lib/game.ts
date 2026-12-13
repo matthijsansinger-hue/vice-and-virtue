@@ -851,7 +851,8 @@ export async function buyPotion(
     | "protect"
     | "vote_reveal"
     | "iron_will"
-    | "comms",
+    | "comms"
+    | "invisibility",
   targetId?: string
 ): Promise<{ ok: boolean; camp?: string; vices?: number; virtues?: number; error?: string }> {
   const { data } = await supabase.rpc("buy_potion", {

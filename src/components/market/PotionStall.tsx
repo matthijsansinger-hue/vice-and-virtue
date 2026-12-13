@@ -1,9 +1,8 @@
 "use client";
 
-import { forwardRef, type ReactNode } from "react";
-import { DrawnCharacter } from "@/components/CharacterAvatar";
+import { forwardRef, type CSSProperties, type ReactNode } from "react";
 import { heading } from "@/components/ui/royal";
-import type { CharacterConfig } from "@/lib/character";
+import { potionArt } from "./PotionBottle";
 
 // The Market as a stall: a striped awning, a lantern-lit back wall, the
 // merchant behind the counter with his speech bubble, and shelves of bottles
@@ -18,8 +17,10 @@ import type { CharacterConfig } from "@/lib/character";
 // On a PC (xl, 1280 px+) the stall is wide and low so the whole Market fits
 // on one screen (2026-12-10, Matthijs: "on pc you dont have to scroll in the
 // potion phase anymore"): the merchant stands in a column on the left with
-// his bubble under him, the shelves hold four bottles each beside him, and
-// the bottles are a little smaller. Store.tsx puts the rest in a side column.
+// his bubble under him and the three shelves of three beside him (3×3 again
+// since 2026-12-13). The bottles and the merchant grow with the window's
+// height (--bottle, --merchant), and a tag is one low row: name and price
+// beside the button. Store.tsx puts the rest in a side column.
 
 const C = {
   stripeA: "#34316a",
@@ -37,20 +38,12 @@ const C = {
   brass: "#c9a043",
 };
 
-// The merchant: an old apothecary, bald with a long silver beard, drawn with
-// the game's own character avatars.
-export const MERCHANT: CharacterConfig = {
-  gender: "male",
-  faceShape: "round",
-  expression: "happy",
-  skin: "tan",
-  hair: "none",
-  hairColor: "silver",
-  facialHair: "long",
-  facialHairColor: "silver",
-  eyeColor: "amber",
-  outfit: "plum",
-};
+// PC sizes that follow the window's height. What isn't a bottle takes about
+// 26rem: the top bar, the awning, the counter, and each shelf's plank + tag.
+const PC_SIZES = {
+  "--bottle": "clamp(4rem, calc((100dvh - 26.5rem) / 3), 11.5rem)",
+  "--merchant": "clamp(8.5rem, 25dvh, 15rem)",
+} as CSSProperties;
 
 export function StallFrame({
   top,
@@ -65,7 +58,7 @@ export function StallFrame({
   counter: ReactNode;
 }) {
   return (
-    <div className="relative mx-auto w-full max-w-3xl xl:max-w-none">
+    <div className="relative mx-auto w-full max-w-3xl xl:max-w-none" style={PC_SIZES}>
       {/* The awning: two blues in stripes, scalloped edge, the stall's sign. */}
       <div className="relative z-10">
         <div
@@ -106,9 +99,9 @@ export function StallFrame({
       >
         <Lantern className="left-2 sm:left-4" />
         <Lantern className="right-2 sm:right-4" />
-        <div className="xl:grid xl:grid-cols-[15rem_minmax(0,1fr)] xl:items-start xl:gap-5">
+        <div className="xl:grid xl:grid-cols-[16rem_minmax(0,1fr)] xl:items-start xl:gap-6 2xl:grid-cols-[19rem_minmax(0,1fr)] 2xl:gap-10">
           {top}
-          <div className="mt-3 flex flex-col gap-1 xl:mt-0 xl:pt-4">{children}</div>
+          <div className="mt-3 flex flex-col gap-1 xl:mt-0 xl:gap-0 xl:pr-3 xl:pt-0">{children}</div>
         </div>
       </div>
 
@@ -143,27 +136,18 @@ function Lantern({ className = "" }: { className?: string }) {
   );
 }
 
-// One shelf: the bottles standing on a plank, their price tags and Buy
-// buttons hanging below it. `per` slots a shelf (three; four on a PC), each
-// slot two columns of a grid twice that wide, so a shelf with fewer bottles
-// keeps them the same width and centred.
-export function ShelfRow({
-  bottles,
-  tags,
-  per = 3,
-}: {
-  bottles: ReactNode[];
-  tags: ReactNode[];
-  per?: number;
-}) {
-  const n = bottles.length;
-  const place = (i: number) => ({ gridColumn: `${1 + (per - n) + 2 * i} / span 2` });
-  const cols = { gridTemplateColumns: `repeat(${2 * per}, minmax(0, 1fr))` };
+// One shelf: three bottles standing on a plank, lit from behind by the
+// lanterns, their price tags and Buy buttons hanging below it.
+export function ShelfRow({ bottles, tags }: { bottles: ReactNode[]; tags: ReactNode[] }) {
   return (
     <div>
-      <div className="grid items-end gap-1 sm:gap-3" style={cols}>
+      <div className="grid grid-cols-3 items-end gap-1 sm:gap-3">
         {bottles.map((b, i) => (
-          <div key={i} className="flex justify-center" style={place(i)}>
+          <div
+            key={i}
+            className="flex justify-center"
+            style={{ background: `radial-gradient(ellipse 48% 66% at 50% 56%, rgba(${C.glow},.24), transparent 74%)` }}
+          >
             {b}
           </div>
         ))}
@@ -176,18 +160,17 @@ export function ShelfRow({
           boxShadow: `inset 0 -2px 0 ${C.plankEdge}, 0 5px 8px rgba(0,0,0,.55)`,
         }}
       />
-      <div className="grid gap-1 pb-3 pt-1.5 sm:gap-3 xl:pb-2" style={cols}>
+      <div className="grid grid-cols-3 gap-1 pb-3 pt-1.5 sm:gap-3 xl:pb-1.5 xl:pt-0">
         {tags.map((t, i) => (
-          <div key={i} style={place(i)}>
-            {t}
-          </div>
+          <div key={i}>{t}</div>
         ))}
       </div>
     </div>
   );
 }
 
-// The tag under a bottle (night blue): its name and price, then its button.
+// The tag under a bottle (night blue): its name and price, then its button
+// (beside them on a PC, so the shelves stay low).
 export function PriceTag({
   name,
   price,
@@ -204,23 +187,25 @@ export function PriceTag({
       <span aria-hidden className="h-2 w-px" style={{ background: C.brass }} />
       <div
         className={
-          "w-full max-w-[9rem] rounded-md border px-1 pb-1.5 pt-1 text-center text-cream shadow-[0_3px_8px_rgba(0,0,0,.45)] sm:px-1.5 " +
+          "w-full max-w-[9rem] rounded-md border px-1 pb-1.5 pt-1 text-center text-cream shadow-[0_3px_8px_rgba(0,0,0,.45)] sm:px-1.5 xl:flex xl:max-w-[14.5rem] xl:items-center xl:justify-between xl:gap-2 xl:px-2 xl:py-1 xl:text-left " +
           (dim ? "opacity-60" : "")
         }
         style={{ background: C.panel, borderColor: "rgba(227,181,16,.35)" }}
       >
-        <p className={`text-[11px] font-semibold leading-tight tracking-[-0.02em] sm:text-[13px] sm:tracking-normal ${heading}`}>
-          {name}
-        </p>
-        <p className="mt-0.5 text-xs font-semibold">{price}</p>
-        <div className="mt-1.5">{children}</div>
+        <div className="min-w-0">
+          <p className={`text-[11px] font-semibold leading-tight tracking-[-0.02em] sm:text-[13px] sm:tracking-normal xl:text-xs 2xl:text-[13px] ${heading}`}>
+            {name}
+          </p>
+          <p className="mt-0.5 text-xs font-semibold xl:mt-0">{price}</p>
+        </div>
+        <div className="mt-1.5 xl:mt-0 xl:w-[4.25rem] xl:shrink-0 xl:text-center">{children}</div>
       </div>
     </div>
   );
 }
 
-// The merchant, behind the counter. A button: tapping him is how you get
-// someone out of the dungeon. A brass key badge shows how many are in there.
+// The merchant, behind the counter (the artist's drawing since 2026-12-13). A
+// button: tapping him is how you get someone out of the dungeon. A brass key badge shows how many are in there.
 export const Merchant = forwardRef<
   HTMLButtonElement,
   { onClick: () => void; prisoners: number; active: boolean }
@@ -244,11 +229,14 @@ export const Merchant = forwardRef<
           (active ? "drop-shadow-[0_0_12px_rgba(255,207,122,.6)]" : "")
         }
       >
-        <DrawnCharacter
-          character={MERCHANT}
-          initials="M"
-          variant="full"
-          className="h-24 w-24 sm:h-32 sm:w-32"
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={potionArt("merchant")}
+          alt=""
+          width={310}
+          height={395}
+          draggable={false}
+          className="block h-28 w-auto max-w-none select-none sm:h-36 xl:h-[var(--merchant)]"
         />
       </span>
       {/* The counter's top edge in front of him. */}
@@ -299,8 +287,9 @@ export const Bubble = forwardRef<HTMLDivElement, { children: ReactNode }>(functi
         style={{ background: C.bubble, borderColor: "rgba(227,181,16,.45)" }}
       />
       {/* On a PC a long answer (who to target, the prisoners) scrolls inside
-          the bubble, so the stall keeps its height. */}
-      <div className="relative xl:max-h-[13rem] xl:overflow-y-auto xl:pr-1">{children}</div>
+          the bubble, so the stall keeps its height; a taller window gives it
+          more room. */}
+      <div className="relative [scrollbar-color:rgba(227,181,16,.45)_transparent] [scrollbar-width:thin] xl:max-h-[clamp(9rem,calc(68dvh-15rem),26rem)] xl:overflow-y-auto xl:pr-1">{children}</div>
     </div>
   );
 });

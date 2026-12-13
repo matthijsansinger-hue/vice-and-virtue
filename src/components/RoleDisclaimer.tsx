@@ -1,6 +1,6 @@
 // A role's disclaimer (RoleDef.disclaimer): a short in-world note set under the
 // card text, wherever a role's card is shown — the role reveal, the top-bar
-// role popup, the cast popup, How to play and the hub Roles tab. Only Wrath and
+// role popup, the cast popup and the hub Roles tab. Only Wrath and
 // Love have one so far (2026-12-02): why their conversions can't touch each other.
 
 import type { RoleDef } from "@/lib/roles";

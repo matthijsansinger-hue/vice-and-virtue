@@ -6,12 +6,10 @@ import { setReady, endGameOverview } from "@/lib/game";
 import { useMajorityAdvance } from "@/lib/useMajorityAdvance";
 import type { Player, Room } from "@/lib/types";
 import { RoleIcon } from "./RoleIcon";
-import { Walkthrough } from "./Walkthrough";
 import { SoulEnergyText } from "@/components/ui/royal";
 
 // Pre-game overview screen, shown right after the host clicks Start in the
-// lobby. Plays the quick walkthrough slideshow (the same one from "How to
-// play"), then lists the specific roles in play for this game. Everyone
+// lobby. Lists the specific roles in play for this game. Everyone
 // clicks Proceed; the host's client moves the room to lore_intro once
 // everyone is ready.
 export function GameOverview({
@@ -63,11 +61,6 @@ export function GameOverview({
         <p className="mt-1 text-center text-sm text-cream/70">
           Take a moment to read what&rsquo;s ahead.
         </p>
-
-        {/* Quick walkthrough slideshow (shared with the "How to play" guide) */}
-        <div className="mt-8">
-          <Walkthrough endNote="The roles in this game are below ↓" />
-        </div>
 
         {/* Role overview — the specific roles in play this game */}
         <section className="mt-8">

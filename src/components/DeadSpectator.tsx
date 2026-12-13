@@ -27,6 +27,7 @@ type Potions = {
   mult: boolean;
   vote_reveal: boolean;
   iron_will: boolean;
+  invisibility?: boolean; // migration 161
 };
 type Secret = {
   player_id: string;
@@ -154,6 +155,7 @@ export function DeadSpectator({
     if (po.mult) parts.push("Quiz ×2");
     if (po.vote_reveal) parts.push("Vote reveal");
     if (po.iron_will) parts.push("Iron Will");
+    if (po.invisibility) parts.push("Invisibility");
     return parts;
   }
 

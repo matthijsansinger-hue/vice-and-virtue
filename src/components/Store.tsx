@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion, MotionConfig, AnimatePresence } from "framer-motion";
 import {
   heading,
@@ -58,31 +58,14 @@ type PotionDef = {
   bought?: (target: string) => string;
 };
 
-// Three shelves: harm, information, the rest. (The Quiz ×2 potion is no
-// longer sold — removed 2026-11-15 at Matthijs's request, migration 147.)
+// Three shelves of three on every screen: harm, information, the rest. (The
+// Quiz ×2 potion is no longer sold — removed 2026-11-15 at Matthijs's request,
+// migration 147.)
 const SHELVES: PotionId[][] = [
   ["kill", "hospitalise", "protect"],
   ["camp_reveal", "eye", "vote_reveal"],
-  ["comms", "iron_will"],
+  ["comms", "iron_will", "invisibility"],
 ];
-// On a PC (xl) the same bottles on two shelves of four, so the Market fits on
-// one screen.
-const WIDE_SHELVES: PotionId[][] = [
-  ["kill", "hospitalise", "protect", "camp_reveal"],
-  ["eye", "vote_reveal", "comms", "iron_will"],
-];
-const WIDE = "(min-width: 1280px)";
-function useWide(): boolean {
-  return useSyncExternalStore(
-    (cb) => {
-      const mq = window.matchMedia(WIDE);
-      mq.addEventListener("change", cb);
-      return () => mq.removeEventListener("change", cb);
-    },
-    () => window.matchMedia(WIDE).matches,
-    () => false
-  );
-}
 
 const POTIONS: Record<PotionId, PotionDef> = {
   kill: {
@@ -155,6 +138,15 @@ const POTIONS: Record<PotionId, PotionDef> = {
     fromDay: 2,
     bought: () => "Your vote counts double in this consultation.",
   },
+  // (migration 161) Its moves are left out of the "What happened" map.
+  invisibility: {
+    id: "invisibility",
+    name: "Invisibility",
+    cost: 50,
+    blurb: "When you use your ability, nobody sees you move on the map.",
+    timing: "In the next role action.",
+    bought: () => "In the next role action, nobody sees you move on the map.",
+  },
 };
 
 type Armed = {
@@ -165,6 +157,7 @@ type Armed = {
   vote_reveal: boolean;
   iron_will: boolean;
   comms: boolean;
+  invisibility: boolean;
 };
 const NO_ARMED: Armed = {
   minigame_mult: false,
@@ -174,6 +167,7 @@ const NO_ARMED: Armed = {
   vote_reveal: false,
   iron_will: false,
   comms: false,
+  invisibility: false,
 };
 // (Armed still carries minigame_mult — the server reports it, Gambling can
 // set it — but no bottle is that potion any more.)
@@ -203,8 +197,6 @@ export function Store({
   const [armed, setArmed] = useState<Armed>(NO_ARMED);
   const [busy, setBusy] = useState<PotionId | null>(null);
   const [talk, setTalkState] = useState<Talk>({ kind: "hello" });
-  // A PC-wide screen: the wide stall (two shelves of four).
-  const wide = useWide();
   const bubbleRef = useRef<HTMLDivElement>(null);
   // Camps revealed so far this store (camp-reveal is repeatable).
   const [revealed, setRevealed] = useState<{ name: string; camp: string }[]>([]);
@@ -267,6 +259,7 @@ export function Store({
         vote_reveal: d.vote_reveal ?? false,
         iron_will: d.iron_will ?? false,
         comms: d.comms ?? false,
+        invisibility: d.invisibility ?? false,
       });
     });
     return () => {
@@ -553,7 +546,7 @@ export function Store({
         }
       >
         <span className="block transition-transform duration-200 motion-safe:group-hover:-translate-y-1">
-          <PotionBottle id={id} className="h-[4.5rem] w-14 sm:h-24 sm:w-[4.5rem] xl:h-20 xl:w-[3.75rem]" />
+          <PotionBottle id={id} className="h-[5.25rem] sm:h-28 xl:h-[var(--bottle)]" />
         </span>
         {isArmed && (
           <span
@@ -567,7 +560,7 @@ export function Store({
     );
 
     const button = lockedRound ? (
-      <span className="block rounded-md border border-cream/25 py-1 text-[11px] font-semibold text-cream/70">
+      <span className="block rounded-md border border-cream/25 py-1 text-[11px] font-semibold leading-tight text-cream/70">
         From round {potion.fromDay}
       </span>
     ) : isArmed ? (
@@ -585,7 +578,7 @@ export function Store({
         aria-label={`Buy ${potion.name} for ${potion.cost} Soul Energy`}
         className={`w-full cursor-pointer rounded-md bg-gold py-1 text-sm font-semibold text-home-bg shadow-[0_1px_0_#8a6a08,0_2px_6px_rgba(0,0,0,.35)] transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cream disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100 ${heading}`}
       >
-        {isBusy ? "Buying…" : picking ? "Choose…" : "Buy"}
+        {isBusy ? "Buying" : picking ? "Choose" : "Buy"}
       </button>
     );
 
@@ -626,7 +619,7 @@ export function Store({
         {/* Phones and narrow windows: one column. A PC (xl): the stall on the
             left, everything else in a column beside it, so nothing scrolls. */}
         <motion.div
-          className="w-full max-w-3xl xl:grid xl:max-w-6xl xl:grid-cols-[minmax(0,1fr)_17rem] xl:grid-rows-[auto_1fr] xl:items-start xl:gap-x-6"
+          className="w-full max-w-3xl xl:grid xl:max-w-7xl xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:max-w-[90rem] xl:grid-rows-[auto_1fr] xl:items-start xl:gap-x-6"
           initial="hidden"
           animate="show"
           variants={staggerContainer}
@@ -652,7 +645,7 @@ export function Store({
           <motion.div variants={fadeUp} className="mt-4 xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:mt-0">
             <StallFrame
               top={
-                <div className="flex items-start gap-3 pt-6 sm:gap-5 xl:flex-col xl:items-center xl:gap-4 xl:pt-4">
+                <div className="flex items-start gap-3 pt-6 sm:gap-5 xl:flex-col xl:items-center xl:gap-4 xl:pt-[5dvh]">
                   <Merchant
                     onClick={() => say({ kind: "prison" })}
                     prisoners={prisoners.length}
@@ -667,15 +660,10 @@ export function Store({
                 </p>
               }
             >
-              {(wide ? WIDE_SHELVES : SHELVES).map((row, i) => {
+              {SHELVES.map((row, i) => {
                 const slots = row.map(slot);
                 return (
-                  <ShelfRow
-                    key={i}
-                    per={wide ? 4 : 3}
-                    bottles={slots.map((s) => s.bottle)}
-                    tags={slots.map((s) => s.tag)}
-                  />
+                  <ShelfRow key={i} bottles={slots.map((s) => s.bottle)} tags={slots.map((s) => s.tag)} />
                 );
               })}
             </StallFrame>

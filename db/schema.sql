@@ -3264,6 +3264,8 @@ grant execute on function reveal_all_roles(uuid) to anon, authenticated;
 -- the first time the role becomes vice_worshipper / virtue_seeker, for the
 -- game-over reveal above. Cleared when the role goes back to null (a deal).
 alter table player_secrets add column if not exists original_role text;
+-- (migration 161) The day an Invisibility potion covers.
+alter table player_secrets add column if not exists potion_invisible_day integer;
 
 create or replace function vv_keep_original_role()
 returns trigger
@@ -4138,6 +4140,7 @@ begin
     when 'minigame_mult' then 60
     when 'iron_will'     then 200
     when 'comms'         then 100
+    when 'invisibility'  then 50
     else null end;
   if v_cost is null then
     return jsonb_build_object('ok', false, 'error', 'unknown_potion');
@@ -4201,6 +4204,22 @@ begin
       return jsonb_build_object('ok', false, 'error', 'already_bought');
     end if;
     update player_secrets set potion_comms = true
+    where player_id = p_player_id;
+    update players set soul_energy = soul_energy - v_cost
+    where id = p_player_id;
+    return jsonb_build_object('ok', true);
+  end if;
+
+  -- Invisibility (migration 161, arm once): in the NEXT role action nobody
+  -- sees you walk on the "What happened" map. Stored as the day it covers, so
+  -- nothing has to clear it.
+  if p_potion = 'invisibility' then
+    select coalesce(potion_invisible_day > v_day, false) into v_armed
+    from player_secrets where player_id = p_player_id;
+    if v_armed then
+      return jsonb_build_object('ok', false, 'error', 'already_bought');
+    end if;
+    update player_secrets set potion_invisible_day = v_day + 1
     where player_id = p_player_id;
     update players set soul_energy = soul_energy - v_cost
     where id = p_player_id;
@@ -4438,9 +4457,14 @@ as $$
     'hospitalise',   potion_hosp_target is not null,
     'vote_reveal',   coalesce(potion_vote_reveal, false),
     'iron_will',     coalesce(potion_iron_will, false),
-    'comms',         coalesce(potion_comms, false)
+    'comms',         coalesce(potion_comms, false),
+    -- (161) Bought in this Market, for the next role action.
+    'invisibility',  coalesce(s.potion_invisible_day > r.day, false)
   )
-  from player_secrets where player_id = p_player_id;
+  from player_secrets s
+  join players p on p.id = s.player_id
+  join rooms r on r.id = p.room_id
+  where s.player_id = p_player_id;
 $$;
 -- Internal: only the gated wrapper below may call this.
 revoke all on function my_potions_impl(uuid) from public, anon, authenticated;
@@ -4965,10 +4989,11 @@ declare
   v_dead boolean;
   v_user uuid;
   v_hosted boolean;
+  v_day integer;
   v_players jsonb;
 begin
-  select p.room_id, p.dead, p.user_id, coalesce(r.server_hosted, false)
-    into v_room, v_dead, v_user, v_hosted
+  select p.room_id, p.dead, p.user_id, coalesce(r.server_hosted, false), r.day
+    into v_room, v_dead, v_user, v_hosted, v_day
     from players p join rooms r on r.id = p.room_id
    where p.id = p_player_id;
   if v_room is null or not coalesce(v_dead, false) then
@@ -4990,7 +5015,8 @@ begin
       'protect', coalesce(s.potion_protect, false),
       'mult', coalesce(s.potion_minigame_mult, false),
       'vote_reveal', coalesce(s.potion_vote_reveal, false),
-      'iron_will', coalesce(s.potion_iron_will, false)
+      'iron_will', coalesce(s.potion_iron_will, false),
+      'invisibility', coalesce(s.potion_invisible_day > v_day, false)
     )
   ) order by p.created_at), '[]'::jsonb)
   into v_players

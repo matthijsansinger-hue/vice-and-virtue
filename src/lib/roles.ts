@@ -41,7 +41,7 @@ export type RoleDef = {
   roleClass?: RoleClass;
   // Filler roles (Vice Worshipper / Virtue Seeker) still play, but they belong
   // to no class: they fill seats once every class has been dealt. Hidden from
-  // the hub Roles collection; still documented in How to play.
+  // the hub Roles collection.
   filler?: boolean;
   // Wrath and Love can't convert these: since 2026-12-02 only each other
   // (migration 152; it used to be the four old S-tier roles, Murder and

@@ -756,7 +756,7 @@ export function Outreach({
                     </span>
                     <span>Back</span>
                   </button>
-                  <span className="min-w-0 flex-1 truncate font-semibold">
+                  <span className="min-w-0 flex-1 truncate font-semibold text-outreach-outline">
                     {inkNo ? (
                       <InkName n={inkNo.get(activePartner.id) ?? 0} />
                     ) : (
@@ -858,7 +858,7 @@ export function Outreach({
                       }}
                       disabled={!canSendToActive}
                       placeholder={!canSendToActive ? cantSendReason : "Type a message…"}
-                      className="flex-1 rounded-lg border border-outreach-outline/40 bg-cream px-3 py-2 text-outreach-outline placeholder:text-outreach-outline/40 focus:outline-none focus:ring-2 focus:ring-outreach-outline disabled:opacity-60"
+                      className="w-0 min-w-0 flex-1 rounded-lg border border-outreach-outline/40 bg-cream px-3 py-2 text-outreach-outline placeholder:text-outreach-outline/40 focus:outline-none focus:ring-2 focus:ring-outreach-outline disabled:opacity-60"
                     />
                     <button
                       onClick={send}
@@ -990,7 +990,7 @@ function BroadcastPanel({
               }}
               disabled={left === 0}
               placeholder={left === 0 ? "You've used all your characters." : "Speak to everyone…"}
-              className="flex-1 rounded-lg border border-outreach-outline/40 bg-cream px-3 py-2 text-outreach-outline placeholder:text-outreach-outline/40 focus:outline-none focus:ring-2 focus:ring-outreach-outline disabled:opacity-60"
+              className="w-0 min-w-0 flex-1 rounded-lg border border-outreach-outline/40 bg-cream px-3 py-2 text-outreach-outline placeholder:text-outreach-outline/40 focus:outline-none focus:ring-2 focus:ring-outreach-outline disabled:opacity-60"
             />
             <button
               onClick={send}

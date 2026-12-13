@@ -26,6 +26,8 @@ import type { EventSummaryEntry, Player, Room } from "@/lib/types";
 //      stays a puzzle;
 //   2. what came of it, where they stand: the killed fall grey (a skull), the
 //      hospitalised get the red cross, the freed lose their bars.
+// Someone who drank an Invisibility potion in the last Market never walks: the
+// server leaves their moves out (role_moves_today, migration 161).
 // Only public outcomes show (the night's deaths, hospitalisations and
 // freeings — the same list as below the map); swaps, conversions, bombs,
 // protection and the like stay hidden. Envy's swap included: everyone shows
@@ -237,6 +239,7 @@ export function RoleMovesMap({
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
         <p className="text-xs text-cream/70">
           Whoever used an ability on someone walks over to them, in the order they used it.
+          An Invisibility potion hides it.
         </p>
         <button
           type="button"

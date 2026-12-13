@@ -90,7 +90,7 @@ import {
 } from "@/lib/economy";
 import { getMyRanked, formatRank, type RankedState } from "@/lib/ranked";
 import { ROLES, ROLE_CLASSES, CLASS_PAIRS, type RoleDef } from "@/lib/roles";
-import { RulesGuide } from "@/components/RulesGuide";
+import { HowToPlay } from "@/components/HowToPlay";
 import { RoleIcon } from "@/components/RoleIcon";
 import { Banner } from "@/components/Banner";
 import { BannerArt } from "@/components/CampBanner";
@@ -850,7 +850,7 @@ export default function HomePage() {
             <SettingsRow
               Icon={IconHelp}
               title="How to play"
-              note="The rules, every role and how a day works."
+              note="A game in pictures."
               onClick={() => {
                 setModal(null);
                 setShowRules(true);
@@ -960,7 +960,7 @@ export default function HomePage() {
         </Overlay>
       )}
 
-      {showRules && <RulesGuide onClose={() => setShowRules(false)} />}
+      {showRules && <HowToPlay onClose={() => setShowRules(false)} />}
       {showPass && (
         <BattlePass
           econ={econ}
@@ -1188,7 +1188,7 @@ function RolesSection({
   const [unlockError, setUnlockError] = useState<string | null>(null);
   // Camp roles for the owned/locked split. Anomalies get their own row, and
   // FILLERS (Vice Worshipper / Virtue Seeker) are excluded entirely: they
-  // belong to no class, aren't unlockable, and are documented in How to play.
+  // belong to no class and aren't unlockable.
   const all = Object.values(ROLES).filter((r) => !r.anomaly && !r.filler);
   // Anomaly roles (the Wandering Soul, more later) — shown as their own row of
   // icon badges beneath the camps.
