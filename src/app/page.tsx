@@ -71,6 +71,7 @@ import {
   setStoredPlayerName,
 } from "@/lib/player";
 import { useAuth } from "@/lib/useAuth";
+import { useFirstHowToPlay } from "@/lib/firstHowToPlay";
 import { signOut } from "@/lib/auth";
 import { awardAchievement } from "@/lib/achievements";
 import { getUserStats } from "@/lib/stats";
@@ -132,6 +133,8 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
 
   const [showRules, setShowRules] = useState(false);
+  // A new account sees How to play once by itself, before anything else.
+  const firstHowToPlay = useFirstHowToPlay();
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showPass, setShowPass] = useState(false);
   const [modal, setModal] = useState<
@@ -765,7 +768,7 @@ export default function HomePage() {
       {/* Soul Fragments — forced full-screen cinematic: whenever you hold any
           unopened fragment it takes over the screen (idle shard → tap → shatter
           → rarity wash → reward), and stays until every fragment is opened. */}
-      {showFragments && econ && (
+      {showFragments && econ && !firstHowToPlay.open && (
         <SoulFragmentReveal
           remaining={econ.unopened_shards}
           openOne={openSoulShard}
@@ -859,7 +862,7 @@ export default function HomePage() {
             <SettingsRow
               Icon={IconMedal}
               title="Leaderboard"
-              note="The top players by wins."
+              note="The highest ranked players."
               onClick={() => {
                 setModal(null);
                 setShowLeaderboard(true);
@@ -960,7 +963,14 @@ export default function HomePage() {
         </Overlay>
       )}
 
-      {showRules && <HowToPlay onClose={() => setShowRules(false)} />}
+      {(showRules || firstHowToPlay.open) && (
+        <HowToPlay
+          onClose={() => {
+            setShowRules(false);
+            if (firstHowToPlay.open) firstHowToPlay.close();
+          }}
+        />
+      )}
       {showPass && (
         <BattlePass
           econ={econ}

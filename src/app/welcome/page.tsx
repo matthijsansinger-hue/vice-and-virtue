@@ -6,15 +6,19 @@ import { useRouter } from "next/navigation";
 import { motion, MotionConfig } from "framer-motion";
 import { heading } from "@/components/ui/royal";
 import { useAuth } from "@/lib/useAuth";
+import { useFirstHowToPlay } from "@/lib/firstHowToPlay";
+import { HowToPlay } from "@/components/HowToPlay";
 
 // Landing page after a player clicks the email confirmation link. The
 // Supabase client picks up the session from the URL automatically (so
 // they arrive already signed in); we just show a friendly "you're in"
 // state. If the session never establishes (e.g. an expired/used link),
-// we fall back to a "please log in" message.
+// we fall back to a "please log in" message. A new account gets the How to play
+// slideshow over it first.
 export default function WelcomePage() {
   const router = useRouter();
   const { profile, loading } = useAuth();
+  const firstHowToPlay = useFirstHowToPlay();
   // Give the client a moment to process the confirmation tokens in the
   // URL before deciding the link didn't work.
   const [waited, setWaited] = useState(false);
@@ -98,6 +102,7 @@ export default function WelcomePage() {
         </motion.div>
       )}
     </main>
+    {firstHowToPlay.open && <HowToPlay onClose={firstHowToPlay.close} />}
     </MotionConfig>
   );
 }

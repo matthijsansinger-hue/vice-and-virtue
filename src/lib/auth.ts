@@ -14,6 +14,10 @@ import type { Profile } from "./types";
 // names readable and avoids spaces that would break "1. Alex" indexing.
 const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 
+// Put on a new account so How to play opens by itself the first time it's
+// signed in (lib/firstHowToPlay.ts).
+const HOW_TO_PLAY_PENDING = { how_to_play: "pending" };
+
 export function validateUsername(username: string): string | null {
   if (!USERNAME_RE.test(username)) {
     return "Username must be 3–20 letters, numbers, or underscores.";
@@ -56,8 +60,9 @@ export async function signUp(args: {
     email: args.email.trim(),
     password: args.password,
     options: {
-      // The username the trigger reads to build the profile row.
-      data: { username },
+      // The username the trigger reads to build the profile row, and the note
+      // that How to play opens by itself once they're in.
+      data: { username, ...HOW_TO_PLAY_PENDING },
       // After the user clicks the confirmation link, Supabase redirects
       // to /welcome; the client picks up the session from the URL there
       // and shows a "you're in" welcome state.
@@ -180,6 +185,10 @@ export async function setUsername(username: string): Promise<void> {
             : "Could not set that username. Please try again."
     );
   }
+
+  // The account is made now: How to play opens by itself, like after a web
+  // sign-up. Never worth failing the sign-up over.
+  await supabase.auth.updateUser({ data: HOW_TO_PLAY_PENDING }).catch(() => {});
 
   // Same analytics as a web sign-up: identify by UUID only, count the account.
   const {

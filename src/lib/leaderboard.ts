@@ -1,5 +1,11 @@
-// Worldwide leaderboard — the players with the most wins. Aggregated by the
-// `leaderboard_top_wins` Postgres function (db/040) so it's one cheap query.
+// Worldwide leaderboard: the highest ranked players (Matthijs, 2026-12-13: "not
+// the total amount of wins is shown, but the person with the highest rank +
+// elo"). The order is the ranked ladder's: tier, then division, then points.
+// Only accounts that have played a ranked match are on it; everyone starts at
+// Earthen, Division 3 with 0 points, which says nothing yet.
+//
+// Both tables are readable by everyone, so this needs no database function (the
+// old `leaderboard_top_wins`, db/040, is unused now).
 
 import { supabase } from "./supabase";
 import { normalizeCharacter, randomCharacter, type CharacterConfig } from "./character";
@@ -11,21 +17,54 @@ export type LeaderboardEntry = {
   featured_badges: string[];
   name_color: string | null; // equipped name-color tier id (or null)
   banner_color: string | null; // equipped banner-color tier id (or null)
-  wins: number;
+  place: number; // 1 = the top; players with the same rank and points share a place
+  tierIndex: number; // 0 Earthen .. 4 Divine
+  division: number; // 1 (top) .. 3 (bottom)
+  points: number; // 0..100 within the division
 };
 
 export async function getLeaderboard(limit = 10): Promise<LeaderboardEntry[]> {
-  const { data, error } = await supabase.rpc("leaderboard_top_wins", {
-    p_limit: limit,
-  });
+  const { data: ranks, error } = await supabase
+    .from("account_ranked")
+    .select("user_id, tier_index, division, points")
+    .gt("games", 0)
+    .order("tier_index", { ascending: false })
+    .order("division", { ascending: true })
+    .order("points", { ascending: false })
+    // Same rank and points: a fixed order, so the list doesn't shuffle.
+    .order("wins", { ascending: false })
+    .order("created_at", { ascending: true })
+    .limit(limit);
   if (error) throw error;
-  return ((data as LeaderboardEntry[] | null) ?? []).map((r) => ({
-    user_id: r.user_id,
-    username: r.username,
-    appearance: r.appearance ? normalizeCharacter(r.appearance) : randomCharacter(r.user_id),
-    featured_badges: r.featured_badges ?? [],
-    name_color: r.name_color ?? null,
-    banner_color: r.banner_color ?? null,
-    wins: Number(r.wins), // count() comes back as bigint
-  }));
+  if (!ranks || ranks.length === 0) return [];
+
+  const { data: profiles, error: profilesError } = await supabase
+    .from("profiles")
+    .select("id, username, appearance, featured_badges, name_color, banner_color")
+    .in("id", ranks.map((r) => r.user_id));
+  if (profilesError) throw profilesError;
+  const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]));
+
+  const entries: LeaderboardEntry[] = [];
+  for (const r of ranks) {
+    const p = byId.get(r.user_id);
+    if (!p) continue;
+    const prev = entries[entries.length - 1];
+    const points = Number(r.points); // numeric: steps of 2.5
+    const tied =
+      prev && prev.tierIndex === r.tier_index && prev.division === r.division && prev.points === points;
+    entries.push({
+      user_id: r.user_id,
+      username: p.username,
+      appearance: p.appearance ? normalizeCharacter(p.appearance) : randomCharacter(r.user_id),
+      featured_badges: p.featured_badges ?? [],
+      name_color: p.name_color ?? null,
+      banner_color: p.banner_color ?? null,
+      place: tied ? prev.place : entries.length + 1,
+      tierIndex: r.tier_index,
+      division: r.division,
+      points,
+    });
+  }
+  return entries;
 }
