@@ -4,7 +4,7 @@ import { useState, type ComponentType, type ReactNode } from "react";
 import type { Player, Room } from "@/lib/types";
 import { CostLine } from "@/components/abilities/ui";
 import { heading } from "@/components/ui/royal";
-import { useAbilityAnimation } from "@/components/animations/AnimationProvider";
+import { useRolePortrait } from "@/components/RolePortrait";
 import { displayedName } from "@/lib/swaps";
 import { CastleMap } from "./CastleMap";
 import { MapRoleButton } from "./MapTargetAbility";
@@ -35,7 +35,6 @@ export type MapMultiRole = {
   outcome: (names: string, n: number) => string;
   // Once acted, when this device doesn't know whom.
   actedLine: string;
-  clip: string | null;
 };
 
 const list = (names: string[]) =>
@@ -73,7 +72,7 @@ export function MapMultiPick({
   const [sealed, setSealed] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { play } = useAbilityAnimation();
+  const showRole = useRolePortrait();
 
   const acted = myPlayer.acted_this_day;
   const se = myPlayer.soul_energy;
@@ -107,7 +106,7 @@ export function MapMultiPick({
         return;
       }
       setSealed(selected);
-      await play(role.clip);
+      await showRole(myPlayer.role);
     } catch {
       setError("That didn't go through. Try again.");
     } finally {

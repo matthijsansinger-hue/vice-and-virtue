@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { gmFreePrisoner } from "@/lib/game";
 import type { Player } from "@/lib/types";
-import { useAbilityAnimation } from "@/components/animations/AnimationProvider";
-import { clipForAbility } from "@/lib/animations/abilityClips";
+import { useRolePortrait } from "@/components/RolePortrait";
 import { AbilityPanel, ParchmentCard, CostLine, TargetList } from "./ui";
 
 const COST = 100;
@@ -34,7 +33,7 @@ export function GameMasterAction({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [freed, setFreed] = useState<string | null>(null);
-  const { play } = useAbilityAnimation();
+  const showRole = useRolePortrait();
 
   const canAfford = myPlayer.soul_energy >= COST;
   // Everyone who started keeps their seat (dead and imprisoned included), so
@@ -63,7 +62,7 @@ export function GameMasterAction({
         return;
       }
       setFreed(id);
-      await play(clipForAbility("game_master"));
+      await showRole("game_master");
     } catch {
       setError("Couldn't do that. Try again.");
     } finally {

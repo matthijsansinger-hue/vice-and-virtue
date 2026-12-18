@@ -627,3 +627,48 @@ body {
       rgba(0, 0, 0, 0.5) 100%
     );
 }
+
+/* The gold range slider (the music level in Settings). `--fill` (a %) is how far
+   the gold runs; the thumb is big enough for a finger. */
+.gold-slider {
+  appearance: none;
+  height: 1.75rem;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.gold-slider::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgb(227 181 16 / 0.45);
+  background: linear-gradient(to right, #e3b510 var(--fill, 50%), rgb(0 0 0 / 0.4) var(--fill, 50%));
+}
+.gold-slider::-moz-range-track {
+  height: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgb(227 181 16 / 0.45);
+  background: linear-gradient(to right, #e3b510 var(--fill, 50%), rgb(0 0 0 / 0.4) var(--fill, 50%));
+}
+.gold-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-top: calc((0.5rem - 2px - 1.35rem) / 2);
+  border-radius: 999px;
+  border: 2px solid #4e3624;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #e3b510 60%, #b98d0a);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.5);
+}
+.gold-slider::-moz-range-thumb {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  border: 2px solid #4e3624;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #e3b510 60%, #b98d0a);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.5);
+}
+.gold-slider:focus-visible {
+  outline: 2px solid #ffefc5;
+  outline-offset: 2px;
+  border-radius: 999px;
+}

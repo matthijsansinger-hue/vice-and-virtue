@@ -5,7 +5,7 @@ import { queueAction } from "@/lib/game";
 import type { Player, Room } from "@/lib/types";
 import { CostLine } from "@/components/abilities/ui";
 import { heading, SoulCost } from "@/components/ui/royal";
-import { useAbilityAnimation } from "@/components/animations/AnimationProvider";
+import { useRolePortrait } from "@/components/RolePortrait";
 import { displayedName } from "@/lib/swaps";
 import { CastleMap } from "./CastleMap";
 import type { ToolIconProps } from "./tools";
@@ -42,7 +42,6 @@ export type MapAction = {
   action?: Parameters<typeof queueAction>[3];
   // …an instant one runs its own server call instead.
   perform?: (me: Player, target: Player, name: string) => Promise<MapTargetResult>;
-  clip: string | null;
   // What will happen (queued) or happened (instant), once done.
   outcome: (name: string) => string;
 };
@@ -105,7 +104,7 @@ export function MapTargetAbility({
   // A failed attempt's explanation, and the players it ruled out.
   const [note, setNote] = useState<string | null>(null);
   const [avoid, setAvoid] = useState<string[]>([]);
-  const { play } = useAbilityAnimation();
+  const showRole = useRolePortrait();
   const { Icon } = role;
 
   const acted = myPlayer.acted_this_day;
@@ -152,7 +151,7 @@ export function MapTargetAbility({
       }
       setNote(null);
       setPicked({ id: p.id, action: i });
-      await play(a.clip);
+      await showRole(myPlayer.role);
     } finally {
       setBusy(false);
     }

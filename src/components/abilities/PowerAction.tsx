@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { Player } from "@/lib/types";
+import { useRolePortrait } from "@/components/RolePortrait";
 
 // Role abilities bought for one day in the role phase (migration 142:
 // use_power). Diligence, Truthfulness and Justice act in the courtroom; Pride's
@@ -50,6 +51,7 @@ export function PowerAction({
   options: PowerOption[];
   note?: string; // e.g. a passive ability
 }) {
+  const showRole = useRolePortrait();
   const [busy, setBusy] = useState(false);
   const [bought, setBought] = useState<PowerOption | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,8 +62,10 @@ export function PowerAction({
     setError(null);
     try {
       const res = await buyPower(myPlayer.id, o.power);
-      if (res.ok) setBought(o);
-      else setError(REASONS[res.reason ?? ""] ?? "That didn't work — try again.");
+      if (res.ok) {
+        setBought(o);
+        await showRole(myPlayer.role);
+      } else setError(REASONS[res.reason ?? ""] ?? "That didn't work — try again.");
     } finally {
       setBusy(false);
     }

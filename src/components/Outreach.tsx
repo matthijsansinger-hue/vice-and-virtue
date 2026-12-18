@@ -22,6 +22,9 @@ import { useReportedIds , isSilenced } from "@/lib/reports";
 import { BlockedStrip } from "./BlockedStrip";
 import { DeadChat } from "./DeadChat";
 import { InkName } from "./InkName";
+import { characterArt, characterPaper } from "./CharacterAvatar";
+import { usePlayerCharacters } from "@/lib/usePlayerCharacters";
+import type { CharacterConfig } from "@/lib/character";
 import {
   CastleMap,
   COURTYARD_VIEW,
@@ -146,6 +149,9 @@ export function Outreach({
   const notificationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
+
+  // Who you're talking to stands behind the chat, full body.
+  const characters = usePlayerCharacters(players);
 
   const isHost = myPlayer?.is_host ?? false;
   const { blocked, block } = useBlockedIds(room.id);
@@ -418,6 +424,10 @@ export function Outreach({
     ? players.find((p) => p.id === activePartnerId) ?? null
     : null;
 
+  // Under an Envy swap that's the person the row shows (shown_as), like on the
+  // map. Not while tormented: you can't see who anyone is.
+  const partnerCharacter =
+    activePartner && !inkNo ? characters[activePartner.shown_as ?? activePartner.id] ?? null : null;
   const threadMessages = activePartner
     ? allMessages.filter(
         (m) =>
@@ -791,31 +801,49 @@ export function Outreach({
                   </span>
                 </header>
 
-                {/* Thread messages. */}
-                <ul
-                  ref={threadScrollRef}
-                  className="flex h-[55vh] flex-col gap-2 overflow-y-auto px-4 py-4 lg:h-[26rem]"
+                {/* The person you're talking to, full body, with the messages
+                    over them. On a PC it takes the height the window has left. */}
+                <div
+                  className={
+                    "relative h-[55vh] overflow-hidden " +
+                    (activePartner.is_bot || showSentences
+                      ? "lg:h-[clamp(18rem,calc(100dvh-31rem),42rem)]"
+                      : "lg:h-[clamp(18rem,calc(100dvh-20rem),42rem)]")
+                  }
                 >
-                  {threadMessages.map((m) => {
-                    const mine = m.sender_id === myPlayer?.id;
-                    return (
-                      <motion.li
-                        key={m.id}
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.2, ease: "easeOut" }}
-                        className={
-                          "max-w-[80%] rounded-2xl px-3 py-2 text-sm break-words shadow-[0_2px_6px_rgba(0,0,0,.15)] " +
-                          (mine
-                            ? "self-end rounded-br-sm bg-outreach-outline text-cream"
-                            : "self-start rounded-bl-sm border border-outreach-outline/25 bg-cream text-outreach-outline")
-                        }
-                      >
-                        {messageText(m)}
-                      </motion.li>
-                    );
-                  })}
-                </ul>
+                  {partnerCharacter && <ChatPartner character={partnerCharacter} />}
+                  {/* Thread messages: from the bottom up, and never over the face. */}
+                  <ul
+                    ref={threadScrollRef}
+                    className={
+                      "absolute inset-x-0 bottom-0 flex flex-col gap-2 overflow-y-auto px-4 pb-4 pt-6[scrollbar-color:#73533399_transparent] [scrollbar-width:thin] " +
+                      (partnerCharacter
+                        ? "top-[30%] [mask-image:linear-gradient(to_bottom,transparent,#000_1.5rem)]"
+                        : "top-0")
+                    }
+                  >
+                    <li aria-hidden className="mt-auto" />
+                    {threadMessages.map((m) => {
+                      const mine = m.sender_id === myPlayer?.id;
+                      return (
+                        <motion.li
+                          key={m.id}
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.2, ease: "easeOut" }}
+                          className={
+                            "max-w-[80%] rounded-2xl px-3 py-2 text-sm break-words shadow-[0_2px_6px_rgba(0,0,0,.15)] " +
+                            (mine
+                              ? "self-end rounded-br-sm bg-outreach-outline text-cream"
+                              : "self-start rounded-bl-sm border border-outreach-outline/25 bg-cream text-outreach-outline")
+                          }
+                        >
+                          {messageText(m)}
+                        </motion.li>
+                      );
+                    })}
+                  </ul>
+                </div>
 
                 {/* Input: free text and/or premade sentences (migration 129).
                     A bot only understands sentences, so with a bot the picker
@@ -892,6 +920,23 @@ export function Outreach({
       </motion.div>
     </main>
     </MotionConfig>
+  );
+}
+
+// The other player's full-body drawing, filling the chat: the figure stands from
+// top to bottom (the drawing's empty margins fall outside) and its plain
+// background runs on to the sides.
+function ChatPartner({ character }: { character: CharacterConfig }) {
+  return (
+    <div aria-hidden className="absolute inset-0" style={{ background: characterPaper(character) }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={characterArt(character, "full")}
+        alt=""
+        draggable={false}
+        className="absolute left-1/2 top-[-14.5%] h-[124%] w-auto max-w-none -translate-x-1/2 select-none"
+      />
+    </div>
   );
 }
 

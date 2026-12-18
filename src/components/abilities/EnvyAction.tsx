@@ -1,7 +1,6 @@
 "use client";
 
 import type { Player, Room } from "@/lib/types";
-import { clipForAbility } from "@/lib/animations/abilityClips";
 import { MapTargetAbility, type MapTargetRole } from "@/components/castle/MapTargetAbility";
 import { MASK_CURSOR, MaskIcon } from "@/components/castle/tools";
 
@@ -23,7 +22,6 @@ const ENVY: MapTargetRole = {
       actionLabel: (name) => `Swap identities with ${name}`,
       cost: 100,
       action: "envy_swap",
-      clip: clipForAbility("envy"),
       outcome: (name) => `You'll swap identities with ${name} for this round.`,
     },
   ],

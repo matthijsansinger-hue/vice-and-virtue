@@ -2,7 +2,6 @@
 
 import { giftSoulEnergy, grantExtraLife } from "@/lib/game";
 import type { Player, Room } from "@/lib/types";
-import { clipForAbility } from "@/lib/animations/abilityClips";
 import { MapTargetAbility, type MapTargetRole } from "@/components/castle/MapTargetAbility";
 import { GIFT_CURSOR, GiftIcon } from "@/components/castle/tools";
 
@@ -25,7 +24,6 @@ const GENEROSITY: MapTargetRole = {
       actionLabel: (name) => `Gift ${name} 100 Soul Energy`,
       hint: "They get 100 Soul Energy.",
       cost: 100,
-      clip: clipForAbility("generosity"),
       perform: async (me, target) =>
         (await giftSoulEnergy(me.id, target.id))
           ? { ok: true }
@@ -38,7 +36,6 @@ const GENEROSITY: MapTargetRole = {
       actionLabel: (name) => `Grant ${name} an extra life`,
       hint: "It absorbs one future kill or hospitalisation.",
       cost: 200,
-      clip: clipForAbility("generosity", "life"),
       perform: async (me, target) =>
         (await grantExtraLife(me.id, target.id))
           ? { ok: true }

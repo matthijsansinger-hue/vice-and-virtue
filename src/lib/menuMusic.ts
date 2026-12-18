@@ -11,22 +11,38 @@
 // tapped something, so the hub tries on arrival and again on the first tap
 // or key press. preload="none": nothing downloads until it should play.
 //
-// The player can turn it off in Settings (MUSIC_PREF_KEY = "off").
+// The player sets the level in Settings, 0 to 100 (2026-12-18; it was an on/off
+// switch). 0 stops the song.
 
 import { useEffect } from "react";
 import { audioContext } from "./sound";
 import { useStoredString } from "./useStoredString";
 
-export const MUSIC_PREF_KEY = "vv_music"; // "off" = muted; anything else = on
+// "0".."100"; "off" / "on" are what the old switch saved.
+export const MUSIC_PREF_KEY = "vv_music";
+const DEFAULT_LEVEL = 50;
 
 const SRC = "/music/main-menu.mp3?v=1";
-const VOLUME = 0.35;
 const FADE_IN_S = 1.5;
 const FADE_OUT_S = 0.4;
+const SLIDE_S = 0.08; // follows the slider, without clicks
 
 let audio: HTMLAudioElement | null = null;
 let gain: GainNode | null = null; // null → no Web Audio; fall back to audio.volume
 let pauseTimer: ReturnType<typeof setTimeout> | null = null;
+let volume = volumeOf(DEFAULT_LEVEL); // the level the song plays at
+
+// Slider level (0-100) -> gain. Curved, because ears aren't linear: 100 is the
+// file at full volume and 50 is 0.35, how loud the song always was.
+function volumeOf(level: number): number {
+  return Math.pow(Math.max(0, Math.min(100, level)) / 100, 1.5);
+}
+
+function parseLevel(pref: string | null): number {
+  if (pref === "off") return 0;
+  const n = pref === null || pref === "" ? NaN : Number(pref);
+  return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : DEFAULT_LEVEL;
+}
 
 function element(): HTMLAudioElement {
   if (!audio) {
@@ -101,7 +117,7 @@ export async function startMenuMusic(): Promise<boolean> {
       return false;
     }
   }
-  fade(VOLUME, FADE_IN_S);
+  fade(volume, FADE_IN_S);
   return true;
 }
 
@@ -117,15 +133,22 @@ export function stopMenuMusic(): void {
   }, FADE_OUT_S * 1000 + 50);
 }
 
-// The on/off preference (Settings).
-export function useMusicPref(): [boolean, (on: boolean) => void] {
+// The music level, 0 to 100 (Settings).
+export function useMusicLevel(): [number, (level: number) => void] {
   const [pref, setPref] = useStoredString(MUSIC_PREF_KEY);
-  return [pref !== "off", (on: boolean) => setPref(on ? "on" : "off")];
+  return [parseLevel(pref), (level: number) => setPref(String(Math.round(level)))];
 }
 
-// Mount on the hub: plays while the hub is open and music is on.
+// Mount on the hub: plays while the hub is open and the level isn't 0.
 export function useMenuMusic(): void {
-  const [on] = useMusicPref();
+  const [level] = useMusicLevel();
+  const on = level > 0;
+  // Before the effect below, so a start already uses the right level; while it
+  // plays, the sound follows the slider.
+  useEffect(() => {
+    volume = volumeOf(level);
+    if (level > 0 && audio && !audio.paused && !pauseTimer) fade(volume, SLIDE_S);
+  }, [level]);
   useEffect(() => {
     if (!on) {
       stopMenuMusic();

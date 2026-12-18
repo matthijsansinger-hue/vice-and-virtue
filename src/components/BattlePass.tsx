@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  IconX,
   IconLock,
   IconCheck,
   IconSparkles,
@@ -34,17 +33,16 @@ const PAGE_BG =
 // Free tier 50's guaranteed Divine fragment gets a divine-gold widget.
 const DIVINE_GOLD = "linear-gradient(160deg,#ffe8a3 0%,#e3b510 45%,#8a6a16 100%)";
 
-// The season pass overlay. Two tracks (free + premium); each tier's reward is
+// The season pass, a tab of its own on the hub since 2026-12-18 (it was an
+// overlay behind a ribbon on the Play screen). Two tracks (free + premium); each tier's reward is
 // claimable once reached. Desktop shows 5 bigger tiers per page (arrow-paged)
 // with the premium row on top; mobile scrolls all tiers with premium on the
 // right. Every tier is a brown-plaque panel like the hub's Play cards.
 export function BattlePass({
   econ,
-  onClose,
   onChanged,
 }: {
   econ: AccountEconomy | null;
-  onClose: () => void;
   onChanged: () => void;
 }) {
   const [season, setSeason] = useState<SeasonState | null>(null);
@@ -121,10 +119,11 @@ export function BattlePass({
   const pageTiers = allTiers.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE);
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col text-cream" style={{ background: PAGE_BG }}>
-      {/* Header */}
-      <div className="shrink-0 border-b border-gold/20 bg-black/30 px-4 py-3 backdrop-blur-sm sm:px-6">
-        <div className="flex items-start justify-between gap-3">
+    <div className="flex flex-1 flex-col text-cream">
+      {/* The season's own sky, over the hub's castle (which is at -1 too). */}
+      <div aria-hidden className="fixed inset-0 -z-[1]" style={{ background: PAGE_BG }} />
+      {/* Header: stays in view on a phone while the tiers scroll. */}
+      <div className="sticky top-0 z-10 shrink-0 border-b border-gold/20 bg-black/30 px-4 py-3 backdrop-blur-md sm:px-6 lg:static lg:backdrop-blur-sm">
           <div className="min-w-0">
             <p className="text-[11px] uppercase tracking-[0.3em] text-cream/55">Season 1</p>
             <h1
@@ -134,14 +133,6 @@ export function BattlePass({
               {SEASON_NAME}
             </h1>
           </div>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 text-cream/80 transition-colors hover:text-cream"
-          >
-            <IconX size={20} aria-hidden />
-          </button>
-        </div>
 
         <div className="mt-3 flex items-center gap-3">
           <span className="shrink-0 text-sm font-semibold text-gold">
@@ -179,7 +170,7 @@ export function BattlePass({
       </div>
 
       {/* Mobile: vertical scroll of all tiers (premium on the right). */}
-      <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto p-3 lg:hidden">
+      <div className="flex flex-1 flex-col gap-3.5 p-3 lg:hidden">
         {allTiers.map((t) => (
           <TierPanel
             key={t}

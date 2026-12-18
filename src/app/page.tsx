@@ -8,7 +8,7 @@
 // placeholders (no backend yet). Playing needs an account: a logged-out
 // visitor sees a sign-up prompt on Play, and everything else prompts a login.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, MotionConfig } from "framer-motion";
@@ -50,7 +50,7 @@ import {
   type QueueKind,
 } from "@/lib/matchmaking";
 import { useStoredString } from "@/lib/useStoredString";
-import { useMenuMusic, useMusicPref } from "@/lib/menuMusic";
+import { useMenuMusic, useMusicLevel } from "@/lib/menuMusic";
 import { WishlistPrompt } from "@/components/WishlistPrompt";
 import {
   acceptFriendInvite,
@@ -107,11 +107,13 @@ import { ManoIcon, LifeProficiencyIcon, SoulShardIcon, DailyRewardIcon } from "@
 import { SoulFragmentReveal } from "@/components/SoulFragmentReveal";
 import { RoleDisclaimer } from "@/components/RoleDisclaimer";
 
-type Section = "play" | "roles" | "shop" | "profile" | "friends";
+type Section = "play" | "pass" | "roles" | "shop" | "profile" | "friends";
 type NavId = Section | "friends" | "profile";
 
-const NAV: { id: NavId; label: string; Icon: typeof IconUser }[] = [
+// `short`: the label in the phone's bottom bar, where six have to fit.
+const NAV: { id: NavId; label: string; short?: string; Icon: typeof IconUser }[] = [
   { id: "play", label: "Play", Icon: IconPlayerPlay },
+  { id: "pass", label: "Season pass", short: "Pass", Icon: IconSparkles },
   { id: "roles", label: "Roles", Icon: IconMasksTheater },
   { id: "shop", label: "Shop", Icon: IconShoppingBag },
   { id: "friends", label: "Friends", Icon: IconUsers },
@@ -136,7 +138,6 @@ export default function HomePage() {
   // A new account sees How to play once by itself, before anything else.
   const firstHowToPlay = useFirstHowToPlay();
   const [showLeaderboard, setShowLeaderboard] = useState(false);
-  const [showPass, setShowPass] = useState(false);
   const [modal, setModal] = useState<
     "daily" | "settings" | "join" | "mode" | "party" | "classes" | null
   >(null);
@@ -370,6 +371,10 @@ export default function HomePage() {
     setError(null);
     if (typeof window !== "undefined") window.scrollTo({ top: 0 });
     if (id === "play") return setSection("play");
+    if (id === "pass") {
+      if (!profile) return gate("Log in or sign up to view the season pass.");
+      return setSection("pass");
+    }
     if (id === "roles" || id === "shop") {
       if (!profile) return gate(`Log in or sign up to open ${id === "roles" ? "Roles" : "the Shop"}.`);
       return setSection(id);
@@ -575,7 +580,7 @@ export default function HomePage() {
           the character stage takes whatever height is left, so nothing
           scrolls. (It only scrolls on a window too short for the minimum.)
           Every other tab scrolls as a normal page. */}
-      <div className={`flex min-h-screen flex-col ${section === "play" ? "lg:h-dvh lg:min-h-0" : ""}`}>
+      <div className={`flex min-h-screen flex-col ${section === "play" || section === "pass" ? "lg:h-dvh lg:min-h-0" : ""}`}>
         {/* Top bar. Desktop: logo + tabs on the left, currencies / daily /
             settings on the right, sticky so the tabs stay in reach. Mobile:
             currencies + icons only (tabs live in the bottom nav). */}
@@ -663,8 +668,10 @@ export default function HomePage() {
 
         {/* Scrollable section content */}
         <div
-          className={`flex-1 px-5 py-6 pb-24 ${
-            section === "play" ? "lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto lg:pb-4 lg:pt-3" : "lg:pb-8"
+          className={`flex-1 ${
+            section === "pass"
+              ? "flex flex-col pb-20 lg:min-h-0 lg:overflow-y-auto lg:pb-0"
+              : section === "play" ? "px-5 py-6 pb-24 lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto lg:pb-4 lg:pt-3" : "px-5 py-6 pb-24 lg:pb-8"
           }`}
         >
           {section === "play" && (
@@ -705,8 +712,10 @@ export default function HomePage() {
               onLogIn={() => gate(undefined, "login")}
               onJoinFriend={joinFriendLobby}
               onDismissGame={dismissGame}
-              onOpenPass={() => (profile ? setShowPass(true) : gate("Log in or sign up to view the season pass."))}
             />
+          )}
+          {section === "pass" && profile && (
+            <BattlePass econ={econ} onChanged={() => getMyEconomy().then(setEcon).catch(() => {})} />
           )}
           {section === "roles" && profile && (
             <RolesSection
@@ -740,7 +749,7 @@ export default function HomePage() {
 
       {/* ---- Mobile bottom nav ---- */}
       <nav className="night-glass fixed inset-x-0 bottom-0 z-20 flex border-t border-gold/20 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 lg:hidden">
-        {NAV.map(({ id, label, Icon }) => (
+        {NAV.map(({ id, label, short, Icon }) => (
           <button
             key={id}
             onClick={() => go(id)}
@@ -761,7 +770,7 @@ export default function HomePage() {
             >
               <Icon size={21} aria-hidden />
             </motion.span>
-            {label}
+            {short ?? label}
           </button>
         ))}
       </nav>
@@ -851,7 +860,7 @@ export default function HomePage() {
           </div>
 
           <div className="space-y-2">
-            <MusicToggle />
+            <MusicSlider />
             <SettingsRow
               Icon={IconHelp}
               title="How to play"
@@ -973,13 +982,6 @@ export default function HomePage() {
           }}
         />
       )}
-      {showPass && (
-        <BattlePass
-          econ={econ}
-          onClose={() => setShowPass(false)}
-          onChanged={() => getMyEconomy().then(setEcon).catch(() => {})}
-        />
-      )}
       {showLeaderboard && (
         <LeaderboardModal meUserId={profile?.id} onClose={() => setShowLeaderboard(false)} />
       )}
@@ -1021,8 +1023,8 @@ function PlaySection(props: {
   onLogIn: () => void;
   onJoinFriend: (code: string) => void;
   onDismissGame: (roomId: string) => void;
-  onOpenPass: () => void;
 }) {
+  const showRank = props.profile && !!props.ranked && (props.mm.activeKind ?? props.mode) === "ranked";
   return (
     // Desktop: a column exactly as tall as the screen. Everything keeps its
     // natural height except the party stage, which takes what's left.
@@ -1048,32 +1050,23 @@ function PlaySection(props: {
         </motion.div>
       )}
 
-      {/* Seasonal reward track. Mobile: brand logo beside the ribbon (the
-          wishlist card sits under Play). Desktop: the top bar has the logo, and
-          the wishlist is a slim bar beside the ribbon so it costs no height. */}
-      <motion.div variants={fadeUp} className="flex items-center gap-3 lg:shrink-0">
+      {/* Top row. With Ranked picked: your rank and how far you are in it (the
+          season pass ribbon's old place; the pass is a tab now). Mobile: the
+          brand logo beside it (the wishlist card sits under Play). Desktop: the
+          top bar has the logo, and the wishlist is a slim bar in this row. */}
+      <motion.div variants={fadeUp} className="flex items-center justify-center gap-3 lg:shrink-0 lg:items-stretch">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png?v=3" alt="Vice and Virtue" className="block h-24 w-24 shrink-0 lg:hidden" />
-        <div className="min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={props.onOpenPass}
-            className="season-ribbon-glow flex w-full items-center gap-3 overflow-hidden rounded-xl border border-[#9aa0ee] px-4 py-2.5 text-left transition-shadow hover:shadow-[0_0_18px_rgba(118,120,237,.55)]"
-            style={{ background: "linear-gradient(rgba(16,15,42,.42), rgba(16,15,42,.55)), url('/banners/spirit.png?v=1') center / cover" }}
-          >
-            <span
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 bg-black/30 lg:flex"
-              style={{ borderColor: "#cdd2ff", color: "#e6ddff" }}
-            >
-              <IconSparkles size={18} aria-hidden />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col items-start gap-1 lg:flex-row lg:items-center lg:justify-between lg:gap-2">
-              <span className={`w-full truncate text-[10px] font-semibold uppercase tracking-widest text-[#ece7ff] [text-shadow:0_1px_2px_rgba(0,0,0,0.7)] lg:w-auto lg:text-xs ${heading}`}>Season 1 · The First Souls</span>
-              <span className="shrink-0 rounded-full border border-white/40 bg-black/35 px-1.5 py-0.5 text-[9px] font-semibold text-cream lg:px-2 lg:text-[10px]">View pass →</span>
-            </div>
-          </button>
-        </div>
-        <WishlistPrompt variant="bar" className="hidden w-[25rem] shrink-0 self-stretch lg:flex" />
+        <img
+          src="/logo.png?v=3"
+          alt="Vice and Virtue"
+          className={`block shrink-0 lg:hidden ${showRank ? "h-20 w-20 max-[379px]:hidden sm:h-24 sm:w-24" : "h-24 w-24"}`}
+        />
+        {showRank && props.ranked && (
+          <motion.div variants={fadeUp} initial="hidden" animate="show" className="min-w-0 flex-1">
+            <RankPanel rank={props.ranked} />
+          </motion.div>
+        )}
+        <WishlistPrompt variant="bar" className="hidden w-[25rem] shrink-0 lg:flex" />
       </motion.div>
 
       {/* Your party: you in the middle, a "+" slot on each side. */}
@@ -1087,18 +1080,6 @@ function PlaySection(props: {
         onRemove={props.onRemoveMember}
         onLeave={props.onLeaveParty}
       />
-
-      {/* Ranked picked: your rank and how far you are in it. */}
-      {props.profile && props.ranked && (props.mm.activeKind ?? props.mode) === "ranked" && (
-        <motion.div
-          variants={fadeUp}
-          initial="hidden"
-          animate="show"
-          className="mx-auto mt-5 max-w-md lg:mt-2 lg:w-full lg:max-w-3xl lg:shrink-0"
-        >
-          <RankPanel rank={props.ranked} />
-        </motion.div>
-      )}
 
       {/* Select game mode + Classes + Play — or, while searching, the search
           itself. Logged out: the sign-up prompt (playing needs an account). */}
@@ -1120,7 +1101,7 @@ function PlaySection(props: {
       {props.error && <p className="mt-3 text-center text-sm text-red-300 lg:shrink-0">{props.error}</p>}
 
       {/* Wishlist — the hub's standing ask, dismissable. (Desktop shows it as
-          a bar beside the season ribbon.) */}
+          a slim bar in the top row.) */}
       <motion.div variants={fadeUp} className="mt-4 lg:hidden">
         <WishlistPrompt />
       </motion.div>
@@ -2147,33 +2128,31 @@ function SignUpPrompt({ onSignUp, onLogIn }: { onSignUp: () => void; onLogIn: ()
 
 // One row of the Settings modal: an in-app action (onClick), an external
 // link (href, new tab) or an internal page (link).
-// Settings: the main-menu music on/off (remembered on this device).
-function MusicToggle() {
-  const [on, setOn] = useMusicPref();
+// Settings: how loud the main-menu music is, 0 to 100 (remembered on this device).
+function MusicSlider() {
+  const [level, setLevel] = useMusicLevel();
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      onClick={() => setOn(!on)}
-      className="flex w-full items-center justify-between gap-3 rounded-xl border border-gold/40 bg-black/20 px-4 py-3 text-left text-cream transition-colors hover:bg-cream/5"
-    >
-      <span className="flex items-center gap-3">
+    <div className="rounded-xl border border-gold/40 bg-black/20 px-4 py-3 text-left text-cream">
+      <div className="flex items-center gap-3">
         <IconMusic size={20} aria-hidden className="shrink-0 text-gold" />
-        <span>
+        <label htmlFor="music-level" className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">Music</span>
           <span className="block text-xs text-cream/55">Background music on the main menu.</span>
-        </span>
-      </span>
-      <span
-        aria-hidden
-        className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${on ? "border-gold bg-gold/80" : "border-cream/30 bg-black/30"}`}
-      >
-        <span
-          className={`absolute top-0.5 h-[18px] w-[18px] rounded-full shadow transition-[left] ${on ? "left-[22px] bg-home-bg" : "left-0.5 bg-cream/70"}`}
-        />
-      </span>
-    </button>
+        </label>
+        <span className={`w-9 shrink-0 text-right text-base font-semibold tabular-nums text-gold ${heading}`}>{level}</span>
+      </div>
+      <input
+        id="music-level"
+        type="range"
+        min={0}
+        max={100}
+        step={1}
+        value={level}
+        onChange={(e) => setLevel(Number(e.target.value))}
+        className="gold-slider mt-2 w-full"
+        style={{ "--fill": `${level}%` } as CSSProperties}
+      />
+    </div>
   );
 }
 

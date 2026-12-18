@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { convertPlayer, relinquishFollower, myFollowerCount } from "@/lib/game";
-import { useAbilityAnimation } from "@/components/animations/AnimationProvider";
-import { clipForAbility } from "@/lib/animations/abilityClips";
+import { useRolePortrait } from "@/components/RolePortrait";
 import type { Player, Room } from "@/lib/types";
 import {
   MapRoleButton,
@@ -32,9 +31,6 @@ const WRATH: MapTargetRole = {
       verb: "Corrupt",
       doing: "corrupt someone",
       cost: CONVERT_COST,
-      // The corruption clip is played by AbilityOutcomeWatcher only if it
-      // takes hold (resolved at end of role-action), not on tap.
-      clip: null,
       perform: async (me, target, name) =>
         (await convertPlayer(me.id, target.id)).ok
           ? { ok: true }
@@ -58,7 +54,7 @@ export function WrathAction({
   players: Player[];
   room: Room;
 }) {
-  const { play } = useAbilityAnimation();
+  const showRole = useRolePortrait();
   const [busy, setBusy] = useState(false);
   const [doneLine, setDoneLine] = useState<string | null>(null);
   const [followers, setFollowers] = useState<number | null>(null);
@@ -80,7 +76,7 @@ export function WrathAction({
       if (await relinquishFollower(myPlayer.id)) {
         setDoneLine("You consumed a follower's life for a lasting extra life.");
         setFollowers((n) => (n === null ? n : Math.max(0, n - 1)));
-        await play(clipForAbility("wrath", "relinquish"));
+        await showRole("wrath");
       }
     } finally {
       setBusy(false);

@@ -1,7 +1,6 @@
 "use client";
 
 import type { Player, Room } from "@/lib/types";
-import { clipForAbility } from "@/lib/animations/abilityClips";
 import { MapTargetAbility, type MapTargetRole } from "@/components/castle/MapTargetAbility";
 import { QUILL_CURSOR, QuillIcon } from "@/components/castle/tools";
 
@@ -22,7 +21,6 @@ const TORMENT: MapTargetRole = {
       verb: "Torment",
       cost: 100,
       action: "torment",
-      clip: clipForAbility("torment"),
       outcome: (name) => `In today's Outreach, every name on ${name}'s screen will be an ink blot.`,
     },
   ],

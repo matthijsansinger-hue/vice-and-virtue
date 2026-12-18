@@ -1,7 +1,6 @@
 "use client";
 
 import type { Player, Room } from "@/lib/types";
-import { clipForAbility } from "@/lib/animations/abilityClips";
 import { MapTargetAbility, type MapTargetRole } from "@/components/castle/MapTargetAbility";
 import { HAMMER_CURSOR, HammerIcon } from "@/components/castle/tools";
 
@@ -23,7 +22,6 @@ const VENGEANCE: MapTargetRole = {
       verb: "Hospitalise",
       cost: 150,
       action: "intox",
-      clip: clipForAbility("vengeance", "hospitalise"),
       outcome: (name) =>
         `You'll put ${name} in the hospital when this phase ends, unless Justice protects them.`,
     },

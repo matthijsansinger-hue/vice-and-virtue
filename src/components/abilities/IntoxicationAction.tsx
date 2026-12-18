@@ -1,7 +1,6 @@
 "use client";
 
 import type { Player, Room } from "@/lib/types";
-import { clipForAbility } from "@/lib/animations/abilityClips";
 import { MapTargetAbility, type MapTargetRole } from "@/components/castle/MapTargetAbility";
 import { FIST_CURSOR, FistIcon } from "@/components/castle/tools";
 
@@ -21,7 +20,6 @@ const INTOXICATION: MapTargetRole = {
       verb: "Hospitalise",
       cost: 125,
       action: "intox",
-      clip: clipForAbility("intoxication"),
       outcome: (name) =>
         `You'll put ${name} in the hospital when this phase ends, unless Justice protects them.`,
     },

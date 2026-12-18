@@ -1,7 +1,6 @@
 "use client";
 
 import type { Player, Room } from "@/lib/types";
-import { clipForAbility } from "@/lib/animations/abilityClips";
 import { MapTargetAbility, type MapTargetRole } from "@/components/castle/MapTargetAbility";
 import { KNIFE_CURSOR, KnifeIcon } from "@/components/castle/tools";
 
@@ -20,7 +19,6 @@ const MURDER: MapTargetRole = {
       verb: "Kill",
       cost: 200,
       action: "kill",
-      clip: clipForAbility("murder"),
       outcome: (name) => `You'll kill ${name} when this phase ends.`,
     },
   ],

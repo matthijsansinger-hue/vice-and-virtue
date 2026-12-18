@@ -2,7 +2,6 @@
 
 import { sociabilityMute } from "@/lib/game";
 import type { Player, Room } from "@/lib/types";
-import { clipForAbility } from "@/lib/animations/abilityClips";
 import { MapMultiPick, type MapMultiRole } from "@/components/castle/MapMultiPick";
 import { BELL_CURSOR, BellIcon } from "@/components/castle/tools";
 
@@ -23,7 +22,6 @@ const SOCIABILITY: MapMultiRole = {
   outcome: (names) =>
     `You silenced ${names}. They stay quiet for the rest of today, unless something protected them.`,
   actedLine: "The words are taken. Anyone you silenced stays quiet for the rest of today.",
-  clip: clipForAbility("sociability"),
 };
 
 // Sociability (virtue, Communicator) — migration 115.

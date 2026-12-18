@@ -2,7 +2,6 @@
 
 import { queueGreed } from "@/lib/game";
 import type { Player, Room } from "@/lib/types";
-import { clipForAbility } from "@/lib/animations/abilityClips";
 import { MapTargetAbility, type MapTargetRole } from "@/components/castle/MapTargetAbility";
 import { PURSE_CURSOR, PurseIcon } from "@/components/castle/tools";
 
@@ -31,7 +30,6 @@ const GREED: MapTargetRole = {
       verb: "Rob",
       doing: "rob someone",
       cost: 100,
-      clip: clipForAbility("greed"),
       perform: async (me, target, name) => {
         const res = await queueGreed(me.id, target.id);
         if (res.ok) return { ok: true };

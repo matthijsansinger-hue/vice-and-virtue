@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { revealSelf, queueAction } from "@/lib/game";
 import type { Player } from "@/lib/types";
-import { useAbilityAnimation } from "@/components/animations/AnimationProvider";
-import { clipForAbility } from "@/lib/animations/abilityClips";
+import { useRolePortrait } from "@/components/RolePortrait";
 import {
   AbilityPanel,
   ParchmentCard,
@@ -31,7 +30,7 @@ export function WorshipperSeekerAction({
   players: Player[];
 }) {
   const [mode, setMode] = useState<"reveal" | "guess" | null>(null);
-  const { play } = useAbilityAnimation();
+  const showRole = useRolePortrait();
   const [busy, setBusy] = useState(false);
   const [revealedTo, setRevealedTo] = useState<string | null>(null);
 
@@ -50,7 +49,7 @@ export function WorshipperSeekerAction({
     setBusy(true);
     try {
       const ok = await revealSelf(myPlayer.id, target.id);
-      await play(clipForAbility(myPlayer.role));
+      if (ok) await showRole(myPlayer.role);
       if (ok) setRevealedTo(target.name);
     } finally {
       setBusy(false);
@@ -68,8 +67,7 @@ export function WorshipperSeekerAction({
         guessAction,
         target.id
       );
-      // Correct-guess animation is played by AbilityOutcomeWatcher (resolved
-      // server-side at end of role-action), not on tap.
+      await showRole(myPlayer.role);
     } finally {
       setBusy(false);
     }

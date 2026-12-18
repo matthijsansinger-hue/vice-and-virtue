@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { convertPlayer, armTiebreak } from "@/lib/game";
-import { useAbilityAnimation } from "@/components/animations/AnimationProvider";
-import { clipForAbility } from "@/lib/animations/abilityClips";
+import { useRolePortrait } from "@/components/RolePortrait";
 import type { Player, Room } from "@/lib/types";
 import {
   MapRoleButton,
@@ -32,9 +31,6 @@ const LOVE: MapTargetRole = {
       verb: "Turn",
       doing: "turn someone",
       cost: CONVERT_COST,
-      // The turn clip is played by AbilityOutcomeWatcher only if it takes
-      // hold (resolved at end of role-action), not on tap.
-      clip: null,
       perform: async (me, target, name) =>
         (await convertPlayer(me.id, target.id)).ok
           ? { ok: true }
@@ -58,7 +54,7 @@ export function LoveAction({
   players: Player[];
   room: Room;
 }) {
-  const { play } = useAbilityAnimation();
+  const showRole = useRolePortrait();
   const [busy, setBusy] = useState(false);
   const [doneLine, setDoneLine] = useState<string | null>(null);
 
@@ -70,7 +66,7 @@ export function LoveAction({
         setDoneLine(
           "You've armed the deciding vote. If today's vote ties and you voted for one of the tied players, your choice is imprisoned."
         );
-        await play(clipForAbility("love", "tiebreak"));
+        await showRole("love");
       }
     } finally {
       setBusy(false);

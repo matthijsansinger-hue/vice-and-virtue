@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { vengeanceRevengeTargets, queueVengeanceRevenge } from "@/lib/game";
 import type { Player, Room } from "@/lib/types";
-import { clipForAbility } from "@/lib/animations/abilityClips";
 import { MapMultiPick, type MapMultiRole } from "@/components/castle/MapMultiPick";
 import { HAMMER_CURSOR, HammerIcon } from "@/components/castle/tools";
 
@@ -25,7 +24,6 @@ const REVENGE: MapMultiRole = {
   outcome: (names, n) =>
     `You'll take ${names} when this phase ends, unless Justice protects ${n > 1 ? "any of them" : "them"}.`,
   actedLine: "You already acted today.",
-  clip: clipForAbility("vengeance", "revenge"),
 };
 
 // Shown by RoleAction when Vengeance is imprisoned. On the castle map she

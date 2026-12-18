@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { plantBomb, fanaticState } from "@/lib/game";
 import type { Player, Room } from "@/lib/types";
-import { clipForAbility } from "@/lib/animations/abilityClips";
 import { MapTargetAbility, type MapTargetRole } from "@/components/castle/MapTargetAbility";
 import { BOMB_CURSOR, BombIcon } from "@/components/castle/tools";
 
@@ -54,7 +53,6 @@ export function FanaticismAction({
         doing: "plant a bomb",
         actionLabel: (name) => `Plant a bomb on ${name}`,
         cost: PLANT_COST,
-        clip: clipForAbility("fanaticism", "plant"),
         perform: async (me, target, name) => {
           const res = await plantBomb(me.id, target.id);
           if (res.ok) {

@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { getRole, ROLE_CLASSES } from "@/lib/roles";
 import type { Player, Room } from "@/lib/types";
 import { RoleIcon } from "../RoleIcon";
-import { useAbilityAnimation } from "@/components/animations/AnimationProvider";
+import { useRolePortrait } from "@/components/RolePortrait";
 import { MapTargetAbility, type MapTargetRole } from "@/components/castle/MapTargetAbility";
 import { LENS_CURSOR, LensIcon } from "@/components/castle/tools";
 
@@ -25,7 +25,7 @@ export function CertaintyAction({
   room: Room;
 }) {
   const [revealed, setRevealed] = useState<string | null>(null);
-  const { play } = useAbilityAnimation();
+  const showRole = useRolePortrait();
   const def = getRole(revealed);
   const campWord = def
     ? def.camp === "vice"
@@ -50,8 +50,6 @@ export function CertaintyAction({
         doing: "reveal a role",
         actionLabel: (name) => `Reveal ${name}'s role`,
         cost: CERTAINTY_COST,
-        // The card-flip clip needs the revealed role, so perform plays it.
-        clip: null,
         perform: async (me, target, name) => {
           // The reveal happens in the database (reveal_role): it verifies we
           // are Certainty, spends the SE, and returns only the target's role.

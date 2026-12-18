@@ -19,7 +19,7 @@ const DISMISS_EVENT = "vv-wishlist-dismissed";
 // already found it, and asking them to wishlist a game they're running reads as
 // broken. Dismissal is remembered per device so it asks once, not every match.
 //
-// "bar" is a slim one-row version (the desktop hub, beside the season ribbon);
+// "bar" is a slim one-row version (the desktop hub, in the Play screen's top row);
 // its className must set the display (e.g. "hidden lg:flex").
 export function WishlistPrompt({
   variant = "card",

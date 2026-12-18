@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { empathyReadMessages, type EmpathyMessage } from "@/lib/game";
-import { useAbilityAnimation } from "@/components/animations/AnimationProvider";
-import { clipForAbility } from "@/lib/animations/abilityClips";
+import { useRolePortrait } from "@/components/RolePortrait";
 import type { Player } from "@/lib/types";
 import {
   AbilityPanel,
@@ -41,7 +40,7 @@ export function EmpathyAction({
   day: number;
 }) {
   const [mode, setMode] = useState<"voters" | "messages" | null>(null);
-  const { play } = useAbilityAnimation();
+  const showRole = useRolePortrait();
   const [revealedData, setRevealedData] = useState<
     { target_id: string; voter_ids: string[] }[] | null
   >(null);
@@ -67,7 +66,7 @@ export function EmpathyAction({
       const { data } = await supabase.rpc("reveal_votes_empathy", {
         p_player_id: myPlayer.id,
       });
-      await play(clipForAbility("empathy"));
+      await showRole("empathy");
       setRevealedData(
         (data as { target_id: string; voter_ids: string[] }[]) ?? []
       );
@@ -86,7 +85,7 @@ export function EmpathyAction({
         setError(MESSAGES_ERROR[res.reason ?? ""] ?? "That didn't go through — try again.");
         return;
       }
-      await play(clipForAbility("empathy"));
+      await showRole("empathy");
       setTranscript({ a: pickA, b: pickB, messages: res.messages ?? [] });
     } finally {
       setBusy(false);

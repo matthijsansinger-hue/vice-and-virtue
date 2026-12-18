@@ -37,9 +37,8 @@ import { GameOver } from "@/components/GameOver";
 import { TopBar } from "@/components/TopBar";
 import { PlayerNotices } from "@/components/PlayerNotices";
 import { RoleChangePopup } from "@/components/RoleChangePopup";
-import { AnimationProvider } from "@/components/animations/AnimationProvider";
+import { RolePortraitProvider } from "@/components/RolePortrait";
 import { PhaseIntro } from "@/components/PhaseIntro";
-import { AbilityOutcomeWatcher } from "@/components/animations/AbilityOutcomeWatcher";
 import type { Room, Player } from "@/lib/types";
 import { usePresence } from "@/lib/presence";
 
@@ -747,17 +746,12 @@ export default function RoomPage() {
   })();
 
   return (
-    <AnimationProvider>
+    <RolePortraitProvider>
       <TopBar room={room} players={displayPlayers} myPlayer={myPlayer} />
       {phaseScreen}
       <PhaseIntro room={room} />
-      <AbilityOutcomeWatcher
-        room={room}
-        myPlayer={myPlayer}
-        notices={mySecrets.notices}
-      />
       <PlayerNotices notices={mySecrets.notices} />
       <RoleChangePopup role={mySecrets.role} />
-    </AnimationProvider>
+    </RolePortraitProvider>
   );
 }
