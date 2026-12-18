@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getLeaderboard, type LeaderboardEntry } from "@/lib/leaderboard";
-import { PLACEMENT_GAMES, tierKey, tierName } from "@/lib/ranked";
-import { RankEmblem } from "./BadgesShowcase";
+import { PLACEMENT_GAMES, rankLabel } from "@/lib/ranked";
+import { RankIcon } from "./RankIcon";
 import { Banner } from "./Banner";
 import { NAME_STYLE } from "@/lib/levelColors";
 
@@ -45,8 +45,7 @@ export function Leaderboard({ meUserId }: { meUserId?: string }) {
 }
 
 // The popup: the 10 highest ranked players, gold/silver/bronze top three. A row is
-// the player's banner, their rank emblem (its art = the tier, its number = the
-// division) and their points in brackets. `meUserId` highlights the viewer's own row.
+// the player's banner, their rank icon (one picture per tier and division) and their points in brackets. `meUserId` highlights the viewer's own row.
 export function LeaderboardModal({
   meUserId,
   onClose,
@@ -149,15 +148,15 @@ export function LeaderboardModal({
                       />
                     </span>
 
-                    {/* The rank's emblem + the points in that rank, in brackets
-                        (under the emblem on a phone). The fixed width keeps the
-                        emblems under each other ("(5)" vs "(97.5)"). */}
+                    {/* The rank's icon + the points in that rank, in brackets
+                        (under the icon on a phone). The fixed width keeps the
+                        icons under each other ("(5)" vs "(97.5)"). */}
                     <span
                       role="img"
-                      aria-label={`${tierName(r.tierIndex)}, Division ${r.division}, ${r.points} points`}
+                      aria-label={`${rankLabel(r)}, ${r.points} points`}
                       className={`${level} flex flex-col items-center sm:flex-row sm:gap-1.5`}
                     >
-                      <RankEmblem tier={tierKey(r.tierIndex)} division={r.division} sizeClass="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
+                      <RankIcon rank={r} className="h-11 w-11 sm:h-12 sm:w-12" />
                       <span
                         className="w-12 text-center text-xs font-bold tabular-nums sm:text-left sm:text-sm"
                         style={{ textShadow: NAME_STYLE.textShadow }}

@@ -89,7 +89,7 @@ import {
   DEFAULT_UNLOCKED_ROLES,
   type AccountEconomy,
 } from "@/lib/economy";
-import { getMyRanked, rankSentence, type RankedState } from "@/lib/ranked";
+import { getMyRanked, type RankedState } from "@/lib/ranked";
 import { ROLES, ROLE_CLASSES, CLASS_PAIRS, type RoleDef } from "@/lib/roles";
 import { HowToPlay } from "@/components/HowToPlay";
 import { RoleIcon } from "@/components/RoleIcon";
@@ -100,6 +100,7 @@ import { FounderPack, GetMano } from "@/components/ManoStore";
 import { BattlePass } from "@/components/BattlePass";
 import { AuthModal } from "@/components/AuthModal";
 import { ProfileDashboard } from "@/components/ProfileDashboard";
+import { RankPanel } from "@/components/RankPanel";
 import { BadgeProgressStrip } from "@/components/ProfileStats";
 import { LeaderboardModal } from "@/components/Leaderboard";
 import { ManoIcon, LifeProficiencyIcon, SoulShardIcon, DailyRewardIcon } from "@/components/CurrencyIcons";
@@ -925,7 +926,7 @@ export default function HomePage() {
         <Overlay onClose={() => setModal(null)} wide>
           <GameModePicker
             selected={mode}
-            rankNote={ranked ? rankSentence(ranked) : null}
+            rank={ranked}
             onChoose={chooseMode}
           />
         </Overlay>
@@ -1086,6 +1087,18 @@ function PlaySection(props: {
         onRemove={props.onRemoveMember}
         onLeave={props.onLeaveParty}
       />
+
+      {/* Ranked picked: your rank and how far you are in it. */}
+      {props.profile && props.ranked && (props.mm.activeKind ?? props.mode) === "ranked" && (
+        <motion.div
+          variants={fadeUp}
+          initial="hidden"
+          animate="show"
+          className="mx-auto mt-5 max-w-md lg:mt-2 lg:w-full lg:max-w-3xl lg:shrink-0"
+        >
+          <RankPanel rank={props.ranked} />
+        </motion.div>
+      )}
 
       {/* Select game mode + Classes + Play — or, while searching, the search
           itself. Logged out: the sign-up prompt (playing needs an account). */}

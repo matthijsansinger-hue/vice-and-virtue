@@ -10,16 +10,29 @@
 // the polling and seat resolution are fiddly enough to be worth having once.
 // Account-only: ranked needs a stable identity for the ladder.
 
-import { type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/useAuth";
 import { MatchmakingPanel } from "@/components/MatchmakingPanel";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { RankPanel } from "@/components/RankPanel";
 import { MATCH_SIZE } from "@/lib/matchmaking";
+import { getRankedFor, type RankedState } from "@/lib/ranked";
 
 export default function RankedPage() {
   const { profile, loading } = useAuth();
+  const userId = profile?.id;
+  const [rank, setRank] = useState<RankedState | null>(null);
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    getRankedFor(userId)
+      .then((r) => active && setRank(r))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   if (loading) {
     return (
@@ -55,7 +68,7 @@ export default function RankedPage() {
       </p>
 
       <div className="mt-4 w-full max-w-lg">
-        <RankPanel showCta={false} />
+        {rank && <RankPanel rank={rank} />}
       </div>
 
       <div className="mt-5 w-full max-w-lg">

@@ -5,7 +5,7 @@
 // in-game BANNER + the avatar card; when editable, tapping the banner opens the
 // banner customizer (colour + ornament, 2026-12-18) and the card the character
 // picker. Self-contained — loads stats, earned badges and founder rank from
-// `profile`; the level for anyone, the highest rank only for your own.
+// `profile`. Level, current rank and highest rank show for anyone (2026-12-18).
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
@@ -27,6 +27,7 @@ import {
 import type { Profile } from "@/lib/types";
 import { Banner } from "@/components/Banner";
 import { AvatarCard } from "@/components/cosmetics/AvatarCard";
+import { ProfileRanks } from "@/components/RankPanel";
 import { ProfileStats } from "@/components/ProfileStats";
 import { BadgesShowcase } from "@/components/BadgesShowcase";
 import { FeaturedBadges } from "@/components/FeaturedBadges";
@@ -290,6 +291,11 @@ export function ProfileDashboard({
           </div>
         </motion.div>
       )}
+
+      {/* Ranked: where they are now + the highest they ever were. */}
+      <motion.div variants={fadeUp}>
+        <ProfileRanks userId={profile.id} own={editable} />
+      </motion.div>
 
       {/* Stats (summary + milestones). */}
       <motion.div variants={fadeUp} className="flex flex-col gap-6">

@@ -14,6 +14,9 @@ import {
   IconUsersPlus,
 } from "@tabler/icons-react";
 import { CornerFrame, PlaqueLayers, heading, nightPlaqueStyle } from "./ui/royal";
+import { RankIcon } from "./RankIcon";
+import { RankBar, rankProgressText } from "./RankPanel";
+import { currentRank, rankLabel, type RankedState } from "@/lib/ranked";
 import type { QueueKind } from "@/lib/matchmaking";
 
 export type ModeChoice = "private" | "public" | "ranked" | "join";
@@ -25,11 +28,11 @@ export const MODE_LABEL: Record<QueueKind, string> = {
 
 export function GameModePicker({
   selected,
-  rankNote,
+  rank,
   onChoose,
 }: {
   selected: QueueKind;
-  rankNote: string | null;
+  rank: RankedState | null; // yours, shown on the Ranked option; null = not loaded
   onChoose: (choice: ModeChoice) => void;
 }) {
   const options: {
@@ -47,7 +50,7 @@ export function GameModePicker({
     {
       id: "ranked",
       title: "Ranked match",
-      note: rankNote ? `4v4 on the ranked ladder. ${rankNote}` : "4v4 on the ranked ladder.",
+      note: "4v4 on the ranked ladder.",
       Icon: IconTrophy,
     },
     {
@@ -63,6 +66,8 @@ export function GameModePicker({
       Icon: IconTicket,
     },
   ];
+
+  const myRank = rank ? currentRank(rank) : null;
 
   return (
     <div>
@@ -85,21 +90,34 @@ export function GameModePicker({
             >
               <PlaqueLayers shine wood={false} />
               <CornerFrame accent={isSelected} />
-              <span
-                className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-                  isSelected
-                    ? "border-gold bg-gold text-home-bg"
-                    : "border-gold/50 bg-black/30 text-gold group-hover:border-gold"
-                }`}
-              >
-                <Icon size={22} aria-hidden />
-              </span>
+              {id === "ranked" && myRank ? (
+                <RankIcon rank={myRank} className="relative -my-1 -ml-1 h-14 w-14" />
+              ) : (
+                <span
+                  className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                    isSelected
+                      ? "border-gold bg-gold text-home-bg"
+                      : "border-gold/50 bg-black/30 text-gold group-hover:border-gold"
+                  }`}
+                >
+                  <Icon size={22} aria-hidden />
+                </span>
+              )}
               <span className="relative min-w-0 flex-1">
                 <span className={`flex items-center gap-1.5 text-base font-semibold tracking-wide ${heading}`}>
                   {title}
                   {isSelected && <IconCheck size={16} className="text-gold" aria-label="Selected" />}
                 </span>
                 <span className="mt-0.5 block text-xs leading-snug text-cream/65">{note}</span>
+                {id === "ranked" && rank && (
+                  <span className="mt-2 block">
+                    <span className="mb-1 flex flex-wrap justify-between gap-x-2 text-xs">
+                      <span className="font-semibold text-cream">{myRank ? rankLabel(myRank) : "No rank yet"}</span>
+                      <span className="tabular-nums text-cream/75">{rankProgressText(rank)}</span>
+                    </span>
+                    <RankBar rank={rank} className="h-2" />
+                  </span>
+                )}
               </span>
             </motion.button>
           );
