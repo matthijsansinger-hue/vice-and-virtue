@@ -682,6 +682,7 @@ export default function HomePage() {
                 character: profile?.appearance ?? null,
                 bannerColor: profile?.banner_color ?? null,
                 ornament: profile?.banner_ornament ?? null,
+                featuredBadges: profile?.featured_badges ?? [],
                 level: lvl?.level ?? null,
                 leader: pty.inParty && amLeader,
               }}
@@ -1743,34 +1744,33 @@ function FriendsSection({ meId }: { meId: string }) {
           {data && data.friends.length > 0 ? (
             <div className="flex flex-col">
               {data.friends.map((f) => (
-                <div key={f.friendshipId} className="flex items-center gap-3 border-b border-gold/12 py-2.5">
+                <div key={f.friendshipId} className="flex items-center gap-2 border-b border-gold/12 py-1.5">
                   <Link href={`/profile/${f.profile.id}`} className="min-w-0 flex-1 hover:opacity-80">
-                    {/* The friend's in-game banner with a games-played-together
-                        chip (icon + number) overlaid on its top-right corner. */}
-                    <span className="relative block w-full">
-                      <Banner
-                        name={f.profile.username}
-                        character={f.profile.appearance}
-                        initials={f.profile.username.charAt(0).toUpperCase()}
-                        featuredBadges={f.profile.featured_badges}
-                        bannerColor={f.profile.banner_color}
-                        ornament={f.profile.banner_ornament}
-                        fullWidth
-                      />
-                      <span
-                        className="absolute -right-1.5 -top-1.5 inline-flex items-center gap-1 rounded-full border border-gold/60 bg-home-bg/90 px-1.5 py-0.5 text-[11px] font-semibold text-cream shadow-[0_1px_4px_rgba(0,0,0,.5)]"
-                        title="Games played together"
-                      >
-                        <IconDeviceGamepad2 size={12} aria-hidden /> {f.gamesTogether}
-                      </span>
-                    </span>
+                    <Banner
+                      name={f.profile.username}
+                      character={f.profile.appearance}
+                      initials={f.profile.username.charAt(0).toUpperCase()}
+                      featuredBadges={f.profile.featured_badges}
+                      bannerColor={f.profile.banner_color}
+                      ornament={f.profile.banner_ornament}
+                      className="[--u:0.42px] sm:[--u:0.46px]"
+                    />
                   </Link>
-                  <button
-                    onClick={() => act(() => removeFriendship(f.friendshipId))}
-                    className="shrink-0 rounded-lg border border-gold/40 px-2.5 py-1 text-xs text-cream/80 transition-colors hover:bg-cream/10"
-                  >
-                    Remove
-                  </button>
+                  {/* Beside the banner: games played together, and Remove. */}
+                  <div className="flex shrink-0 flex-col items-center gap-1.5 pt-2">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full border border-gold/60 bg-home-bg/90 px-1.5 py-0.5 text-[11px] font-semibold text-cream"
+                      title="Games played together"
+                    >
+                      <IconDeviceGamepad2 size={12} aria-hidden /> {f.gamesTogether}
+                    </span>
+                    <button
+                      onClick={() => act(() => removeFriendship(f.friendshipId))}
+                      className="rounded-lg border border-gold/40 px-2.5 py-1 text-xs text-cream/80 transition-colors hover:bg-cream/10"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

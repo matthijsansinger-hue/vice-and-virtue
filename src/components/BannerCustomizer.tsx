@@ -11,12 +11,14 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { IconCheck, IconLock } from "@tabler/icons-react";
 import { PlayerIdentityCard } from "./PlayerIdentityCard";
-import { BannerShell } from "./cosmetics/BannerOrnament";
+import { NameBanner } from "./cosmetics/NameBanner";
+import { frameUrl } from "@/lib/frames";
 import {
   BANNER_COLOR_UNLOCK,
   COLOR_TIER_LABEL,
   COLOR_TIER_ORDER,
-  bannerBase,
+  BANNER_FILL,
+  bannerFill,
   unlockedBannerTiers,
   type ColorTier,
 } from "@/lib/levelColors";
@@ -94,10 +96,10 @@ export function BannerCustomizer({
   return (
     <div className="flex flex-col gap-5 md:flex-row md:items-start md:gap-6">
       {/* Live preview — as on "The souls have gathered". */}
-      <div className="flex shrink-0 flex-col items-center gap-2 md:w-52">
+      <div className="flex shrink-0 flex-col items-center gap-2 md:w-60">
         <div
-          className="flex justify-center rounded-xl border border-gold/20 bg-[#100f26]/80 px-6 pb-3 pt-2"
-          style={{ ["--card-w" as string]: "clamp(118px, 34vw, 150px)" } as CSSProperties}
+          className="flex w-full justify-center rounded-xl border border-gold/20 bg-[#100f26]/80 px-4 py-3"
+          style={{ ["--card-w" as string]: "clamp(170px, 50vw, 206px)" } as CSSProperties}
         >
           <PlayerIdentityCard
             name={username}
@@ -135,7 +137,7 @@ export function BannerCustomizer({
               state={bannerColor === null ? "equipped" : "open"}
               looking={false}
               onClick={() => pickColor(null)}
-              swatch={<Swatch bg={bannerBase(null)} />}
+              swatch={<Swatch color={null} />}
             />
             {COLOR_TIER_ORDER.map((t) => (
               <Option
@@ -145,7 +147,7 @@ export function BannerCustomizer({
                 need={`Level ${BANNER_COLOR_UNLOCK[t]}`}
                 looking={preview?.color === t}
                 onClick={() => pickColor(t)}
-                swatch={<Swatch bg={bannerBase(t)} />}
+                swatch={<Swatch color={t} />}
               />
             ))}
           </div>
@@ -162,7 +164,7 @@ export function BannerCustomizer({
                 ? "Earned by your highest rank ever. Play ranked to earn your first."
                 : `Earned by your highest rank ever — you reached ${tierName(peakTier)}. It's yours for good.`}
           </p>
-          <div className="mt-2 grid grid-cols-3 gap-x-2 gap-y-3 sm:grid-cols-6 md:grid-cols-3 lg:grid-cols-6">
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Option
               label="None"
               state={ornament === null ? "equipped" : "open"}
@@ -214,7 +216,7 @@ function Option({
         locked ? `${label}, locked: ${need}. Preview it.` : equipped ? `${label}, equipped` : `Equip ${label}`
       }
       className={
-        "flex min-w-0 flex-col items-center gap-1.5 rounded-xl border px-1.5 pb-1.5 pt-2.5 text-center transition-colors " +
+        "flex min-w-0 flex-col items-center gap-1.5 rounded-xl border px-1.5 pb-1.5 pt-2 text-center transition-colors " +
         (equipped
           ? "border-gold bg-gold/15 shadow-[0_0_10px_rgba(227,181,16,.3)]"
           : looking
@@ -248,11 +250,13 @@ function Option({
   );
 }
 
-function Swatch({ bg }: { bg: string }) {
+// The colour itself: the middle of its painted fill.
+function Swatch({ color }: { color: ColorTier | null }) {
+  const id = bannerFill(color);
   return (
     <span
-      className="mx-auto block h-6 w-[80%] rounded-full shadow-[inset_0_0_0_1px_rgba(227,181,16,.5)]"
-      style={{ background: bg }}
+      className="mx-auto mt-0.5 block h-7 w-[84%] rounded-full shadow-[inset_0_0_0_1.5px_#c99a2b,inset_0_0_0_2.5px_rgba(34,20,6,.7),inset_0_4px_8px_rgba(0,0,0,.35)]"
+      style={{ backgroundColor: BANNER_FILL[id], backgroundImage: frameUrl(`fill-${id}`), backgroundSize: "auto 220%", backgroundPosition: "0 50%" }}
     />
   );
 }
@@ -260,8 +264,8 @@ function Swatch({ bg }: { bg: string }) {
 // A small banner wearing the ornament on the colour being shown.
 function MiniBanner({ color, ornament }: { color: string | null; ornament: OrnamentTier | null }) {
   return (
-    <span className="mt-1 flex justify-center">
-      <BannerShell color={color} ornament={ornament} cap="11px" className="block h-7 w-[60%] rounded-full" />
+    <span className="block [container-type:inline-size]">
+      <NameBanner color={color} ornament={ornament} unit="min(0.4px, calc(100cqw / 440))" className="w-full" />
     </span>
   );
 }

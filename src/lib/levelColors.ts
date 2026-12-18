@@ -39,8 +39,26 @@ export const BANNER_COLOR_UNLOCK: Record<ColorTier, number> = {
   divine: 50,
 };
 
-// Banner background per tier — a rich dark gradient so the cream name reads.
-export const BANNER_BG: Record<ColorTier, string> = {
+// The banner colours are the artist's painted fills (2026-12-18): a texture per
+// tier in /public/frames (fill-<tier>.webp, see lib/frames.ts) over its flat
+// base colour, which shows while the picture loads.
+export const BANNER_FILL: Record<ColorTier | "default", string> = {
+  default: "#2e2b62", // no colour equipped: the hub's night blue
+  earthen: "#7a4d34",
+  verdant: "#3a6934",
+  primal: "#b64110",
+  noble: "#7a3099",
+  divine: "#ded3cd",
+};
+
+// The fill for a stored colour id. Anything that isn't one of the five tiers (a
+// retired shop / pack colour, an old client's write) is the default.
+export function bannerFill(id: string | null | undefined): ColorTier | "default" {
+  return isColorTier(id) ? id : "default";
+}
+
+// A dark gradient per tier, for the Soul Fragment reward's rarity panel.
+export const RARITY_BG: Record<ColorTier, string> = {
   earthen: "linear-gradient(170deg,#6e5132,#3a2917)",
   verdant: "linear-gradient(170deg,#356b33,#163016)",
   primal: "linear-gradient(170deg,#a8431a,#4a1608)",
@@ -59,13 +77,26 @@ export const TIER_TEXT_COLOR: Record<ColorTier, string> = {
 };
 export const TIER_TEXT_SHADOW = "0 1px 2px rgba(0,0,0,0.7)";
 
-// No colour equipped: the game's night blue (the hub's night panels).
-export const DEFAULT_BANNER_BG = "linear-gradient(170deg,#302c63,#171538)";
-
-// The one name colour: cream with a dark shadow, legible on every banner.
+// The one name colour: cream with a thin dark outline and shadow, legible on
+// every fill, the pale Divine marble included. The outline thins with a small
+// letter (a tiny card on a phone), so it never swallows it.
+const LINE = "min(1px, 0.085em)";
+const INK = "#1d1207";
+const outline = [
+  [0, 1],
+  [0, -1],
+  [1, 0],
+  [-1, 0],
+  [1, 1],
+  [-1, 1],
+  [1, -1],
+  [-1, -1],
+]
+  .map(([x, y]) => `calc(${LINE} * ${x}) calc(${LINE} * ${y}) 0 ${INK}`)
+  .join(", ");
 export const NAME_STYLE = {
-  color: "var(--color-cream)",
-  textShadow: "0 1px 2px rgba(0,0,0,.75), 0 0 6px rgba(0,0,0,.35)",
+  color: "#fff6d8",
+  textShadow: `${outline}, 0 0 min(3px, 0.22em) ${INK}, 0 min(2px, 0.14em) min(3px, 0.22em) rgba(0,0,0,.7)`,
 } as const;
 
 export function isColorTier(x: string | null | undefined): x is ColorTier {
@@ -76,12 +107,6 @@ export function isColorTier(x: string | null | undefined): x is ColorTier {
     x === "noble" ||
     x === "divine"
   );
-}
-
-// The banner/card base for a stored colour id. Anything that isn't one of the
-// five tiers (a retired shop / pack colour, an old client's write) is the default.
-export function bannerBase(id: string | null | undefined): string {
-  return isColorTier(id) ? BANNER_BG[id] : DEFAULT_BANNER_BG;
 }
 
 // The tiers a given account level has unlocked, for the customizer.

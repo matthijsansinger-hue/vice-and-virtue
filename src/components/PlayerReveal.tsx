@@ -17,9 +17,10 @@ import type { Player, Room } from "@/lib/types";
 // for everyone at the same moment, into role select (or the cast).
 
 // Space between cards, as a share of a card's width (the same across and down).
-const GAP = 0.14;
+// Small: a card's box already holds its frame's wings and halo.
+const GAP = 0.05;
 // The most a card may be wide, so six players don't turn into giants.
-const MAX_CARD_PX = 230;
+const MAX_CARD_PX = 250;
 
 // Landscape screens: two rows, ceil(n / 2) columns, as the poster is meant to
 // be. A portrait phone can't fit ten columns at a readable size, so there it
@@ -136,7 +137,7 @@ export function PlayerReveal({
 
       {/* The poster: the grid area is a size container, so the card width
           follows the space left under the heading. */}
-      <div className="relative min-h-0 flex-1 px-[4vw] pb-[max(1.25rem,5vh)] pt-[max(1rem,3vh)] [container-type:size]">
+      <div className="relative min-h-0 flex-1 px-[3vw] pb-[max(0.75rem,3vh)] pt-[max(0.75rem,2vh)] [container-type:size]">
         {ready && (
           <div
             className="absolute inset-0 flex items-center justify-center"

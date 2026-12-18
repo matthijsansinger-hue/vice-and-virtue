@@ -20,7 +20,7 @@ import {
 import {
   TIER_TEXT_COLOR,
   TIER_TEXT_SHADOW,
-  BANNER_BG,
+  RARITY_BG,
   COLOR_TIER_LABEL,
 } from "@/lib/levelColors";
 import { ROLES } from "@/lib/roles";
@@ -213,7 +213,7 @@ function ShardReveal({
         <div
           className="mx-auto mt-3 h-20 w-20 rotate-45 rounded-lg"
           style={{
-            background: BANNER_BG[reward.rarity],
+            background: RARITY_BG[reward.rarity],
             boxShadow: `0 0 30px ${TIER_TEXT_COLOR[reward.rarity]}99`,
           }}
         />

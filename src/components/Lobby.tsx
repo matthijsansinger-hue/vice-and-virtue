@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
-import { IconCrown, IconCheck, IconHourglassHigh } from "@tabler/icons-react";
+import { IconCheck, IconHourglassHigh } from "@tabler/icons-react";
 import {
   heading,
   staggerContainer,
@@ -25,15 +25,11 @@ import { useBlockedIds } from "@/lib/blocks";
 import { useReportedIds } from "@/lib/reports";
 import { clearStoredPlayer } from "@/lib/player";
 import { displayedName } from "@/lib/swaps";
-import { NAME_STYLE } from "@/lib/levelColors";
 import { cosmeticsOf, type PlayerCosmetics } from "@/lib/cosmetics";
-import { BannerOrnament, capRoom } from "./cosmetics/BannerOrnament";
+import { Banner } from "./Banner";
 import { getAccountLevels } from "@/lib/economy";
-import { CharacterAvatar } from "@/components/CharacterAvatar";
 import { normalizeCharacter, randomCharacter, type CharacterConfig } from "@/lib/character";
-import { LevelStar } from "./LevelStar";
 import type { Room, Player } from "@/lib/types";
-import { ShowcaseBadges } from "./ShowcaseBadges";
 import { InviteToGame } from "./InviteToGame";
 import { RoleConfigModal } from "./RoleConfigModal";
 import { useMenuMusic } from "@/lib/menuMusic";
@@ -214,7 +210,7 @@ export function Lobby({
     <MotionConfig reducedMotion="user">
     <main className="castle-void-bg flex min-h-screen flex-col items-center px-4 py-10 text-cream sm:px-6">
       <motion.div
-        className="w-full max-w-4xl"
+        className="w-full max-w-4xl lg:max-w-6xl"
         initial="hidden"
         animate="show"
         variants={staggerContainer}
@@ -307,7 +303,7 @@ export function Lobby({
               </span>
             </div>
 
-            <ul className="mt-3 flex flex-col gap-2">
+            <ul className="mt-2 grid grid-cols-1 gap-x-5 gap-y-2 xl:grid-cols-2">
           <AnimatePresence initial={false}>
           {players.map((player) => {
             const isMe = player.id === myPlayer?.id;
@@ -315,8 +311,9 @@ export function Lobby({
             // Their banner colour + ornament (account players; guests and
             // bots get the plain night banner). Text is always cream.
             const colors = player.user_id ? colorsByUser[player.user_id] : undefined;
+            // Under the banner: small quiet buttons.
             const actBtn =
-              "rounded border border-cream/40 bg-black/20 px-2 py-0.5 text-xs font-medium text-cream/85 hover:bg-cream hover:text-home-bg";
+              "rounded px-1.5 py-0.5 text-xs font-medium text-cream/70 underline decoration-cream/25 underline-offset-2 hover:bg-cream/10 hover:text-cream";
             return (
               <motion.li
                 key={player.id}
@@ -325,57 +322,29 @@ export function Lobby({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                className="relative isolate flex flex-wrap items-center gap-2 rounded-xl px-3 py-2.5 text-cream shadow-[0_3px_10px_rgba(0,0,0,.3)]"
-                style={{ marginInline: capRoom("md") }}
+                className="min-w-0 text-cream"
               >
-                <BannerOrnament color={colors?.color} ornament={colors?.ornament} cap="md" />
-                {/* Account level, in a 9-pointed star at the row's top-right. */}
-                {player.user_id && levelsByUser[player.user_id] != null && (
-                  <span className="absolute -right-1.5 -top-2.5 z-10">
-                    <LevelStar level={levelsByUser[player.user_id]} size={26} />
-                  </span>
-                )}
-                {/* Identity: avatar + name + host + badges. min-w-0 lets the
-                    name truncate so host/badges never get pushed off / clip. */}
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <CharacterAvatar
-                    character={character}
-                    initials={player.name.charAt(0).toUpperCase()}
-                    className="h-8 w-8 ring-2 ring-gold/60"
-                    textClass="text-sm"
-                  />
-                  <span className="min-w-0 truncate font-semibold" style={NAME_STYLE}>
-                    {displayedName(player, room, players, myPlayer?.id)}
-                    {isMe && (
-                      <span
-                        className="ml-1.5 text-xs font-normal text-cream/60"
-                        style={{ fontFamily: "var(--font-geist-sans), sans-serif", textShadow: "none" }}
-                      >
-                        (you)
-                      </span>
-                    )}
-                  </span>
-                  {player.is_host && (
-                    <span className="flex shrink-0 items-center gap-1 rounded bg-gold px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-home-bg shadow-[0_0_8px_rgba(227,181,16,.45)]">
-                      <IconCrown size={11} aria-hidden /> Host
-                    </span>
-                  )}
-                  {player.user_id && (
-                    <span className="flex shrink-0">
-                      <ShowcaseBadges
-                        ids={featuredByUser[player.user_id]}
-                        sizeClass="h-7 w-7"
-                      />
-                    </span>
-                  )}
-                </div>
+                {/* Their name banner: avatar, name, badges and account level (guests
+                    and bots have none, and get the plain night banner). */}
+                <Banner
+                  name={displayedName(player, room, players, myPlayer?.id)}
+                  note={isMe ? "(you)" : undefined}
+                  host={player.is_host}
+                  character={character}
+                  initials={player.name.charAt(0).toUpperCase()}
+                  featuredBadges={player.user_id ? featuredByUser[player.user_id] : null}
+                  bannerColor={colors?.color}
+                  ornament={colors?.ornament}
+                  level={player.user_id ? levelsByUser[player.user_id] : null}
+                  className="[--u:0.42px] sm:[--u:0.46px]"
+                />
 
-                {/* Actions: wrap to a second line on very narrow rows. */}
-                <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                {/* Actions, in a line under the banner (clear of its frame). */}
+                <div className="flex min-h-5 items-center justify-center gap-1">
                   {!isMe &&
                     myPlayer &&
                     (isReported(player.id) ? (
-                      <span className="rounded border border-cream/20 px-2 py-0.5 text-xs font-medium text-cream/45">
+                      <span className="px-1.5 py-0.5 text-xs font-medium text-cream/45">
                         Reported
                       </span>
                     ) : (
@@ -408,7 +377,7 @@ export function Lobby({
                     <button
                       onClick={() => kick(player.id)}
                       title={`Kick ${player.name}`}
-                      className="rounded border border-red-400/50 bg-black/20 px-2 py-0.5 text-xs font-medium text-red-300 hover:bg-red-600 hover:text-cream"
+                      className="rounded px-1.5 py-0.5 text-xs font-medium text-red-300/90 underline decoration-red-300/30 underline-offset-2 hover:bg-red-600 hover:text-cream"
                     >
                       Kick
                     </button>
@@ -418,7 +387,7 @@ export function Lobby({
                   {isMe && (
                     <button
                       onClick={leave}
-                      className="rounded border border-cream/40 bg-black/20 px-2 py-0.5 text-xs font-medium text-cream/85 hover:bg-cream hover:text-home-bg"
+                      className={actBtn}
                     >
                       Leave
                     </button>

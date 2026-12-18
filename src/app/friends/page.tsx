@@ -349,25 +349,14 @@ function Row({
 }) {
   const identity = banner ? (
     <div className="min-w-0">
-      <span className="relative block w-full">
-        <Banner
-          name={profile.username}
-          character={profile.appearance}
-          initials={profile.username.charAt(0).toUpperCase()}
-          featuredBadges={profile.featured_badges}
-          bannerColor={profile.banner_color}
-          ornament={profile.banner_ornament}
-          fullWidth
-        />
-        {togetherCount != null && (
-          <span
-            className="absolute -right-1.5 -top-1.5 inline-flex items-center gap-1 rounded-full border border-gold/60 bg-home-bg/90 px-1.5 py-0.5 text-[11px] font-semibold text-cream shadow-[0_1px_4px_rgba(0,0,0,.5)]"
-            title="Games played together"
-          >
-            <IconDeviceGamepad2 size={12} aria-hidden /> {togetherCount}
-          </span>
-        )}
-      </span>
+      <Banner
+        name={profile.username}
+        character={profile.appearance}
+        initials={profile.username.charAt(0).toUpperCase()}
+        featuredBadges={profile.featured_badges}
+        bannerColor={profile.banner_color}
+        ornament={profile.banner_ornament}
+      />
       {togetherCount == null && subtitle && (
         <p className="mt-1 truncate pl-1 text-xs text-cream/60">{subtitle}</p>
       )}
@@ -392,7 +381,10 @@ function Row({
   return (
     <motion.div
       variants={fadeUp}
-      className="flex items-center justify-between gap-2 rounded-xl border border-gold/30 bg-panel px-3 py-2.5 shadow-[0_2px_8px_rgba(0,0,0,.25)] transition-shadow hover:shadow-[0_4px_12px_rgba(0,0,0,.35)]"
+      // A banner needs the row's whole width on a phone: its buttons go under it.
+      className={`flex justify-between rounded-xl border border-gold/30 bg-panel px-3 py-2.5 shadow-[0_2px_8px_rgba(0,0,0,.25)] transition-shadow hover:shadow-[0_4px_12px_rgba(0,0,0,.35)] ${
+        banner ? "flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2" : "items-center gap-2"
+      }`}
     >
       {href ? (
         <Link href={href} className="min-w-0 flex-1 transition-opacity hover:opacity-80">
@@ -401,7 +393,17 @@ function Row({
       ) : (
         identity
       )}
-      <div className="flex shrink-0 gap-2">{children}</div>
+      <div className={banner ? "flex shrink-0 items-center justify-center gap-2 sm:flex-col sm:gap-1.5 sm:pt-2" : "flex shrink-0 gap-2"}>
+        {togetherCount != null && (
+          <span
+            className="inline-flex items-center gap-1 rounded-full border border-gold/60 bg-home-bg/90 px-1.5 py-0.5 text-[11px] font-semibold text-cream"
+            title="Games played together"
+          >
+            <IconDeviceGamepad2 size={12} aria-hidden /> {togetherCount}
+          </span>
+        )}
+        {children}
+      </div>
     </motion.div>
   );
 }

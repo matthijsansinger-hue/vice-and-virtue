@@ -37,6 +37,18 @@ import { CharacterCreator } from "@/components/CharacterCreator";
 const colorOf = (p: Profile): ColorTier | null => (isColorTier(p.banner_color) ? p.banner_color : null);
 const ornamentOf = (p: Profile): OrnamentTier | null => (isOrnament(p.banner_ornament) ? p.banner_ornament : null);
 
+// The name banner's and the avatar card's size on the profile.
+const PROFILE_BANNER = "[--u:0.56px] sm:[--u:0.66px]";
+const PROFILE_CARD = "h-[22rem] sm:h-[24rem]";
+
+function FounderChip() {
+  return (
+    <span className="rounded-full border border-gold/60 bg-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gold">
+      Founder
+    </span>
+  );
+}
+
 export function ProfileDashboard({
   profile,
   editable = true,
@@ -156,7 +168,7 @@ export function ProfileDashboard({
 
   return (
     <motion.div
-      className="mx-auto flex w-full max-w-2xl flex-col gap-6"
+      className="mx-auto flex w-full max-w-3xl flex-col gap-6"
       initial="hidden"
       animate="show"
       variants={staggerContainer}
@@ -171,17 +183,16 @@ export function ProfileDashboard({
       {editable ? (
         <motion.div
           variants={fadeUp}
-          className="flex flex-col gap-5 pt-6 sm:flex-row sm:items-stretch sm:gap-6"
+          className="flex flex-col gap-5 pt-2 md:flex-row md:items-stretch md:gap-6"
         >
           {/* Left: banner (top) + featured badges (filling the rest). */}
-          <div className="flex w-full min-w-0 flex-col gap-4 sm:flex-1">
+          <div className="flex w-full min-w-0 flex-col gap-3 md:flex-1">
             <div className="flex flex-col items-start gap-2">
               <button
                 type="button"
                 onClick={() => setCustomize("banner")}
                 aria-label="Customize your banner"
-                className="block w-full rounded-full transition-transform hover:scale-[1.02]"
-                style={{ filter: "drop-shadow(0 10px 26px rgba(0,0,0,.5))" }}
+                className="block w-full rounded-2xl text-left transition-[filter] hover:brightness-110"
               >
                 <Banner
                   name={profile.username}
@@ -192,18 +203,19 @@ export function ProfileDashboard({
                   ornament={ornament}
                   level={level}
                   levelProgress={levelProgress}
-                  xpInto={xpInto}
-                  xpForNext={xpForNext}
-                  size="lg"
-                  levelStar
-                  spread
+                  avatar={false}
+                  className={PROFILE_BANNER}
                 />
               </button>
-              {isFounder && (
-                <span className="rounded-full border border-gold/60 bg-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gold">
-                  Founder
-                </span>
-              )}
+              {/* Under the banner: the XP toward the next level, and Founder. */}
+              <div className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                {xpInto != null && xpForNext != null && level != null && (
+                  <span className="text-xs text-cream/75">
+                    {xpInto.toLocaleString()} / {xpForNext.toLocaleString()} XP to level {level + 1}
+                  </span>
+                )}
+                {isFounder && <FounderChip />}
+              </div>
             </div>
             <FeaturedBadges
               earned={earned}
@@ -226,10 +238,10 @@ export function ProfileDashboard({
                 initials={initials}
                 color={bannerColor}
                 ornament={ornament}
-                className="aspect-[2/3] h-72 shadow-[0_10px_30px_rgba(0,0,0,.45)] sm:h-[19.5rem] transition-transform group-hover:scale-[1.02]"
+                className={`${PROFILE_CARD} transition-[filter] group-hover:brightness-110`}
                 textClass="text-5xl"
               />
-              <span className="absolute -bottom-2 -right-2 flex h-9 w-9 items-center justify-center rounded-full border border-gold/60 bg-panel text-gold shadow-[0_0_10px_rgba(227,181,16,.35)] transition-colors group-hover:bg-gold/15">
+              <span className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border border-gold/60 bg-panel text-gold shadow-[0_0_10px_rgba(227,181,16,.35)] transition-colors group-hover:bg-gold/15">
                 <IconBrush size={18} aria-hidden />
               </span>
             </button>
@@ -238,30 +250,27 @@ export function ProfileDashboard({
       ) : (
         <motion.div
           variants={fadeUp}
-          className="flex flex-col gap-5 pt-6 sm:flex-row sm:items-stretch sm:gap-6"
+          className="flex flex-col gap-5 pt-2 md:flex-row md:items-stretch md:gap-6"
         >
           {/* Left: banner (top) + featured badges (filling the rest) — same
               framing as your own profile, but read-only. */}
-          <div className="flex w-full min-w-0 flex-col gap-4 sm:flex-1">
+          <div className="flex w-full min-w-0 flex-col gap-3 md:flex-1">
             <div className="flex flex-col items-start gap-2">
-              <span className="block w-full" style={{ filter: "drop-shadow(0 10px 26px rgba(0,0,0,.5))" }}>
-                <Banner
-                  name={profile.username}
-                  character={character}
-                  initials={initials}
-                  featuredBadges={featured}
-                  bannerColor={bannerColor}
-                  ornament={ornament}
-                  level={level}
-                  levelProgress={levelProgress}
-                  size="lg"
-                  levelStar
-                  spread
-                />
-              </span>
+              <Banner
+                name={profile.username}
+                character={character}
+                initials={initials}
+                featuredBadges={featured}
+                bannerColor={bannerColor}
+                ornament={ornament}
+                level={level}
+                levelProgress={levelProgress}
+                avatar={false}
+                className={PROFILE_BANNER}
+              />
               {isFounder && (
-                <span className="rounded-full border border-gold/60 bg-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gold">
-                  Founder
+                <span className="flex w-full justify-center">
+                  <FounderChip />
                 </span>
               )}
             </div>
@@ -275,7 +284,7 @@ export function ProfileDashboard({
               initials={initials}
               color={bannerColor}
               ornament={ornament}
-              className="aspect-[2/3] h-72 shadow-[0_10px_30px_rgba(0,0,0,.45)] sm:h-[19.5rem]"
+              className={PROFILE_CARD}
               textClass="text-5xl"
             />
           </div>
@@ -307,7 +316,7 @@ export function ProfileDashboard({
             <div
               className={
                 "my-8 w-full rounded-2xl border-2 border-gold bg-home-bg p-5 text-cream shadow-2xl " +
-                (customize === "banner" ? "max-w-3xl" : "max-w-md")
+                (customize === "banner" ? "max-w-4xl" : "max-w-md")
               }
               onClick={(e) => e.stopPropagation()}
             >

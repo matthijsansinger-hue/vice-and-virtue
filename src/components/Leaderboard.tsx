@@ -5,27 +5,22 @@ import Link from "next/link";
 import { getLeaderboard, type LeaderboardEntry } from "@/lib/leaderboard";
 import { tierKey, tierName } from "@/lib/ranked";
 import { RankEmblem } from "./BadgesShowcase";
-import { ShowcaseBadges } from "./ShowcaseBadges";
-import { CharacterAvatar } from "./CharacterAvatar";
+import { Banner } from "./Banner";
 import { NAME_STYLE } from "@/lib/levelColors";
-import { BannerOrnament, capRoom } from "./cosmetics/BannerOrnament";
 
-// Gold / silver / bronze styling for the top three spots (rank coin + border).
+// Gold / silver / bronze place coins for the top three.
 const MEDALS = [
   {
     rankBg: "linear-gradient(135deg,#f8e08a,#d9a521)",
     rankText: "#4e3624",
-    border: "#caa015",
   },
   {
     rankBg: "linear-gradient(135deg,#eef0f2,#a9adb3)",
     rankText: "#34373b",
-    border: "#9aa0a6",
   },
   {
     rankBg: "linear-gradient(135deg,#e3a368,#a9692f)",
     rankText: "#3a2415",
-    border: "#b06a2c",
   },
 ];
 
@@ -78,7 +73,7 @@ export function LeaderboardModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl border-2 border-gold bg-home-bg p-3 sm:p-5 text-cream shadow-2xl"
+        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border-2 border-gold bg-home-bg p-3 text-cream shadow-2xl sm:p-5 lg:max-w-5xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -107,75 +102,69 @@ export function LeaderboardModal({
             Nobody has played a ranked match yet.
           </p>
         ) : (
-          <ol className="mt-4 flex flex-col gap-2">
+          // PC: two columns (1–5, 6–10), so the whole list fits without scrolling.
+          <ol className="mt-3 flex flex-col gap-1 lg:grid lg:grid-flow-col lg:grid-cols-2 lg:grid-rows-5 lg:gap-x-6">
             {rows.map((r) => {
               const medal = MEDALS[r.place - 1];
               const isMe = !!meUserId && r.user_id === meUserId;
-              // The player's banner (colour + ornament) fills the whole row.
-              // Without an ornament the top three keep a gold / silver /
-              // bronze edge.
+              // The banner's window sits a little under the middle of its
+              // frame; the coin and the rank line up with the window.
+              const level = "relative top-[calc(var(--u)*14)] shrink-0";
               return (
-                <li key={r.user_id}>
+                <li key={r.user_id} className="min-w-0">
                   <Link
                     href={`/profile/${r.user_id}`}
                     onClick={onClose}
                     className={
-                      "relative isolate flex items-center gap-2 rounded-lg px-2 py-2 text-cream transition-opacity hover:opacity-95 sm:gap-3 sm:px-3 " +
-                      (isMe ? "ring-2 ring-gold ring-offset-2 ring-offset-home-bg" : "")
-                    }
-                    style={{ marginInline: capRoom("md") }}
-                  >
-                  <BannerOrnament
-                    color={r.banner_color}
-                    ornament={r.banner_ornament}
-                    cap="md"
-                    border={`inset 0 0 0 2px ${medal ? medal.border : "rgba(227,181,16,0.45)"}`}
-                  />
-                  {/* Place — gold/silver/bronze for the top three */}
-                  <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold sm:h-8 sm:w-8"
-                    style={
-                      medal
-                        ? {
-                            background: medal.rankBg,
-                            color: medal.rankText,
-                            boxShadow: "inset 0 1px 2px rgba(0,0,0,0.2)",
-                          }
-                        : { background: "#4e3624", color: "#ffefc5" }
+                      "flex items-center gap-1 rounded-xl text-cream transition-[filter] [--u:0.42px] hover:brightness-110 sm:gap-2 sm:px-1 sm:[--u:0.46px] " +
+                      (isMe ? "-mx-1.5 bg-gold/15 px-1.5 ring-1 ring-inset ring-gold/60 sm:mx-0" : "")
                     }
                   >
-                    {r.place}
-                  </span>
-
-                  {/* Character avatar */}
-                  <CharacterAvatar
-                    character={r.appearance}
-                    initials={r.username.charAt(0).toUpperCase()}
-                    className="h-8 w-8 ring-2 ring-gold/40"
-                    textClass="text-sm"
-                  />
-
-                  {/* Name (in their name color) + featured badges */}
-                  <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                    <span className="min-w-0 truncate text-sm font-semibold" style={NAME_STYLE}>
-                      {r.username}
-                      {isMe && (
-                        <span className="ml-1.5 text-xs font-normal text-cream/65">(you)</span>
-                      )}
+                    {/* Place — gold/silver/bronze for the top three */}
+                    <span
+                      className={`${level} flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold sm:h-8 sm:w-8 sm:text-sm`}
+                      style={
+                        medal
+                          ? {
+                              background: medal.rankBg,
+                              color: medal.rankText,
+                              boxShadow: "inset 0 1px 2px rgba(0,0,0,0.2)",
+                            }
+                          : { background: "#4e3624", color: "#ffefc5" }
+                      }
+                    >
+                      {r.place}
                     </span>
-                    <ShowcaseBadges ids={r.featured_badges} sizeClass="h-5 w-5 sm:h-7 sm:w-7" />
-                  </span>
 
-                  {/* The rank's emblem + the points in that rank, in brackets. The fixed
-                      width keeps the emblems under each other ("(5)" vs "(97.5)"). */}
-                  <span
-                    role="img"
-                    aria-label={`${tierName(r.tierIndex)}, Division ${r.division}, ${r.points} points`}
-                    className="flex shrink-0 items-center gap-1.5"
-                  >
-                    <RankEmblem tier={tierKey(r.tierIndex)} division={r.division} sizeClass="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
-                    <span className="w-12 text-sm font-bold tabular-nums" style={{ textShadow: NAME_STYLE.textShadow }}>({r.points})</span>
-                  </span>
+                    <span className="min-w-0 flex-1">
+                      <Banner
+                        name={r.username}
+                        note={isMe ? "(you)" : undefined}
+                        character={r.appearance}
+                        initials={r.username.charAt(0).toUpperCase()}
+                        featuredBadges={r.featured_badges}
+                        bannerColor={r.banner_color}
+                        ornament={r.banner_ornament}
+                        className="[--u:inherit]"
+                      />
+                    </span>
+
+                    {/* The rank's emblem + the points in that rank, in brackets
+                        (under the emblem on a phone). The fixed width keeps the
+                        emblems under each other ("(5)" vs "(97.5)"). */}
+                    <span
+                      role="img"
+                      aria-label={`${tierName(r.tierIndex)}, Division ${r.division}, ${r.points} points`}
+                      className={`${level} flex flex-col items-center sm:flex-row sm:gap-1.5`}
+                    >
+                      <RankEmblem tier={tierKey(r.tierIndex)} division={r.division} sizeClass="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
+                      <span
+                        className="w-12 text-center text-xs font-bold tabular-nums sm:text-left sm:text-sm"
+                        style={{ textShadow: NAME_STYLE.textShadow }}
+                      >
+                        ({r.points})
+                      </span>
+                    </span>
                   </Link>
                 </li>
               );
