@@ -116,14 +116,22 @@ export const ROLE_PORTRAITS: Record<string, RolePortrait> = {
   },
   greed: {
     paper: "rgb(127,33,33)",
+    quote:
+      "Why, then, exhibit such greed in amassing the treasures of the earth, when your days are numbered and your chance is well-nigh lost?",
   },
   sociability: {
     paper: "rgb(169,206,235)",
+    quote:
+      "Call none a stranger; think none to be your foe. Be ye as if all men were your close kin and honoured friends.",
   },
   game_master: {
     paper: "rgb(0,0,0)",
+    quote:
+      "Some games are innocent, and if pursued for pastime there is no harm. But there is danger that pastime may degenerate into waste of time.",
   },
   wandering_soul: {
     paper: "rgb(0,0,0)",
+    quote:
+      "Be not content with the ease of a passing day, and deprive not thyself of everlasting rest.",
   },
 };
