@@ -3,8 +3,8 @@
 // The Play screen's party row: your character in the middle, one party slot on
 // each side (a party is you + up to 2 friends). Every character stands in their
 // avatar card: the frame of that player's rank ornament around their banner
-// colour. Your name banner (name, account level) sits inside the bottom of your
-// card's frame with your featured badges under it, as on the Player Reveal
+// colour. Your name banner (name, featured badges, account level) lies across the
+// bottom edge of your card's frame, as on the Player Reveal
 // (PlayerIdentityCard, 2026-12-18); a party member has their name and level under their card.
 //
 // A slot holds a party member, a friend you've invited (faded, "Invited"), or a
@@ -52,10 +52,10 @@ export type StageSlot =
 // Every box is an avatar card (CARD_ASPECT); only the height is set.
 // Mobile: sizes from the screen's width (the page scrolls). Desktop: the stage
 // is a size container that gets whatever height the Play screen has left, so
-// the boxes follow that height (100cqh, minus what your badges and "Leave
+// the boxes follow that height (100cqh, minus what your banner and "Leave
 // party" take under your card) up to their full size — the screen never has to
 // scroll.
-const ME_H = "[--h:min(17rem,70vw)] sm:[--h:21rem] lg:[--h:clamp(9rem,calc((100cqh_-_2.5rem)*0.9),38rem)]";
+const ME_H = "[--h:min(17rem,70vw)] sm:[--h:21rem] lg:[--h:clamp(9rem,calc((100cqh_-_2.5rem)*0.96),38rem)]";
 const ME_BOX = "h-[var(--h)]";
 const SLOT_BOX = "h-[min(7rem,29vw)] sm:h-48 lg:h-[clamp(6rem,calc((100cqh_-_2.5rem)*0.58),25rem)]";
 

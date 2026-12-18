@@ -44,7 +44,7 @@ export function NameBanner({
   color,
   ornament,
   unit,
-  gems = true,
+  crest = true,
   pad = BANNER_PAD,
   className = "",
   style,
@@ -54,7 +54,7 @@ export function NameBanner({
   color: string | null | undefined;
   ornament: string | null | undefined;
   unit?: string; // the size of one art unit, e.g. "0.46px" (default: inherits --u)
-  gems?: boolean; // false: no crest and no bottom gem (on an avatar card, which has its own)
+  crest?: boolean; // false: no crest on the top rail (on an avatar card, under the drawing's feet)
   pad?: number; // the space beside the content, in art units
   className?: string; // width and placing (the height follows from the unit)
   style?: CSSProperties;
@@ -79,8 +79,8 @@ export function NameBanner({
             <Rail tier={tier} end={f.end} right />
             <End tier={tier} f={f} />
             <End tier={tier} f={f} right />
-            {gems && f.crest && <Gem tier={tier} f={f} piece={f.crest} />}
-            {gems && f.gem && <Gem tier={tier} f={f} piece={f.gem} />}
+            {crest && f.crest && <Gem tier={tier} f={f} piece={f.crest} />}
+            {f.gem && <Gem tier={tier} f={f} piece={f.gem} />}
           </>
         ) : (
           <PlainFrame />
