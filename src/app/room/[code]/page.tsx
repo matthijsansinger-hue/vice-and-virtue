@@ -14,6 +14,7 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { Lobby } from "@/components/Lobby";
 import { GameOverview } from "@/components/GameOverview";
 import { RoleSelect } from "@/components/RoleSelect";
+import { PlayerReveal } from "@/components/PlayerReveal";
 import { RoleOverview } from "@/components/RoleOverview";
 import { LoreIntro } from "@/components/LoreIntro";
 import { RoleReveal } from "@/components/RoleReveal";
@@ -613,6 +614,10 @@ export default function RoomPage() {
       case "game_overview":
         return (
           <GameOverview room={room} players={displayPlayers} myPlayer={myPlayer} />
+        );
+      case "player_reveal":
+        return (
+          <PlayerReveal room={room} players={displayPlayers} myPlayer={myPlayer} />
         );
       case "role_select":
         return (

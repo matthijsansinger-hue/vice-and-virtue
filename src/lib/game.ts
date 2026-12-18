@@ -144,6 +144,19 @@ export async function endGameOverview(roomId: string): Promise<void> {
     .eq("id", roomId);
 }
 
+// --- "The souls have gathered" (player_reveal, migration 162) ---
+// Every game starts with 5 seconds of everyone's avatar and banner. Each
+// seated client calls this once the time is up (and again until the phase
+// moves); the server checks the time itself, so early calls do nothing.
+export async function endPlayerReveal(roomId: string, playerId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("end_player_reveal", {
+    p_room_id: roomId,
+    p_player_id: playerId,
+  });
+  if (error) throw new Error(error.message);
+  return data === true;
+}
+
 // --- Live role selection ('choose' rooms, migration 063) ---
 // The room opens in role_select: every player was dealt a camp + tier and
 // picks their role within it. Picks are tentative until locked; camp-mates

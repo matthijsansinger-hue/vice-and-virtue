@@ -6,6 +6,7 @@ import type { CharacterConfig } from "./character";
 export type RoomPhase =
   | "lobby"
   | "game_overview"
+  | "player_reveal" // 5 s "The souls have gathered" before role select / the cast (migration 162)
   | "role_select"
   | "role_overview"
   | "lore_intro"

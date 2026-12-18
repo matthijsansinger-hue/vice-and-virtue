@@ -38,6 +38,7 @@ const PHASE_GROUP: Record<
 > = {
   lobby: null,
   game_overview: null,
+  player_reveal: null,
   role_select: null,
   role_overview: null,
   lore_intro: null,
