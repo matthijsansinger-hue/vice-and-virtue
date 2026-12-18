@@ -140,8 +140,9 @@ export type Profile = {
   favorite_role: string | null;
   appearance: CharacterConfig | null; // customizable layered avatar (migration 091); null = not made yet ("character" is a reserved SQL word)
   featured_badges: string[]; // up to 2 badge ids shown next to your name
-  name_color: string | null; // equipped name-color tier id (migration 080), or null
-  banner_color: string | null; // equipped banner-color tier id (migration 080), or null
+  name_color?: string | null; // retired (migration 163): always null now
+  banner_color: string | null; // equipped banner colour tier (level), or null = the default
+  banner_ornament?: string | null; // equipped ornament tier (highest rank), migration 163; null = none
   created_at: string;
 };
 

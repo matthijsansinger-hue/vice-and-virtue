@@ -18,8 +18,8 @@ import {
   type ShardReward,
 } from "@/lib/economy";
 import {
-  NAME_TEXT_COLOR,
-  NAME_TEXT_SHADOW,
+  TIER_TEXT_COLOR,
+  TIER_TEXT_SHADOW,
   BANNER_BG,
   COLOR_TIER_LABEL,
 } from "@/lib/levelColors";
@@ -214,12 +214,12 @@ function ShardReveal({
           className="mx-auto mt-3 h-20 w-20 rotate-45 rounded-lg"
           style={{
             background: BANNER_BG[reward.rarity],
-            boxShadow: `0 0 30px ${NAME_TEXT_COLOR[reward.rarity]}99`,
+            boxShadow: `0 0 30px ${TIER_TEXT_COLOR[reward.rarity]}99`,
           }}
         />
         <p
           className="mt-4 text-sm font-semibold uppercase tracking-widest"
-          style={{ color: NAME_TEXT_COLOR[reward.rarity], textShadow: NAME_TEXT_SHADOW }}
+          style={{ color: TIER_TEXT_COLOR[reward.rarity], textShadow: TIER_TEXT_SHADOW }}
         >
           {COLOR_TIER_LABEL[reward.rarity]}
         </p>

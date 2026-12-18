@@ -25,7 +25,9 @@ import { useBlockedIds } from "@/lib/blocks";
 import { useReportedIds } from "@/lib/reports";
 import { clearStoredPlayer } from "@/lib/player";
 import { displayedName } from "@/lib/swaps";
-import { bannerBg, nameColorStyle, bannerTextLight } from "@/lib/levelColors";
+import { NAME_STYLE } from "@/lib/levelColors";
+import { cosmeticsOf, type PlayerCosmetics } from "@/lib/cosmetics";
+import { BannerOrnament, capRoom } from "./cosmetics/BannerOrnament";
 import { getAccountLevels } from "@/lib/economy";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
 import { normalizeCharacter, randomCharacter, type CharacterConfig } from "@/lib/character";
@@ -62,10 +64,8 @@ export function Lobby({
   const [featuredByUser, setFeaturedByUser] = useState<
     Record<string, string[]>
   >({});
-  // Equipped name/banner color tiers for account-linked players, by user_id.
-  const [colorsByUser, setColorsByUser] = useState<
-    Record<string, { name: string | null; banner: string | null }>
-  >({});
+  // Equipped banner colour + ornament for account-linked players, by user_id.
+  const [colorsByUser, setColorsByUser] = useState<Record<string, PlayerCosmetics>>({});
   // Account level per account-linked player, by user_id (for the level star).
   const [levelsByUser, setLevelsByUser] = useState<Record<string, number>>({});
 
@@ -91,17 +91,17 @@ export function Lobby({
     let active = true;
     supabase
       .from("profiles")
-      .select("id, appearance, featured_badges, name_color, banner_color")
+      .select("*")
       .in("id", ids)
       .then(({ data }) => {
         if (!active) return;
         const ch: Record<string, CharacterConfig | null> = {};
         const fb: Record<string, string[]> = {};
-        const cl: Record<string, { name: string | null; banner: string | null }> = {};
+        const cl: Record<string, PlayerCosmetics> = {};
         for (const row of data ?? []) {
           ch[row.id] = row.appearance ? normalizeCharacter(row.appearance) : randomCharacter(row.id);
           fb[row.id] = row.featured_badges ?? [];
-          cl[row.id] = { name: row.name_color ?? null, banner: row.banner_color ?? null };
+          cl[row.id] = cosmeticsOf(row);
         }
         setCharacters(ch);
         setFeaturedByUser(fb);
@@ -312,17 +312,11 @@ export function Lobby({
           {players.map((player) => {
             const isMe = player.id === myPlayer?.id;
             const character = player.user_id ? characters[player.user_id] : null;
-            // Earned banner/name colors (account players only). A dark banner
-            // flips the row's text + action buttons to a light scheme.
+            // Their banner colour + ornament (account players; guests and
+            // bots get the plain night banner). Text is always cream.
             const colors = player.user_id ? colorsByUser[player.user_id] : undefined;
-            const bg = colors ? bannerBg(colors.banner) : null;
-            // A dark banner flips the row to a light text scheme; a light banner
-            // (yellow/white) keeps the dark parchment scheme.
-            const lightText = bg ? bannerTextLight(colors?.banner) : false;
-            const nameStyle = nameColorStyle(colors?.name);
-            const actBtn = lightText
-              ? "rounded border border-cream/40 px-2 py-0.5 text-xs font-medium text-cream/80 hover:bg-cream hover:text-home-bg"
-              : "rounded border border-home-bg/40 px-2 py-0.5 text-xs font-medium text-home-bg/70 hover:bg-home-bg hover:text-cream";
+            const actBtn =
+              "rounded border border-cream/40 bg-black/20 px-2 py-0.5 text-xs font-medium text-cream/85 hover:bg-cream hover:text-home-bg";
             return (
               <motion.li
                 key={player.id}
@@ -331,12 +325,10 @@ export function Lobby({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                className={
-                  "relative flex flex-wrap items-center gap-2 rounded-xl border border-gold/60 px-3 py-2.5 shadow-[0_3px_10px_rgba(0,0,0,.3)] " +
-                  (lightText ? "text-cream" : "text-home-bg")
-                }
-                style={{ background: bg ?? "linear-gradient(170deg, #fff6d8 0%, #f3e2ae 100%)" }}
+                className="relative isolate flex flex-wrap items-center gap-2 rounded-xl px-3 py-2.5 text-cream shadow-[0_3px_10px_rgba(0,0,0,.3)]"
+                style={{ marginInline: capRoom("md") }}
               >
+                <BannerOrnament color={colors?.color} ornament={colors?.ornament} cap="md" />
                 {/* Account level, in a 9-pointed star at the row's top-right. */}
                 {player.user_id && levelsByUser[player.user_id] != null && (
                   <span className="absolute -right-1.5 -top-2.5 z-10">
@@ -352,11 +344,11 @@ export function Lobby({
                     className="h-8 w-8 ring-2 ring-gold/60"
                     textClass="text-sm"
                   />
-                  <span className="min-w-0 truncate font-semibold" style={nameStyle}>
+                  <span className="min-w-0 truncate font-semibold" style={NAME_STYLE}>
                     {displayedName(player, room, players, myPlayer?.id)}
                     {isMe && (
                       <span
-                        className={"ml-1.5 text-xs font-normal " + (lightText ? "text-cream/55" : "text-home-bg/50")}
+                        className="ml-1.5 text-xs font-normal text-cream/60"
                         style={{ fontFamily: "var(--font-geist-sans), sans-serif", textShadow: "none" }}
                       >
                         (you)
@@ -383,7 +375,7 @@ export function Lobby({
                   {!isMe &&
                     myPlayer &&
                     (isReported(player.id) ? (
-                      <span className={"rounded border px-2 py-0.5 text-xs font-medium " + (lightText ? "border-cream/20 text-cream/40" : "border-home-bg/20 text-home-bg/40")}>
+                      <span className="rounded border border-cream/20 px-2 py-0.5 text-xs font-medium text-cream/45">
                         Reported
                       </span>
                     ) : (
@@ -416,7 +408,7 @@ export function Lobby({
                     <button
                       onClick={() => kick(player.id)}
                       title={`Kick ${player.name}`}
-                      className={"rounded border px-2 py-0.5 text-xs font-medium " + (lightText ? "border-red-400/50 text-red-300 hover:bg-red-600 hover:text-cream" : "border-red-700/40 text-red-700 hover:bg-red-700 hover:text-cream")}
+                      className="rounded border border-red-400/50 bg-black/20 px-2 py-0.5 text-xs font-medium text-red-300 hover:bg-red-600 hover:text-cream"
                     >
                       Kick
                     </button>
@@ -426,7 +418,7 @@ export function Lobby({
                   {isMe && (
                     <button
                       onClick={leave}
-                      className="rounded border border-home-bg/40 px-2 py-0.5 text-xs font-medium text-home-bg/70 hover:bg-home-bg hover:text-cream"
+                      className="rounded border border-cream/40 bg-black/20 px-2 py-0.5 text-xs font-medium text-cream/85 hover:bg-cream hover:text-home-bg"
                     >
                       Leave
                     </button>

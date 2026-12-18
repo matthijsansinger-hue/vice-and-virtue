@@ -3,24 +3,23 @@
 import { ShowcaseBadges } from "./ShowcaseBadges";
 import { LevelStar } from "./LevelStar";
 import { CharacterAvatar } from "./CharacterAvatar";
-import { bannerBg, nameColorStyle, bannerTextLight } from "@/lib/levelColors";
+import { BannerOrnament, capRoom } from "./cosmetics/BannerOrnament";
+import { NAME_STYLE } from "@/lib/levelColors";
 import type { CharacterConfig } from "@/lib/character";
 
-// Default banner for players with no banner color equipped: the game's plain
-// beige (the same cream used for cards/panels elsewhere), with dark text.
-const DEFAULT_BANNER_BG = "var(--color-cream)";
-
 // The player "banner" — a horizontal bar holding the profile icon, the player's
-// name (in their earned name color) and their featured badges, on their earned
-// banner color. Used in the hub top bar; the in-game name bars apply the same
-// colors inline. `nameColor`/`bannerColor` are tier ids (or null = default).
+// name and their featured badges (and on the profile the level), on their
+// banner colour with their rank ornament (2026-12-18: colour = level,
+// ornament = highest rank; components/cosmetics/BannerOrnament.tsx draws the
+// layers). The name is always cream. The ornament's end caps stand outside the
+// bar, so the bar keeps that room free on both sides — with or without one.
 export function Banner({
   name,
   character,
   initials,
   featuredBadges = [],
-  nameColor,
   bannerColor,
+  ornament,
   level,
   levelProgress,
   xpInto,
@@ -34,8 +33,8 @@ export function Banner({
   character: CharacterConfig | null;
   initials: string;
   featuredBadges?: string[];
-  nameColor: string | null;
-  bannerColor: string | null;
+  bannerColor: string | null | undefined;
+  ornament: string | null | undefined;
   level?: number;
   levelProgress?: number; // 0–1 toward the next level
   xpInto?: number; // XP earned into the current level (shown on the big size)
@@ -48,25 +47,22 @@ export function Banner({
   spread?: boolean;
 }) {
   const lg = size === "lg";
-  const customBg = bannerBg(bannerColor);
-  // No banner color → the plain beige default (dark text); a custom banner color
-  // decides its own text contrast (a light color like yellow/white flips dark).
-  const bg = customBg ?? DEFAULT_BANNER_BG;
-  const lightText = customBg ? bannerTextLight(bannerColor) : false;
-  // Only the dark/custom banners need a name shadow; the beige default reads
-  // with plain dark text.
-  const nameStyle = nameColorStyle(nameColor) ?? (lightText ? { textShadow: "0 1px 3px rgba(0,0,0,.65)" } : undefined);
-  const dim = lightText ? "text-cream/85" : "text-home-bg/85";
+  const room = capRoom(lg ? "lg" : "sm");
+  const dim = "text-cream/80";
   const avatarBox = lg ? "h-14 w-14" : "h-8 w-8";
+  const wide = fullWidth || spread;
   return (
     <span
       className={
-        "flex min-w-0 items-center rounded-full border border-gold/40 " +
-        (fullWidth || spread ? "w-full " : "max-w-full ") +
+        "relative isolate flex min-w-0 items-center rounded-full text-cream " +
         (lg ? "gap-3 py-2 pl-2 pr-5" : "gap-2 py-1 pl-1 pr-3")
       }
-      style={{ background: bg }}
+      style={{
+        marginInline: room,
+        ...(wide ? { width: `calc(100% - 2 * ${room})` } : { maxWidth: `calc(100% - 2 * ${room})` }),
+      }}
     >
+      <BannerOrnament color={bannerColor} ornament={ornament} cap={lg ? "lg" : "sm"} />
       <CharacterAvatar
         character={character}
         initials={initials}
@@ -75,12 +71,8 @@ export function Banner({
       />
       <span className={"flex min-w-0 flex-col items-start leading-tight" + (spread ? " flex-1" : "")}>
         <span
-          className={
-            "truncate font-semibold " +
-            (lg ? "max-w-[18rem] text-lg" : "max-w-[14rem] text-sm") +
-            (lightText ? " text-cream" : " text-home-bg")
-          }
-          style={nameStyle}
+          className={"truncate font-semibold " + (lg ? "max-w-[18rem] text-lg" : "max-w-[14rem] text-sm")}
+          style={NAME_STYLE}
         >
           {name}
         </span>
@@ -95,7 +87,7 @@ export function Banner({
                 </span>
               )}
               <span
-                className={`overflow-hidden rounded-full bg-black/30 ring-1 ring-black/10 ${lg ? "h-2.5" : "h-1.5"} ${spread ? "min-w-16 flex-1" : lg ? "w-36" : "w-14"}`}
+                className={`overflow-hidden rounded-full bg-black/35 ring-1 ring-black/20 ${lg ? "h-2.5" : "h-1.5"} ${spread ? "min-w-16 flex-1" : lg ? "w-36" : "w-14"}`}
               >
                 <span
                   className="block h-full rounded-full bg-gold"
@@ -104,7 +96,7 @@ export function Banner({
               </span>
             </span>
             {lg && xpInto != null && xpForNext != null && (
-              <span className={`text-[11px] leading-none ${dim}`}>
+              <span className={`text-[11px] leading-none ${dim}`} style={{ textShadow: NAME_STYLE.textShadow }}>
                 {xpInto.toLocaleString()} / {xpForNext.toLocaleString()} XP to level {level + 1}
               </span>
             )}

@@ -3,14 +3,17 @@
 // The Play screen's party row: your character in the middle, one party slot on
 // each side (a party is you + up to 2 friends). A slot holds a party member, a
 // friend you've invited (faded, "Invited"), or a "+" that opens the friend
-// picker. The leader wears a crown; the leader can remove a member or cancel
-// an invite (the x on a slot). Logged out you get a plain silhouette (playing
+// picker. The leader wears a crown (top-left corner, the level star is
+// top-right); the leader can remove a member or cancel an invite (the x on a
+// slot). Every character stands in their avatar card: the frame wears that
+// player's banner colour + ornament (2026-12-18). Logged out you get a plain silhouette (playing
 // needs an account, so the "+" asks you to sign up).
 
-import type { CSSProperties } from "react";
 import { motion } from "framer-motion";
 import { IconCrown, IconPlus, IconX } from "@tabler/icons-react";
 import { CharacterAvatar } from "./CharacterAvatar";
+import { AvatarCard } from "./cosmetics/AvatarCard";
+import { useCosmetics, type PlayerCosmetics } from "@/lib/cosmetics";
 import { LevelStar } from "./LevelStar";
 import { heading, fadeUp } from "./ui/royal";
 import type { CharacterConfig } from "@/lib/character";
@@ -19,7 +22,8 @@ import { PRESENCE_LABEL, type PresenceStatus } from "@/lib/presence";
 export type StageMember = {
   name: string;
   character: CharacterConfig | null;
-  nameStyle?: CSSProperties;
+  bannerColor?: string | null;
+  ornament?: string | null;
   level?: number | null;
   leader?: boolean;
 };
@@ -74,8 +78,17 @@ export function PartyStage({
   onLeave: (() => void) | null;
 }) {
   const initials = (me.name || "?").slice(0, 2).toUpperCase();
+  // Party members' and invitees' banner colour + ornament.
+  const cosmetics = useCosmetics(slots.map((s) => (s.kind === "empty" ? "" : s.userId)));
   const slot = (s: StageSlot) => (
-    <Slot s={s} canInvite={canInvite} canRemove={canRemove} onAdd={onAddFriend} onRemove={onRemove} />
+    <Slot
+      s={s}
+      cosmetics={s.kind === "empty" ? undefined : cosmetics?.[s.userId]}
+      canInvite={canInvite}
+      canRemove={canRemove}
+      onAdd={onAddFriend}
+      onRemove={onRemove}
+    />
   );
   return (
     <motion.div
@@ -93,26 +106,36 @@ export function PartyStage({
             style={{ background: "radial-gradient(circle at 50% 45%, rgba(227,181,16,.20), rgba(227,181,16,0) 65%)" }}
           />
           <div className="relative">
-            <CharacterAvatar
-              character={loggedOut ? null : me.character}
-              initials={initials}
-              variant="full"
-              className={`${ME_BOX} shadow-[0_10px_30px_rgba(0,0,0,.45)] ${loggedOut ? "border-2 border-gold/35 bg-cream/5" : ""}`}
-              textClass="text-5xl"
-            />
+            {loggedOut ? (
+              <CharacterAvatar
+                character={null}
+                initials={initials}
+                variant="full"
+                className={`${ME_BOX} border-2 border-gold/35 bg-cream/5 shadow-[0_10px_30px_rgba(0,0,0,.45)]`}
+                textClass="text-5xl"
+              />
+            ) : (
+              <AvatarCard
+                character={me.character}
+                initials={initials}
+                color={me.bannerColor}
+                ornament={me.ornament}
+                className={`${ME_BOX} shadow-[0_10px_30px_rgba(0,0,0,.45)]`}
+                textClass="text-5xl"
+              />
+            )}
             {!loggedOut && me.level != null && (
               <span className="absolute -right-3 -top-3 lg:-right-4 lg:-top-4">
                 <LevelStar level={me.level} size={52} />
               </span>
             )}
-            {me.leader && <Crown className="-top-4 left-1/2 -translate-x-1/2 lg:-top-5" big />}
+            {me.leader && <Crown className="-left-3 -top-3 lg:-left-4 lg:-top-4" big />}
           </div>
           {loggedOut ? (
             <span className="mt-3 text-sm text-cream/55">Not signed in</span>
           ) : (
             <span
               className={`mt-3 min-h-[1.75rem] max-w-[12rem] truncate text-lg font-semibold tracking-wide text-cream sm:max-w-[14rem] lg:max-w-[18rem] lg:text-2xl ${heading}`}
-              style={me.nameStyle}
             >
               {me.name}
             </span>
@@ -150,12 +173,14 @@ function Crown({ className, big = false }: { className: string; big?: boolean })
 
 function Slot({
   s,
+  cosmetics,
   canInvite,
   canRemove,
   onAdd,
   onRemove,
 }: {
   s: StageSlot;
+  cosmetics?: PlayerCosmetics;
   canInvite: boolean;
   canRemove: boolean;
   onAdd: () => void;
@@ -191,10 +216,11 @@ function Slot({
   return (
     <div className="flex flex-col items-center">
       <div className="relative">
-        <CharacterAvatar
+        <AvatarCard
           character={s.character}
           initials={s.name.slice(0, 2).toUpperCase()}
-          variant="full"
+          color={cosmetics?.color}
+          ornament={cosmetics?.ornament}
           className={`${SLOT_BOX} shadow-[0_8px_22px_rgba(0,0,0,.4)] ${invited ? "opacity-45" : ""}`}
           textClass="text-3xl"
         />
@@ -203,7 +229,7 @@ function Slot({
             <LevelStar level={s.level} size={36} />
           </span>
         )}
-        {!invited && s.leader && <Crown className="-top-3.5 left-1/2 -translate-x-1/2" />}
+        {!invited && s.leader && <Crown className="-left-2.5 -top-2.5" />}
         {canRemove && (
           <button
             onClick={() => onRemove(s.userId, s.name)}

@@ -1,4 +1,4 @@
-// Profile editing: update profile fields, equip name/banner colors, and save the
+// Profile editing: update profile fields, equip the banner colour + ornament, and save the
 // customizable character (the layered avatar that replaced uploaded photos).
 
 import { supabase } from "./supabase";
@@ -41,21 +41,23 @@ export async function saveCharacter(character: CharacterConfig): Promise<void> {
   await updateProfile({ appearance: normalizeCharacter(character) });
 }
 
-// Equip (or clear) an earned name/banner color. The server validates the pick
-// against the account's level (set_cosmetic_color); pass tier = null to reset to
-// the default. Returns whether it stuck.
-export async function setCosmeticColor(
-  kind: "name" | "banner",
-  tier: string | null
-): Promise<{ ok: boolean; reason?: string; level?: number; needed?: number }> {
-  const { data, error } = await supabase.rpc("set_cosmetic_color", {
-    p_kind: kind,
-    p_tier: tier,
-  });
+// Equip (or clear) a banner colour (level) or an ornament (highest rank). The
+// server checks the pick (set_cosmetic_color / set_banner_ornament, migration
+// 163); pass null for the default / none. Returns whether it stuck.
+type EquipResult = { ok: boolean; reason?: string; level?: number; needed?: number };
+
+export async function setBannerColor(tier: string | null): Promise<EquipResult> {
+  const { data, error } = await supabase.rpc("set_cosmetic_color", { p_kind: "banner", p_tier: tier });
   if (error) throw error;
-  const result = (data as { ok: boolean; reason?: string; level?: number; needed?: number } | null) ?? {
-    ok: false,
-  };
+  const result = (data as EquipResult | null) ?? { ok: false };
+  if (result.ok) announceProfileChange();
+  return result;
+}
+
+export async function setBannerOrnament(tier: string | null): Promise<EquipResult> {
+  const { data, error } = await supabase.rpc("set_banner_ornament", { p_tier: tier });
+  if (error) throw error;
+  const result = (data as EquipResult | null) ?? { ok: false };
   if (result.ok) announceProfileChange();
   return result;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { useCosmetics } from "@/lib/cosmetics";
 import { endPlayerReveal } from "@/lib/game";
 import { usePlayerCharacters } from "@/lib/usePlayerCharacters";
 import { heading } from "./ui/royal";
@@ -20,12 +20,6 @@ import type { Player, Room } from "@/lib/types";
 const GAP = 0.14;
 // The most a card may be wide, so six players don't turn into giants.
 const MAX_CARD_PX = 230;
-
-type Cosmetics = {
-  nameColor: string | null;
-  bannerColor: string | null;
-  badges: string[];
-};
 
 // Landscape screens: two rows, ceil(n / 2) columns, as the poster is meant to
 // be. A portrait phone can't fit ten columns at a readable size, so there it
@@ -67,39 +61,9 @@ export function PlayerReveal({
   const seated = [...players].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const characters = usePlayerCharacters(seated);
 
-  // Banner + name colours and featured badges for account players. The cards
-  // wait for them (a second at most), so nobody's cosmetics pop in late.
-  const userKey = [...new Set(seated.map((p) => p.user_id).filter((x): x is string => !!x))]
-    .sort()
-    .join(",");
-  const [cosmetics, setCosmetics] = useState<Record<string, Cosmetics> | null>(
-    userKey ? null : {}
-  );
-  useEffect(() => {
-    if (!userKey) return;
-    let active = true;
-    const giveUp = setTimeout(() => active && setCosmetics((c) => c ?? {}), 1500);
-    supabase
-      .from("profiles")
-      .select("id, featured_badges, name_color, banner_color")
-      .in("id", userKey.split(","))
-      .then(({ data }) => {
-        if (!active) return;
-        const next: Record<string, Cosmetics> = {};
-        for (const row of data ?? []) {
-          next[row.id as string] = {
-            nameColor: row.name_color ?? null,
-            bannerColor: row.banner_color ?? null,
-            badges: row.featured_badges ?? [],
-          };
-        }
-        setCosmetics(next);
-      });
-    return () => {
-      active = false;
-      clearTimeout(giveUp);
-    };
-  }, [userKey]);
+  // Banner colour + ornament and featured badges for account players. The
+  // cards wait for them (1.5 s at most), so nobody's cosmetics pop in late.
+  const cosmetics = useCosmetics(seated.map((p) => p.user_id ?? ""));
   const charactersReady = seated.every((p) => !p.user_id || characters[p.id] != null);
   const ready = cosmetics !== null && charactersReady;
 
@@ -192,8 +156,8 @@ export function PlayerReveal({
                     <PlayerIdentityCard
                       name={p.name}
                       character={characters[p.id] ?? null}
-                      nameColor={c?.nameColor ?? null}
-                      bannerColor={c?.bannerColor ?? null}
+                      bannerColor={c?.color ?? null}
+                      ornament={c?.ornament ?? null}
                       featuredBadges={c?.badges}
                     />
                   </li>

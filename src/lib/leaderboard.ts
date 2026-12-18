@@ -15,8 +15,8 @@ export type LeaderboardEntry = {
   username: string;
   appearance: CharacterConfig | null;
   featured_badges: string[];
-  name_color: string | null; // equipped name-color tier id (or null)
-  banner_color: string | null; // equipped banner-color tier id (or null)
+  banner_color: string | null; // equipped banner colour (level), or null
+  banner_ornament: string | null; // equipped ornament (highest rank), or null
   place: number; // 1 = the top; players with the same rank and points share a place
   tierIndex: number; // 0 Earthen .. 4 Divine
   division: number; // 1 (top) .. 3 (bottom)
@@ -40,7 +40,7 @@ export async function getLeaderboard(limit = 10): Promise<LeaderboardEntry[]> {
 
   const { data: profiles, error: profilesError } = await supabase
     .from("profiles")
-    .select("id, username, appearance, featured_badges, name_color, banner_color")
+    .select("*") // * : still works before migration 163 adds banner_ornament
     .in("id", ranks.map((r) => r.user_id));
   if (profilesError) throw profilesError;
   const byId = new Map((profiles ?? []).map((p) => [p.id as string, p]));
@@ -58,8 +58,8 @@ export async function getLeaderboard(limit = 10): Promise<LeaderboardEntry[]> {
       username: p.username,
       appearance: p.appearance ? normalizeCharacter(p.appearance) : randomCharacter(r.user_id),
       featured_badges: p.featured_badges ?? [],
-      name_color: p.name_color ?? null,
       banner_color: p.banner_color ?? null,
+      banner_ornament: p.banner_ornament ?? null,
       place: tied ? prev.place : entries.length + 1,
       tierIndex: r.tier_index,
       division: r.division,

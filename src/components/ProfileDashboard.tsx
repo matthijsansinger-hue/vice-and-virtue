@@ -2,15 +2,19 @@
 
 // The profile layout, shared by the hub "Profile" tab + /profile (editable, your
 // own) and another player's /profile/[id] (read-only). Identity is shown as the
-// in-game BANNER; when editable, tapping it (or the brush) opens the "Customize"
-// modal (change photo + name/banner colors). Self-contained — loads stats,
-// earned badges, and founder rank from `profile`; level/colors only for your own.
+// in-game BANNER + the avatar card; when editable, tapping the banner opens the
+// banner customizer (colour + ornament, 2026-12-18) and the card the character
+// picker. Self-contained — loads stats, earned badges and founder rank from
+// `profile`; the level for anyone, the highest rank only for your own.
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { IconBrush } from "@tabler/icons-react";
 import { heading, staggerContainer, fadeUp } from "@/components/ui/royal";
-import { updateProfile, saveCharacter, setCosmeticColor } from "@/lib/profile";
+import { updateProfile, saveCharacter, setBannerColor, setBannerOrnament } from "@/lib/profile";
+import { getPeakRankTier } from "@/lib/cosmetics";
+import { isColorTier, type ColorTier } from "@/lib/levelColors";
+import { isOrnament, type OrnamentTier } from "@/lib/ornaments";
 import type { CharacterConfig } from "@/lib/character";
 import { getMyEconomy, getAccountXp, levelFromXp } from "@/lib/economy";
 import { getUserStats, type UserStats } from "@/lib/stats";
@@ -22,12 +26,16 @@ import {
 } from "@/lib/achievements";
 import type { Profile } from "@/lib/types";
 import { Banner } from "@/components/Banner";
-import { CharacterAvatar } from "@/components/CharacterAvatar";
+import { AvatarCard } from "@/components/cosmetics/AvatarCard";
 import { ProfileStats } from "@/components/ProfileStats";
 import { BadgesShowcase } from "@/components/BadgesShowcase";
 import { FeaturedBadges } from "@/components/FeaturedBadges";
-import { ColorCustomizer } from "@/components/ColorCustomizer";
+import { BannerCustomizer } from "@/components/BannerCustomizer";
 import { CharacterCreator } from "@/components/CharacterCreator";
+
+// The stored picks; anything retired reads as the default.
+const colorOf = (p: Profile): ColorTier | null => (isColorTier(p.banner_color) ? p.banner_color : null);
+const ornamentOf = (p: Profile): OrnamentTier | null => (isOrnament(p.banner_ornament) ? p.banner_ornament : null);
 
 export function ProfileDashboard({
   profile,
@@ -41,13 +49,13 @@ export function ProfileDashboard({
   const [stats, setStats] = useState<UserStats | null>(null);
   const [earned, setEarned] = useState<Set<string>>(new Set());
   const [featured, setFeatured] = useState<string[]>(profile.featured_badges ?? []);
-  const [nameColor, setNameColor] = useState<string | null>(profile.name_color);
-  const [bannerColor, setBannerColor] = useState<string | null>(profile.banner_color);
+  const [bannerColor, setColor] = useState<ColorTier | null>(colorOf(profile));
+  const [ornament, setOrnament] = useState<OrnamentTier | null>(ornamentOf(profile));
+  const [peakTier, setPeakTier] = useState<number | null | undefined>(undefined);
   const [level, setLevel] = useState(1);
   const [levelProgress, setLevelProgress] = useState(0);
   const [xpInto, setXpInto] = useState<number | undefined>(undefined);
   const [xpForNext, setXpForNext] = useState<number | undefined>(undefined);
-  const [ownedColors, setOwnedColors] = useState<string[]>([]);
   const [founderRank, setFounderRank] = useState<number | undefined>(undefined);
   // Which customizer is open: the character editor, the banner colors, or none.
   const [customize, setCustomize] = useState<null | "character" | "banner">(null);
@@ -56,12 +64,12 @@ export function ProfileDashboard({
   useEffect(() => {
     setCharacter(profile.appearance);
     setFeatured(profile.featured_badges ?? []);
-    setNameColor(profile.name_color);
-    setBannerColor(profile.banner_color);
+    setColor(colorOf(profile));
+    setOrnament(ornamentOf(profile));
   }, [profile]);
 
-  // Level (+ colors for editing). Your own comes from getMyEconomy; another
-  // player's level comes from the public get_account_xp RPC.
+  // Level. Your own comes from getMyEconomy (+ your highest rank, for the
+  // ornaments); another player's level from the public get_account_xp RPC.
   useEffect(() => {
     let active = true;
     function applyXp(xp: number) {
@@ -73,10 +81,10 @@ export function ProfileDashboard({
     }
     if (editable) {
       getMyEconomy().then((e) => {
-        if (active && e) {
-          applyXp(e.xp);
-          setOwnedColors(e.ownedColors);
-        }
+        if (active && e) applyXp(e.xp);
+      });
+      getPeakRankTier(profile.id).then((p) => {
+        if (active) setPeakTier(p);
       });
     } else {
       getAccountXp(profile.id).then((xp) => {
@@ -115,10 +123,21 @@ export function ProfileDashboard({
     updateProfile({ featured_badges: ids }).catch(() => {});
   }
 
-  function handleColor(kind: "name" | "banner", tier: string | null) {
-    if (kind === "name") setNameColor(tier);
-    else setBannerColor(tier);
-    setCosmeticColor(kind, tier).catch(() => {});
+  // Wear a colour / ornament at once; put the old one back if the server
+  // says no (locked, or migration 163 not run yet).
+  async function handleColor(tier: ColorTier | null): Promise<boolean> {
+    const before = bannerColor;
+    setColor(tier);
+    const ok = await setBannerColor(tier).then((r) => r.ok).catch(() => false);
+    if (!ok) setColor(before);
+    return ok;
+  }
+  async function handleOrnament(tier: OrnamentTier | null): Promise<boolean> {
+    const before = ornament;
+    setOrnament(tier);
+    const ok = await setBannerOrnament(tier).then((r) => r.ok).catch(() => false);
+    if (!ok) setOrnament(before);
+    return ok;
   }
 
   function handleCharacter(c: CharacterConfig) {
@@ -152,7 +171,7 @@ export function ProfileDashboard({
       {editable ? (
         <motion.div
           variants={fadeUp}
-          className="flex flex-col gap-5 pt-2 sm:flex-row sm:items-stretch sm:gap-6"
+          className="flex flex-col gap-5 pt-6 sm:flex-row sm:items-stretch sm:gap-6"
         >
           {/* Left: banner (top) + featured badges (filling the rest). */}
           <div className="flex w-full min-w-0 flex-col gap-4 sm:flex-1">
@@ -169,8 +188,8 @@ export function ProfileDashboard({
                   character={character}
                   initials={initials}
                   featuredBadges={featured}
-                  nameColor={nameColor}
                   bannerColor={bannerColor}
+                  ornament={ornament}
                   level={level}
                   levelProgress={levelProgress}
                   xpInto={xpInto}
@@ -202,10 +221,11 @@ export function ProfileDashboard({
               aria-label="Change your character"
               className="group relative block"
             >
-              <CharacterAvatar
+              <AvatarCard
                 character={character}
                 initials={initials}
-                variant="full"
+                color={bannerColor}
+                ornament={ornament}
                 className="aspect-[2/3] h-72 shadow-[0_10px_30px_rgba(0,0,0,.45)] sm:h-[19.5rem] transition-transform group-hover:scale-[1.02]"
                 textClass="text-5xl"
               />
@@ -218,7 +238,7 @@ export function ProfileDashboard({
       ) : (
         <motion.div
           variants={fadeUp}
-          className="flex flex-col gap-5 pt-2 sm:flex-row sm:items-stretch sm:gap-6"
+          className="flex flex-col gap-5 pt-6 sm:flex-row sm:items-stretch sm:gap-6"
         >
           {/* Left: banner (top) + featured badges (filling the rest) — same
               framing as your own profile, but read-only. */}
@@ -230,8 +250,8 @@ export function ProfileDashboard({
                   character={character}
                   initials={initials}
                   featuredBadges={featured}
-                  nameColor={nameColor}
                   bannerColor={bannerColor}
+                  ornament={ornament}
                   level={level}
                   levelProgress={levelProgress}
                   size="lg"
@@ -250,10 +270,11 @@ export function ProfileDashboard({
 
           {/* Right: their character — read-only (no edit affordance). */}
           <div className="flex shrink-0 flex-col items-center">
-            <CharacterAvatar
+            <AvatarCard
               character={character}
               initials={initials}
-              variant="full"
+              color={bannerColor}
+              ornament={ornament}
               className="aspect-[2/3] h-72 shadow-[0_10px_30px_rgba(0,0,0,.45)] sm:h-[19.5rem]"
               textClass="text-5xl"
             />
@@ -284,12 +305,15 @@ export function ProfileDashboard({
         >
           <div className="flex min-h-full items-start justify-center">
             <div
-              className="my-8 w-full max-w-md rounded-2xl border-2 border-gold bg-home-bg p-5 text-cream shadow-2xl"
+              className={
+                "my-8 w-full rounded-2xl border-2 border-gold bg-home-bg p-5 text-cream shadow-2xl " +
+                (customize === "banner" ? "max-w-3xl" : "max-w-md")
+              }
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
                 <h2 className={`text-lg font-semibold text-gold ${heading}`}>
-                  {customize === "character" ? "Your character" : "Customize banner"}
+                  {customize === "character" ? "Your character" : "Banner & avatar card"}
                 </h2>
                 <button
                   type="button"
@@ -305,16 +329,16 @@ export function ProfileDashboard({
                 {customize === "character" ? (
                   <CharacterCreator character={character} onChange={handleCharacter} />
                 ) : (
-                  <ColorCustomizer
-                    level={level}
-                    levelProgress={levelProgress}
+                  <BannerCustomizer
                     username={profile.username}
                     character={character}
                     featured={featured}
-                    nameColor={nameColor}
+                    level={level}
+                    peakTier={peakTier}
                     bannerColor={bannerColor}
-                    ownedColors={ownedColors}
-                    onChange={handleColor}
+                    ornament={ornament}
+                    onColor={handleColor}
+                    onOrnament={handleOrnament}
                   />
                 )}
               </div>

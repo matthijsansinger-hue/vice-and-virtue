@@ -70,7 +70,7 @@ export type AccountEconomy = {
   xp: number;
   unopened_shards: number;
   unlockedRoles: string[]; // default starter set ∪ unlocked
-  ownedColors: string[]; // shop color ids bought with Mano (migration 081)
+  ownedColors: string[]; // account_color_unlocks rows — purchase records only since 163 ('pioneer' = owns the Pioneer Pack)
   dailyClaimed: boolean; // today's daily-login shard already claimed
   dailyWins: number; // wins counted today (0–3) toward the daily win shards
 };
@@ -233,21 +233,6 @@ export async function unlockRoleWithLe(role: string): Promise<{
   };
 }
 
-// Spend 200 Mano to unlock a shop color (both slots). Returns the new Mano
-// balance on success (see buy_color in the SQL).
-export async function buyColor(color: string): Promise<{
-  ok: boolean;
-  reason?: string;
-  mano?: number;
-  color?: string;
-}> {
-  const { data, error } = await supabase.rpc("buy_color", { p_color: color });
-  if (error) throw error;
-  return (data as { ok: boolean; reason?: string; mano?: number; color?: string } | null) ?? {
-    ok: false,
-  };
-}
-
 // Convert Mano into Life Proficiency at one of the fixed tiers (100/500/1000).
 // The rates live in the RPC (migration 111); MANO_TO_LP_TIERS in monetization.ts
 // is display only, so a client can't invent a tier.
@@ -266,8 +251,9 @@ export async function convertManoToLp(mano: number): Promise<{
   };
 }
 
-// Buy the one-time Founder Pack: 1000 Mano → 4000 LP + the Pioneer banner and
-// Founder name color (unlocked in account_color_unlocks as 'pioneer'/'founder').
+// Buy the one-time Founder Pack: 1000 Mano → 4000 LP. Its 'pioneer' row in
+// account_color_unlocks marks ownership (the pack's banner + name colour were
+// retired in migration 163; the rows stay as the purchase record).
 export async function buyFounderPack(): Promise<{
   ok: boolean;
   reason?: string;

@@ -96,7 +96,6 @@ import { RoleIcon } from "@/components/RoleIcon";
 import { Banner } from "@/components/Banner";
 import { BannerArt } from "@/components/CampBanner";
 import { CharacterAvatar } from "@/components/CharacterAvatar";
-import { ColorShop } from "@/components/ColorShop";
 import { FounderPack, GetMano } from "@/components/ManoStore";
 import { BattlePass } from "@/components/BattlePass";
 import { AuthModal } from "@/components/AuthModal";
@@ -681,6 +680,8 @@ export default function HomePage() {
               me={{
                 name: profile?.username ?? "",
                 character: profile?.appearance ?? null,
+                bannerColor: profile?.banner_color ?? null,
+                ornament: profile?.banner_ornament ?? null,
                 level: lvl?.level ?? null,
                 leader: pty.inParty && amLeader,
               }}
@@ -715,7 +716,6 @@ export default function HomePage() {
           {section === "shop" && (
             <div className="space-y-10">
               <FounderPack econ={econ} onPurchased={() => getMyEconomy().then(setEcon).catch(() => {})} />
-              <ColorShop econ={econ} onBought={() => getMyEconomy().then(setEcon).catch(() => {})} />
               <GetMano econ={econ} onPurchased={() => getMyEconomy().then(setEcon).catch(() => {})} />
             </div>
           )}
@@ -1753,8 +1753,8 @@ function FriendsSection({ meId }: { meId: string }) {
                         character={f.profile.appearance}
                         initials={f.profile.username.charAt(0).toUpperCase()}
                         featuredBadges={f.profile.featured_badges}
-                        nameColor={f.profile.name_color}
                         bannerColor={f.profile.banner_color}
+                        ornament={f.profile.banner_ornament}
                         fullWidth
                       />
                       <span

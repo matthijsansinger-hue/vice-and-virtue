@@ -95,13 +95,18 @@ export function FounderPack({
         </p>
       )}
       <div className="overflow-hidden rounded-2xl border-2 border-gold bg-black/30 shadow-[0_0_18px_rgba(227,181,16,.22)]">
-        <div className="relative">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/banners/pioneer.png?v=3"
-            alt="Pioneer banner"
-            className="block max-h-32 w-full object-cover object-center"
-          />
+        {/* (2026-12-18) The pack's banner + name colour were retired with
+            the banner rework (migration 163): it's LP + Mano now, so the
+            header no longer shows the old Pioneer banner picture. */}
+        <div
+          className="relative flex h-28 items-center justify-center gap-6"
+          style={{
+            background:
+              "radial-gradient(ellipse 60% 90% at 50% 60%, rgba(227,181,16,.32), rgba(227,181,16,0)), linear-gradient(170deg,#302c63,#171538)",
+          }}
+        >
+          <LifeProficiencyIcon size={44} />
+          <ManoIcon size={44} />
           <span className="absolute left-3 top-2 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-widest text-gold">
             Founder Pack
           </span>
@@ -116,8 +121,6 @@ export function FounderPack({
             <ul className="mt-1 space-y-1 text-sm text-cream/75">
               <li className="flex items-center gap-1.5"><span aria-hidden>&bull;</span> 4000 <LifeProficiencyIcon size={15} /></li>
               <li className="flex items-center gap-1.5"><span aria-hidden>&bull;</span> 1000 <ManoIcon size={15} /></li>
-              <li>&bull; The <span className="text-cream">Pioneer</span> banner</li>
-              <li>&bull; The <span className="text-cream">Pioneer Name Color</span> (ivory, decorative)</li>
             </ul>
           </div>
           {ownsFounder ? (

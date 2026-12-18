@@ -7,7 +7,8 @@ import { tierKey, tierName } from "@/lib/ranked";
 import { RankEmblem } from "./BadgesShowcase";
 import { ShowcaseBadges } from "./ShowcaseBadges";
 import { CharacterAvatar } from "./CharacterAvatar";
-import { bannerBg, nameColorStyle, bannerTextLight } from "@/lib/levelColors";
+import { NAME_STYLE } from "@/lib/levelColors";
+import { BannerOrnament, capRoom } from "./cosmetics/BannerOrnament";
 
 // Gold / silver / bronze styling for the top three spots (rank coin + border).
 const MEDALS = [
@@ -110,30 +111,26 @@ export function LeaderboardModal({
             {rows.map((r) => {
               const medal = MEDALS[r.place - 1];
               const isMe = !!meUserId && r.user_id === meUserId;
-              // The player's equipped banner fills the whole row; no banner →
-              // the plain beige default with dark text.
-              const customBg = bannerBg(r.banner_color);
-              const bg = customBg ?? "var(--color-cream)";
-              const lightText = r.banner_color ? bannerTextLight(r.banner_color) : false;
-              const fgClass = lightText ? "text-cream" : "text-home-bg";
-              const mutedFg = lightText ? "text-cream/65" : "text-home-bg/55";
-              const nameStyle =
-                nameColorStyle(r.name_color) ??
-                (lightText ? { textShadow: "0 1px 3px rgba(0,0,0,.65)" } : undefined);
+              // The player's banner (colour + ornament) fills the whole row.
+              // Without an ornament the top three keep a gold / silver /
+              // bronze edge.
               return (
                 <li key={r.user_id}>
                   <Link
                     href={`/profile/${r.user_id}`}
                     onClick={onClose}
                     className={
-                      `flex items-center gap-2 rounded-lg border-2 px-2 py-2 sm:gap-3 sm:px-3 transition-opacity hover:opacity-95 ${fgClass} ` +
-                      (isMe ? "ring-2 ring-gold" : "")
+                      "relative isolate flex items-center gap-2 rounded-lg px-2 py-2 text-cream transition-opacity hover:opacity-95 sm:gap-3 sm:px-3 " +
+                      (isMe ? "ring-2 ring-gold ring-offset-2 ring-offset-home-bg" : "")
                     }
-                    style={{
-                      background: bg,
-                      borderColor: medal ? medal.border : "rgba(227,181,16,0.45)",
-                    }}
+                    style={{ marginInline: capRoom("md") }}
                   >
+                  <BannerOrnament
+                    color={r.banner_color}
+                    ornament={r.banner_ornament}
+                    cap="md"
+                    border={`inset 0 0 0 2px ${medal ? medal.border : "rgba(227,181,16,0.45)"}`}
+                  />
                   {/* Place — gold/silver/bronze for the top three */}
                   <span
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold sm:h-8 sm:w-8"
@@ -160,10 +157,10 @@ export function LeaderboardModal({
 
                   {/* Name (in their name color) + featured badges */}
                   <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                    <span className="min-w-0 truncate text-sm font-semibold" style={nameStyle}>
+                    <span className="min-w-0 truncate text-sm font-semibold" style={NAME_STYLE}>
                       {r.username}
                       {isMe && (
-                        <span className={`ml-1.5 text-xs font-normal ${mutedFg}`}>(you)</span>
+                        <span className="ml-1.5 text-xs font-normal text-cream/65">(you)</span>
                       )}
                     </span>
                     <ShowcaseBadges ids={r.featured_badges} sizeClass="h-5 w-5 sm:h-7 sm:w-7" />
@@ -177,7 +174,7 @@ export function LeaderboardModal({
                     className="flex shrink-0 items-center gap-1.5"
                   >
                     <RankEmblem tier={tierKey(r.tierIndex)} division={r.division} sizeClass="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
-                    <span className="w-12 text-sm font-bold tabular-nums">({r.points})</span>
+                    <span className="w-12 text-sm font-bold tabular-nums" style={{ textShadow: NAME_STYLE.textShadow }}>({r.points})</span>
                   </span>
                   </Link>
                 </li>

@@ -355,8 +355,8 @@ function Row({
           character={profile.appearance}
           initials={profile.username.charAt(0).toUpperCase()}
           featuredBadges={profile.featured_badges}
-          nameColor={profile.name_color}
           bannerColor={profile.banner_color}
+          ornament={profile.banner_ornament}
           fullWidth
         />
         {togetherCount != null && (

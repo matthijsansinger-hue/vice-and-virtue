@@ -327,17 +327,6 @@ function TierNode({
 }
 
 function RewardIcon({ kind, big }: { kind: SeasonRewardKind; big: boolean }) {
-  if (kind === "cosmetic") {
-    return (
-      <>
-        <span
-          className={"rounded bg-cover bg-center " + (big ? "h-9 w-14" : "h-6 w-10")}
-          style={{ backgroundImage: "url('/banners/spirit.png?v=1')" }}
-        />
-        <span className={(big ? "text-[10px]" : "text-[8px]") + " font-semibold text-cream/75"}>Spirit</span>
-      </>
-    );
-  }
   if (kind === "badge") {
     return (
       <>
