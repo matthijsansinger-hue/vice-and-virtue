@@ -65,7 +65,7 @@ export function PlayerIdentityCard({
         contentClassName="justify-center"
       >
         {/* The room for the name is the same in every banner. */}
-        <BannerName name={name} room={u(BANNER_MIN - 2 * BANNER_PAD)} one={46} two={31} className="text-center" />
+        <BannerName name={name} room={u(BANNER_MIN - 2 * BANNER_PAD)} one={44} two={31} className="text-center" />
       </NameBanner>
       <span className="flex items-center justify-center" style={{ height: w(BADGE), marginTop: w(BADGE_GAP) }}>
         <ShowcaseBadges

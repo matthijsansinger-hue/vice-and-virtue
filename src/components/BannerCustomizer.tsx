@@ -12,7 +12,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { IconCheck, IconLock } from "@tabler/icons-react";
 import { PlayerIdentityCard } from "./PlayerIdentityCard";
 import { NameBanner } from "./cosmetics/NameBanner";
-import { frameUrl } from "@/lib/frames";
+import { BANNER_MIN, frameUrl } from "@/lib/frames";
 import {
   BANNER_COLOR_UNLOCK,
   COLOR_TIER_LABEL,
@@ -255,8 +255,8 @@ function Swatch({ color }: { color: ColorTier | null }) {
   const id = bannerFill(color);
   return (
     <span
-      className="mx-auto mt-0.5 block h-7 w-[84%] rounded-full shadow-[inset_0_0_0_1.5px_#c99a2b,inset_0_0_0_2.5px_rgba(34,20,6,.7),inset_0_4px_8px_rgba(0,0,0,.35)]"
-      style={{ backgroundColor: BANNER_FILL[id], backgroundImage: frameUrl(`fill-${id}`), backgroundSize: "auto 220%", backgroundPosition: "0 50%" }}
+      className="mx-auto mt-0.5 block h-7 w-[84%] rounded-full shadow-[inset_0_0_0_1px_#2b211a,inset_0_0_0_3.5px_#d3a04c,inset_0_0_0_4.5px_#2b211a]"
+      style={{ backgroundColor: BANNER_FILL[id], backgroundImage: frameUrl(`fill-${id}`), backgroundSize: "110px" }}
     />
   );
 }
@@ -265,7 +265,7 @@ function Swatch({ color }: { color: ColorTier | null }) {
 function MiniBanner({ color, ornament }: { color: string | null; ornament: OrnamentTier | null }) {
   return (
     <span className="block [container-type:inline-size]">
-      <NameBanner color={color} ornament={ornament} unit="min(0.4px, calc(100cqw / 440))" className="w-full" />
+      <NameBanner color={color} ornament={ornament} unit={`min(0.4px, calc(100cqw / ${BANNER_MIN}))`} className="w-full" />
     </span>
   );
 }

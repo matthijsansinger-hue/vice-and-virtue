@@ -1,9 +1,9 @@
 "use client";
 
 // The avatar card: the player's full-body drawing in the artist's portrait
-// frame for their rank ornament, with their banner colour in the frame's band —
-// the same two picks as their name banner (2026-12-18). From back to front: the
-// colour's fill, the drawing, the frame. The drawing is never recoloured or
+// frame for their rank ornament, with their banner colour as a band between the
+// two — the same two picks as their name banner (2026-12-18). From back to
+// front: the colour, the drawing, the frame. The drawing is never recoloured or
 // covered, and keeps the same place and size in every frame.
 //
 // The box is the whole frame, wings and halo included (CARD_ASPECT wide for its
@@ -13,12 +13,13 @@
 import type { CSSProperties } from "react";
 import { characterArt } from "../CharacterAvatar";
 import type { CharacterConfig } from "@/lib/character";
-import { CARD_ASPECT, CARD_FRAME, CARD_H, CARD_PICTURE, CARD_W, frameUrl } from "@/lib/frames";
+import { CARD_ASPECT, CARD_FRAME, CARD_H, CARD_PICTURE, CARD_W, FILL_SIZE, frameUrl } from "@/lib/frames";
 import { BANNER_FILL, bannerFill } from "@/lib/levelColors";
 import { isOrnament } from "@/lib/ornaments";
+import { GOLD, INK } from "./NameBanner";
 
-// No ornament: a plain gold-lined frame around the same drawing.
-const PLAIN = { x: 13.6, top: 12.6, bottom: 6 }; // % of the card
+// No ornament: a plain gold frame, in the art's ink, around the same drawing.
+const PLAIN = "12.8% 8.1% 7.2%"; // top, sides, bottom: % of the card
 const cq = (n: number) => `${(n / CARD_W) * 100}cqw`; // n art units
 
 export function AvatarCard({
@@ -39,8 +40,8 @@ export function AvatarCard({
   const tier = isOrnament(ornament) ? ornament : null;
   const fill = bannerFill(color);
   const cover: CSSProperties = {
-    backgroundImage: frameUrl(`fill-${fill}-card`),
-    backgroundSize: "100% 100%",
+    backgroundImage: frameUrl(`fill-${fill}`),
+    backgroundSize: cq(FILL_SIZE),
     backgroundColor: BANNER_FILL[fill],
   };
   const art = tier ? `polygon(${CARD_FRAME[tier].picture})` : undefined;
@@ -61,9 +62,9 @@ export function AvatarCard({
           className="pointer-events-none absolute block"
           style={{
             ...cover,
-            inset: `${PLAIN.top}% ${PLAIN.x}% ${PLAIN.bottom}%`,
-            borderRadius: cq(24),
-            boxShadow: `0 0 0 ${cq(2)} rgba(34,20,6,.8), inset 0 0 0 ${cq(6)} #c99a2b, inset 0 0 0 ${cq(8.5)} rgba(34,20,6,.75)`,
+            inset: PLAIN,
+            borderRadius: `${cq(34)} ${cq(29)} ${cq(36)} ${cq(31)}`,
+            boxShadow: `inset 0 0 0 ${cq(3)} ${INK}, inset 0 0 0 ${cq(11)} ${GOLD}, inset 0 0 0 ${cq(13.5)} ${INK}`,
           }}
         />
       )}
@@ -73,7 +74,7 @@ export function AvatarCard({
       <span className="absolute inset-0 block" style={{ clipPath: art }}>
         <span
           className="absolute block overflow-hidden bg-black/40"
-          style={{ ...CARD_PICTURE, borderRadius: tier ? undefined : cq(14) }}
+          style={{ ...CARD_PICTURE, borderRadius: tier ? undefined : cq(18) }}
         >
           {character ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -104,8 +105,8 @@ export function AvatarCard({
           className="pointer-events-none absolute block"
           style={{
             ...CARD_PICTURE,
-            borderRadius: cq(14),
-            boxShadow: `0 0 0 ${cq(4)} #c99a2b, 0 0 0 ${cq(6)} rgba(34,20,6,.75), inset 0 0 ${cq(16)} rgba(0,0,0,.4)`,
+            borderRadius: cq(18),
+            boxShadow: `0 0 0 ${cq(2)} ${INK}`,
           }}
         />
       )}

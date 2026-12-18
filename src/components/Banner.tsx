@@ -11,11 +11,11 @@ import type { CharacterConfig } from "@/lib/character";
 
 // Widths on the line, in the banner's art units.
 const GAP = 12;
-const AVATAR = 56;
+const AVATAR = 60;
 const CROWN = 36;
 const HOST = 118;
-const BADGE = 54;
-const STAR = 62;
+const BADGE = 56;
+const STAR = 64;
 
 // The player "banner": their name banner (their rank ornament's frame around
 // their banner colour, cosmetics/NameBanner.tsx) holding, on one line, their
@@ -82,8 +82,8 @@ export function Banner({
         <CharacterAvatar
           character={character}
           initials={initials}
-          className="h-[calc(var(--u)*56)] w-[calc(var(--u)*56)] shrink-0 ring-[calc(var(--u)*4)] ring-gold/70"
-          textClass="text-[calc(var(--u)*26)]"
+          className="h-[calc(var(--u)*60)] w-[calc(var(--u)*60)] shrink-0 ring-[calc(var(--u)*4)] ring-gold/70"
+          textClass="text-[calc(var(--u)*28)]"
         />
       )}
       <span className="flex min-w-0 flex-1 flex-col items-start justify-center">
@@ -97,8 +97,8 @@ export function Banner({
             name={name}
             note={note}
             room={`(100cqw - ${u(taken)})`}
-            one={bar ? 29 : 32}
-            two={bar ? 24 : 27}
+            one={bar ? 32 : 36}
+            two={bar ? 25 : 30}
             className="min-w-0 pl-px"
           />
           {host && (
@@ -113,7 +113,7 @@ export function Banner({
         {bar && (
           // Under the name, up to where the bottom gem stands.
           <span
-            className="mt-[calc(var(--u)*2)] block max-w-full overflow-hidden rounded-full bg-black/55 ring-1 ring-black/45"
+            className="mt-[calc(var(--u)*5)] block max-w-full overflow-hidden rounded-full bg-black/55 ring-1 ring-black/45"
             style={{ height: u(9), width: `calc(50cqw - ${u(avatar ? 100 : 32)})` }}
           >
             <span
@@ -126,7 +126,7 @@ export function Banner({
       <ShowcaseBadges
         ids={featuredBadges}
         className="gap-[calc(var(--u)*4)]!"
-        sizeClass="h-[calc(var(--u)*54)] w-[calc(var(--u)*54)]"
+        sizeClass="h-[calc(var(--u)*56)] w-[calc(var(--u)*56)]"
       />
       {level != null && <LevelStar level={level} size={u(STAR)} />}
     </NameBanner>

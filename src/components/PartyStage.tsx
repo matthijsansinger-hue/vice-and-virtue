@@ -54,9 +54,9 @@ export type StageSlot =
 // the boxes follow that height (100cqh, minus what the name banner and "Leave
 // party" take under your card) up to their full size — the screen never has to
 // scroll.
-const ME_H = "[--h:min(13.5rem,56vw)] sm:[--h:20rem] lg:[--h:clamp(8rem,calc(100cqh_-_6.25rem),38rem)]";
+const ME_H = "[--h:min(15rem,62vw)] sm:[--h:20rem] lg:[--h:clamp(8rem,calc(100cqh_-_6.25rem),38rem)]";
 const ME_BOX = "h-[var(--h)]";
-const SLOT_BOX = "h-[min(6rem,25vw)] sm:h-48 lg:h-[clamp(6rem,calc((100cqh_-_6.25rem)*0.66),25rem)]";
+const SLOT_BOX = "h-[min(7rem,29vw)] sm:h-48 lg:h-[clamp(6rem,calc((100cqh_-_6.25rem)*0.66),25rem)]";
 const ME_UNIT = "[--u:0.5px] lg:[--u:0.54px]";
 // Your banner lies over the bottom of your card; the card's bottom gem rises
 // behind it, where the banner's own crest would be.
@@ -233,7 +233,7 @@ function Slot({
       <span
         // A fixed width, so a long name never moves the row: it gets a
         // smaller letter, then two lines (BannerName), like in the banners.
-        className={`mt-0.5 flex w-0 min-w-full items-center justify-center gap-1 sm:-mx-8 sm:min-w-[calc(100%+4rem)] lg:-mx-10 lg:min-w-[calc(100%+5rem)] [--u:0.46px] [container-type:inline-size] sm:[--u:0.5px] lg:[--u:0.54px] ${invited ? "opacity-60" : ""}`}
+        className={`mt-0.5 -mx-2.5 flex w-0 min-w-[calc(100%+1.25rem)] items-center justify-center gap-1 sm:-mx-8 sm:min-w-[calc(100%+4rem)] lg:-mx-10 lg:min-w-[calc(100%+5rem)] [--u:0.46px] [container-type:inline-size] sm:[--u:0.5px] lg:[--u:0.54px] ${invited ? "opacity-60" : ""}`}
       >
         {!invited && s.leader && (
           <span className="shrink-0 text-gold" title="Party leader">

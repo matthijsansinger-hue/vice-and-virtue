@@ -39,16 +39,16 @@ export const BANNER_COLOR_UNLOCK: Record<ColorTier, number> = {
   divine: 50,
 };
 
-// The banner colours are the artist's painted fills (2026-12-18): a texture per
-// tier in /public/frames (fill-<tier>.webp, see lib/frames.ts) over its flat
+// The banner colours are paper-grain squares in the style of the artist's frames
+// (2026-12-18): one per tier in /public/frames (fill-<tier>.webp, see lib/frames.ts) over its flat
 // base colour, which shows while the picture loads.
 export const BANNER_FILL: Record<ColorTier | "default", string> = {
-  default: "#2e2b62", // no colour equipped: the hub's night blue
-  earthen: "#7a4d34",
-  verdant: "#3a6934",
-  primal: "#b64110",
-  noble: "#7a3099",
-  divine: "#ded3cd",
+  default: "#35316b", // no colour equipped: the hub's night blue
+  earthen: "#80604a",
+  verdant: "#4f7639",
+  primal: "#b4552a",
+  noble: "#71508f",
+  divine: "#e7dcc6",
 };
 
 // The fill for a stored colour id. Anything that isn't one of the five tiers (a

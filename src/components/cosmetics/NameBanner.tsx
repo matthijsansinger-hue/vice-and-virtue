@@ -1,31 +1,31 @@
 "use client";
 
-// The name banner (2026-12-18): the artist's frame for the player's rank
-// ornament around the painted fill of their banner colour, with your content
-// (name, badges, level) in its window. From back to front:
-//   1 the colour's fill, cut to the window's outline
-//   2 the frame (its window only holds the soft shade it casts), stretched
-//     along the plain rail; the ends keep their shape
-//   3 the crest (halo, crown, gem) and the bottom gem, in the middle
+// The name banner: the artist's hand-drawn frame for the player's rank ornament
+// around their banner colour, with your content (name, badges, level) in its
+// window (2026-12-18). From back to front:
+//   1 the colour, cut to the window's outline
+//   2 the rails, which repeat (never stretch), and the two ends over them
+//   3 the crest (halo, crown, tuft) and the bottom gem, in the middle
 //   4 the content
 // Sizes come from --u, the size of one art unit: set it with `unit`. The box is
 // the whole frame, wings and all (BANNER_H units high), so nothing ever hangs
-// outside it. It is the same with no ornament: then a plain gold-lined bar.
+// outside it. It is the same with no ornament: then a plain gold bar.
 // Geometry and the pictures: lib/frames.ts.
 
 import type { CSSProperties, ReactNode } from "react";
 import {
-  BANNER_ART_H,
   BANNER_CLIP,
   BANNER_FRAME,
   BANNER_H,
   BANNER_MID,
   BANNER_MIN,
   BANNER_PAD,
-  BANNER_TOP,
-  GEM_SCALE,
+  FILL_SIZE,
+  RAIL_UNDER,
+  RAIL_W,
   frameUrl,
   type BannerFrame,
+  type Piece,
 } from "@/lib/frames";
 import { BANNER_FILL, bannerFill } from "@/lib/levelColors";
 import { isOrnament } from "@/lib/ornaments";
@@ -33,8 +33,12 @@ import { isOrnament } from "@/lib/ornaments";
 // n art units as a CSS length.
 export const u = (n: number) => `calc(var(--u) * ${n})`;
 
-// The window is 69 units high; content gets this much of it.
-const CONTENT_H = 64;
+// The window is 80 units high; content gets this much of it.
+const CONTENT_H = 74;
+
+// The art's ink, and the plain frame's gold.
+export const INK = "#2b211a";
+export const GOLD = "#d3a04c";
 
 export function NameBanner({
   color,
@@ -64,28 +68,17 @@ export function NameBanner({
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 -z-10 block"
-        style={{ top: u(BANNER_TOP), height: u(BANNER_ART_H) }}
+        className="pointer-events-none absolute inset-0 -z-10 block"
       >
         <Fill color={color} clip={tier ? BANNER_CLIP[tier] : PLAIN_CLIP} />
         {tier && f ? (
           <>
-            <span
-              className="absolute inset-x-0 top-0 block"
-              style={{
-                height: u(BANNER_ART_H),
-                borderStyle: "solid",
-                borderWidth: 0,
-                // The rail is the sheet's middle slice; the rows under the
-                // frame (crest and gem) are the bottom slice, drawn 0 high.
-                borderImageSource: frameUrl(`banner-${tier}`),
-                borderImageSlice: `0 ${f.ends[1] * 2} ${(f.sheet[1] - BANNER_ART_H) * 2} ${f.ends[0] * 2} fill`,
-                borderImageWidth: `0 ${u(f.ends[1])} 0 ${u(f.ends[0])}`,
-                borderImageRepeat: "stretch",
-              }}
-            />
-            {crest && <Gem tier={tier} f={f} piece="crest" />}
-            <Gem tier={tier} f={f} piece="gem" />
+            <Rail tier={tier} end={f.end} />
+            <Rail tier={tier} end={f.end} right />
+            <End tier={tier} f={f} />
+            <End tier={tier} f={f} right />
+            {crest && f.crest && <Gem tier={tier} f={f} piece={f.crest} />}
+            {f.gem && <Gem tier={tier} f={f} piece={f.gem} />}
           </>
         ) : (
           <PlainFrame />
@@ -101,33 +94,66 @@ export function NameBanner({
   );
 }
 
-// The painted fill: one half and its mirror image, at the art's own scale, with
-// its marks (claws, cracks) at the two ends.
+// The colour: a seamless square of paper grain, cut to the window's outline.
 function Fill({ color, clip }: { color: string | null | undefined; clip: string }) {
   const id = bannerFill(color);
-  const half: CSSProperties = {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    width: "calc(50% + 0.5px)",
-    backgroundImage: frameUrl(`fill-${id}`),
-    backgroundRepeat: "no-repeat",
-    backgroundPosition: `${u(44)} ${u(82)}`,
-    backgroundSize: `${u(540)} ${u(80)}`,
-  };
   return (
-    <span className="absolute inset-0 block" style={{ clipPath: clip, backgroundColor: BANNER_FILL[id] }}>
-      <span style={{ ...half, left: 0 }} />
-      <span style={{ ...half, right: 0, transform: "scaleX(-1)" }} />
+    <span
+      className="absolute inset-0 block"
+      style={{
+        clipPath: clip,
+        backgroundColor: BANNER_FILL[id],
+        backgroundImage: frameUrl(`fill-${id}`),
+        backgroundSize: `${u(FILL_SIZE)} ${u(FILL_SIZE)}`,
+      }}
+    />
+  );
+}
+
+// The rails of one half, from under its end to the middle. The right half is the
+// same thing mirrored, so the two meet whatever the banner's width.
+function Rail({ tier, end, right = false }: { tier: string; end: number; right?: boolean }) {
+  return (
+    <span
+      className="absolute inset-y-0 left-0 block overflow-hidden"
+      style={{
+        width: "calc(50% + 0.5px)",
+        ...(right ? { left: "auto", right: 0, transform: "scaleX(-1)" } : null),
+      }}
+    >
+      <span
+        className="absolute inset-y-0 right-0 block"
+        style={{
+          left: u(end - RAIL_UNDER),
+          backgroundImage: frameUrl(`rail-${tier}`),
+          backgroundRepeat: "repeat-x",
+          backgroundSize: `${u(RAIL_W)} ${u(BANNER_H)}`,
+        }}
+      />
     </span>
   );
 }
 
+function End({ tier, f, right = false }: { tier: string; f: BannerFrame; right?: boolean }) {
+  return (
+    <span
+      className="absolute inset-y-0 block"
+      style={{
+        [right ? "right" : "left"]: 0,
+        width: u(f.end),
+        backgroundImage: frameUrl(`banner-${tier}`),
+        backgroundRepeat: "no-repeat",
+        backgroundSize: `${u(f.sheet)} ${u(BANNER_H)}`,
+        backgroundPosition: `${u(right ? -f.rightX : 0)} 0`,
+      }}
+    />
+  );
+}
+
 // The crest or the bottom gem: a cell of the sheet, on the rail, in the middle.
-function Gem({ tier, f, piece }: { tier: string; f: BannerFrame; piece: "crest" | "gem" }) {
-  const { rect, at, y } = f[piece];
+function Gem({ tier, f, piece }: { tier: string; f: BannerFrame; piece: Piece }) {
+  const { rect, at, y, k } = piece;
   const [x0, y0, w, h] = rect;
-  const k = GEM_SCALE;
   return (
     <span
       className="absolute block"
@@ -138,16 +164,18 @@ function Gem({ tier, f, piece }: { tier: string; f: BannerFrame; piece: "crest" 
         height: u(h * k),
         backgroundImage: frameUrl(`banner-${tier}`),
         backgroundRepeat: "no-repeat",
-        backgroundSize: `${u(f.sheet[0] * k)} ${u(f.sheet[1] * k)}`,
+        backgroundSize: `${u(f.sheet * k)} ${u(BANNER_H * k)}`,
         backgroundPosition: `${u(-x0 * k)} ${u(-y0 * k)}`,
       }}
     />
   );
 }
 
-// No ornament: a bar with a gold line, its window where every frame has it.
-const PLAIN = { x: 62, top: 82, h: 79 };
-const PLAIN_CLIP = `inset(${u(PLAIN.top)} ${u(PLAIN.x)} ${u(BANNER_ART_H - PLAIN.top - PLAIN.h)} round ${u(PLAIN.h / 2)})`;
+// No ornament: a plain gold bar in the same ink, its window where every frame
+// has it. The corners are a little uneven, like the rest of the art.
+const PLAIN = { x: 5, top: 53, h: 109 };
+const PLAIN_RADIUS = `${u(36)} ${u(30)} ${u(38)} ${u(32)} / ${u(32)} ${u(38)} ${u(30)} ${u(36)}`;
+const PLAIN_CLIP = `inset(${u(PLAIN.top + 3)} ${u(PLAIN.x + 3)} ${u(BANNER_H - PLAIN.top - PLAIN.h + 3)} round ${u(29)})`;
 function PlainFrame() {
   return (
     <span
@@ -157,8 +185,8 @@ function PlainFrame() {
         right: u(PLAIN.x),
         top: u(PLAIN.top),
         height: u(PLAIN.h),
-        borderRadius: u(PLAIN.h / 2),
-        boxShadow: `inset 0 0 0 ${u(4)} #c99a2b, inset 0 0 0 ${u(6)} rgba(34,20,6,.75), inset 0 ${u(8)} ${u(16)} rgba(0,0,0,.4), 0 0 0 ${u(1.5)} rgba(34,20,6,.8)`,
+        borderRadius: PLAIN_RADIUS,
+        boxShadow: `inset 0 0 0 ${u(3)} ${INK}, inset 0 0 0 ${u(11.5)} ${GOLD}, inset 0 0 0 ${u(14)} ${INK}`,
       }}
     />
   );
