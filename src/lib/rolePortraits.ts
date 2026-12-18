@@ -3,11 +3,13 @@
 //
 // - `paper`: the drawing's own background colour, so it runs on over the whole
 //   screen. Update it when a card's background changes.
-// - `scene`: the card is a painted scene without a plain background (the two
-//   cards that are still AI art); its edges melt into `paper` instead.
+// - `noArt`: only the quote, on `paper` (here the camp's colour). For the Vice
+//   Worshipper and the Virtue Seeker, whose cards aren't the artist's yet
+//   (Matthijs: "just show the quote without any image since the current images
+//   for them are not good"). Once they're drawn: drop it and set `paper`.
 // - `quote`: left out while a role has none; the drawing then stands alone.
 
-export type RolePortrait = { paper: string; scene?: boolean; quote?: string };
+export type RolePortrait = { paper: string; noArt?: boolean; quote?: string };
 
 export const ROLE_PORTRAITS: Record<string, RolePortrait> = {
   murder: {
@@ -61,14 +63,14 @@ export const ROLE_PORTRAITS: Record<string, RolePortrait> = {
       "When you look at the tree, you will realize that the perfections, blessings, properties and beauty of the seed have become manifest in the branches, twigs, blossoms and fruit; consequently, the seed has sacrificed itself to the tree. Had it not done so, the tree would not have come into existence.",
   },
   vice_worshipper: {
-    paper: "rgb(46,36,16)",
-    scene: true,
+    paper: "radial-gradient(circle at 50% 42%, #5c0419, #24020b 75%)",
+    noArt: true,
     quote:
       "Be fair in your judgement. Every good thing is of God, and every evil thing is from yourselves.",
   },
   virtue_seeker: {
-    paper: "rgb(78,56,24)",
-    scene: true,
+    paper: "radial-gradient(circle at 50% 42%, #0b0b63, #05052a 75%)",
+    noArt: true,
     quote:
       "Let each morn be better than its eve and each morrow richer than its yesterday. Man’s merit lieth in service and virtue and not in the pageantry of wealth and riches.",
   },

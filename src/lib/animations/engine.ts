@@ -5,7 +5,7 @@
 // phase clip uses: easing, interpolation, camp palettes and a few canvas
 // primitives (figure, grade, ring, motes). Clips render at 1920×1080 and are
 // drawn at a time `t` in seconds. The React player lives in
-// `src/components/animations/CanvasClip.tsx`.
+// `src/components/animations/ClipBackground.tsx`.
 
 import { createRig } from "./rig";
 
@@ -232,15 +232,14 @@ export type ClipParams = Record<string, unknown>;
 // [0, duration]). Shared-engine clips set `fadeFromBlack: true` so the player
 // adds the universal open-from-black fade; self-contained clips handle their
 // own fades. `images` maps a key to a /public src; the loaded HTMLImageElements
-// arrive in `assets` keyed the same way. `params` carries per-play data (e.g.
-// Certainty's revealed role).
+// arrive in `assets` keyed the same way. `params` can carry per-play data.
 export type ClipConfig = {
   name: string;
   bg?: string;
   poster?: number;
   duration: number;
   // Pre-rendered recording of this clip (public/ path, e.g.
-  // "/animations/wrath.mp4"). When set, CanvasClip plays the video instead of
+  // "/animations/imprison_gate.mp4"). When set, ClipBackground plays the video instead of
   // the live canvas draw — weak devices get a smooth clip — and falls back to
   // the canvas draw if the video can't load or play. Recorded from the design
   // handoff's export pages at 1920×1080.
@@ -264,9 +263,6 @@ export type ClipConfig = {
   sourceDuration?: number;
   fadeFromBlack?: boolean;
   images?: Record<string, string>;
-  // Per-play dynamic images (merged over `images`) — e.g. Certainty loads
-  // /cards/<revealed-role>.png from params. Computed by the player before play.
-  imagesFor?: (params: ClipParams) => Record<string, string>;
   draw: (
     c: CanvasRenderingContext2D,
     t: number,

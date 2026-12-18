@@ -1,11 +1,11 @@
 "use client";
 
 // Plays a canvas clip as a plain background — no scrim, quote, skip prompt, or
-// fixed full-screen overlay (that's CanvasClip). Fills its parent; other UI
+// fixed full-screen overlay. Fills its parent; other UI
 // (e.g. the imprisonment name + Continue button) layers on top. Plays once and
 // holds the final frame; honours prefers-reduced-motion by painting one frame.
 //
-// Like CanvasClip, a clip that ships a recording (clip.video) plays that in a
+// A clip that ships a recording (clip.video) plays that in a
 // <video> instead of the live canvas draw, falling back to the canvas if the
 // file can't load/decode or prefers-reduced-motion is on.
 

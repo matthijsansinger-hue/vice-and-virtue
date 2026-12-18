@@ -5,7 +5,6 @@ import { supabase } from "@/lib/supabase";
 import { getRole, ROLE_CLASSES } from "@/lib/roles";
 import type { Player, Room } from "@/lib/types";
 import { RoleIcon } from "../RoleIcon";
-import { useRolePortrait } from "@/components/RolePortrait";
 import { MapTargetAbility, type MapTargetRole } from "@/components/castle/MapTargetAbility";
 import { LENS_CURSOR, LensIcon } from "@/components/castle/tools";
 
@@ -25,7 +24,6 @@ export function CertaintyAction({
   room: Room;
 }) {
   const [revealed, setRevealed] = useState<string | null>(null);
-  const showRole = useRolePortrait();
   const def = getRole(revealed);
   const campWord = def
     ? def.camp === "vice"
@@ -62,13 +60,6 @@ export function CertaintyAction({
           }
           const roleId = data as string;
           setRevealed(roleId);
-          await play("certainty", {
-            params: {
-              role: roleId,
-              roleName: getRole(roleId)?.name ?? "Unknown",
-              targetName: name,
-            },
-          });
           return { ok: true };
         },
         outcome: (name) =>

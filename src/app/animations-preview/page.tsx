@@ -1,22 +1,12 @@
 "use client";
 
-// Dev-only QA gallery (unlinked) — renders every ability + phase-transition
-// clip inline on a looping canvas so they can be eyeballed at a glance without
+// Dev-only QA gallery (unlinked) — renders every remaining canvas clip (the
+// imprisonment scene + the old phase clips; the roles' were deleted) inline on a looping canvas so they can be eyeballed at a glance without
 // playing a full game. Visit /animations-preview while running `npm run dev`.
 
-import { useEffect, useRef, useState } from "react";
-import { AB, type ClipAssets, type ClipParams } from "@/lib/animations/engine";
+import { useEffect, useRef } from "react";
+import { AB, type ClipAssets } from "@/lib/animations/engine";
 import { CLIP_NAMES, getClip } from "@/lib/animations/registry";
-import { CanvasClip } from "@/components/animations/CanvasClip";
-
-// Sample params so data-driven clips (Certainty's card-flip) have something to
-// render in the gallery.
-function sampleParams(name: string): ClipParams {
-  if (name === "certainty") {
-    return { role: "murder", roleName: "Murder", targetName: "Aldric" };
-  }
-  return {};
-}
 
 function ClipPreview({ name }: { name: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -28,11 +18,7 @@ function ClipPreview({ name }: { name: string }) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const params = sampleParams(name);
-    const imgMap = {
-      ...(clip.images ?? {}),
-      ...(clip.imagesFor?.(params) ?? {}),
-    };
+    const imgMap = clip.images ?? {};
     const assets: ClipAssets = {};
     let raf = 0;
     let start: number | null = null;
@@ -53,7 +39,7 @@ function ClipPreview({ name }: { name: string }) {
       const drawT = clip.sourceDuration
         ? t * (clip.sourceDuration / clip.duration)
         : t;
-      clip.draw(ctx, drawT, AB, assets, params);
+      clip.draw(ctx, drawT, AB, assets, {});
       if (clip.fadeFromBlack) {
         const f = AB.interp([0, 0.1], [1, 0], AB.E.easeOutQuad)(t / clip.duration);
         if (f > 0.001) {
@@ -105,7 +91,7 @@ function ClipPreview({ name }: { name: string }) {
       cancelled = true;
       cancelAnimationFrame(raf);
     };
-  }, [clip, name]);
+  }, [clip]);
 
   return (
     <div style={{ border: "1px solid #333", borderRadius: 10, overflow: "hidden", background: "#000" }}>
@@ -124,18 +110,6 @@ function ClipPreview({ name }: { name: string }) {
 }
 
 export default function AnimationsPreviewPage() {
-  // ?play=<clip> mounts a real CanvasClip (with its quote + click-to-continue)
-  // for QA of the in-app overlay; without it the looping gallery shows.
-  const [playName, setPlayName] = useState<string | null>(null);
-  useEffect(() => {
-    try {
-      setPlayName(new URLSearchParams(window.location.search).get("play"));
-    } catch {
-      /* ignore */
-    }
-  }, []);
-  const playClip = playName ? getClip(playName) : undefined;
-
   // Link the literal "Cinzel" face so canvas text matches the real app.
   useEffect(() => {
     if (document.querySelector("link[data-vv-cinzel]")) return;
@@ -146,13 +120,6 @@ export default function AnimationsPreviewPage() {
     link.setAttribute("data-vv-cinzel", "");
     document.head.appendChild(link);
   }, []);
-
-  // Focused single-clip QA view (lightweight — no gallery behind it).
-  if (playClip) {
-    return (
-      <CanvasClip clip={playClip} holdForClick onDone={() => setPlayName(null)} />
-    );
-  }
 
   return (
     <div style={{ minHeight: "100vh", background: "#161616", padding: 20 }}>
