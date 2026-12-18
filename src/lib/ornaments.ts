@@ -32,7 +32,7 @@ export function isOrnament(x: string | null | undefined): x is OrnamentTier {
   return !!x && x in ORNAMENT_RANK_INDEX;
 }
 
-// Unlocked by the highest rank tier ever reached (null = never played ranked).
+// Unlocked by the highest rank tier ever reached (null = no rank yet).
 export function unlockedOrnaments(peakTierIndex: number | null): Set<OrnamentTier> {
   if (peakTierIndex == null) return new Set();
   return new Set(ORNAMENT_ORDER.filter((t) => ORNAMENT_RANK_INDEX[t] <= peakTierIndex));

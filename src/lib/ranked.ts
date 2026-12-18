@@ -1,16 +1,18 @@
 // Ranked ladder: five tiers (Earthen < Verdant < Primal < Noble < Divine),
 // three divisions each (Division 1 highest), 100 points per division. Point
 // changes + promotion/demotion happen server-side in apply_ranked_results
-// (see db/051_ranked.sql); this file is typed wrappers, the tier mapping, and
+// (see db/051_ranked.sql). The first five ranked games are placement games: no
+// rank until the fifth, then one by how many were won (db/164); this file is typed wrappers, the tier mapping, and
 // the shared tunable constants.
 
 import { supabase } from "./supabase";
 
-// ---- Tunable point math (mirror the SQL in db/051_ranked.sql) -------------
+// ---- Tunable point math (mirror the SQL in db/164_placement_games.sql) -------------
 export const RANK_WIN_BASE = 20; // base points for a win
 export const RANK_LOSS_BASE = 15; // base points lost on a loss
 export const RANK_PER_DIFF = 2.5; // ± per 1-player Vice/Virtue remaining gap
 export const RANK_DEMOTE_LANDING = 75; // points you land on after a demotion
+export const PLACEMENT_GAMES = 5; // ranked games before you get a rank
 
 // Tiers low -> high. Keys match BadgeTier in badges.ts so the rank emblem can
 // reuse TIER_META art. tier_index in the DB is the array index (0..4).
@@ -50,7 +52,19 @@ export function tierName(tierIndex: number): string {
   return RANK_TIER_NAMES[clampTier(tierIndex)];
 }
 
-// "Primal · Division 2"
+// Still playing placement games? Then tier, division and points mean nothing yet.
+export function inPlacement(state: RankedState): boolean {
+  return state.games < PLACEMENT_GAMES;
+}
+
+// Your position on the ladder in one sentence (the game mode picker).
+export function rankSentence(state: RankedState): string {
+  if (!inPlacement(state)) return `You're ${formatRank(state)}.`;
+  if (state.games === 0) return `Play ${PLACEMENT_GAMES} placement games to get your rank.`;
+  return `Placement games: ${state.games} of ${PLACEMENT_GAMES} played, ${state.wins} won.`;
+}
+
+// "Primal · Division 2" (only once placed, see inPlacement)
 export function formatRank(state: RankedState): string {
   return `${tierName(state.tierIndex)} · Division ${state.division}`;
 }

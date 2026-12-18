@@ -28,7 +28,7 @@ import {
   unlockedOrnaments,
   type OrnamentTier,
 } from "@/lib/ornaments";
-import { tierName } from "@/lib/ranked";
+import { PLACEMENT_GAMES, tierName } from "@/lib/ranked";
 import type { CharacterConfig } from "@/lib/character";
 
 type Choice<T> = T | null; // null = default colour / no ornament
@@ -161,7 +161,7 @@ export function BannerCustomizer({
             {peakTier === undefined
               ? "Earned by your highest rank…"
               : peakTier === null
-                ? "Earned by your highest rank ever. Play ranked to earn your first."
+                ? `Earned by your highest rank ever. Play your ${PLACEMENT_GAMES} ranked placement games to earn your first.`
                 : `Earned by your highest rank ever — you reached ${tierName(peakTier)}. It's yours for good.`}
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">

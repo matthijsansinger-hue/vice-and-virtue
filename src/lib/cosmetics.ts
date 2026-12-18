@@ -79,7 +79,7 @@ export function useCosmetics(userIds: string[], waitMs = 1500): Record<string, P
 }
 
 // The highest rank tier this account ever reached (0 Earthen … 4 Divine), or
-// null if it never played ranked — what unlocks ornaments. Null too before
+// null if it has no rank yet — what unlocks ornaments. Null too before
 // migration 163 adds the column.
 export async function getPeakRankTier(userId: string): Promise<number | null> {
   const { data, error } = await supabase

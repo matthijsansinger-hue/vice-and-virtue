@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getLeaderboard, type LeaderboardEntry } from "@/lib/leaderboard";
-import { tierKey, tierName } from "@/lib/ranked";
+import { PLACEMENT_GAMES, tierKey, tierName } from "@/lib/ranked";
 import { RankEmblem } from "./BadgesShowcase";
 import { Banner } from "./Banner";
 import { NAME_STYLE } from "@/lib/levelColors";
@@ -99,7 +99,7 @@ export function LeaderboardModal({
           <p className="mt-6 text-center text-sm text-cream/50">Loading…</p>
         ) : rows.length === 0 ? (
           <p className="mt-6 text-center text-sm text-cream/50">
-            Nobody has played a ranked match yet.
+            Nobody has a rank yet. It takes {PLACEMENT_GAMES} ranked games to get one.
           </p>
         ) : (
           // PC: two columns (1–5, 6–10), so the whole list fits without scrolling.

@@ -47,7 +47,7 @@ export function GameModePicker({
     {
       id: "ranked",
       title: "Ranked match",
-      note: rankNote ? `4v4 on the ranked ladder. You're ${rankNote}.` : "4v4 on the ranked ladder.",
+      note: rankNote ? `4v4 on the ranked ladder. ${rankNote}` : "4v4 on the ranked ladder.",
       Icon: IconTrophy,
     },
     {

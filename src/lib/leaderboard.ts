@@ -1,13 +1,14 @@
 // Worldwide leaderboard: the highest ranked players (Matthijs, 2026-12-13: "not
 // the total amount of wins is shown, but the person with the highest rank +
 // elo"). The order is the ranked ladder's: tier, then division, then points.
-// Only accounts that have played a ranked match are on it; everyone starts at
-// Earthen, Division 3 with 0 points, which says nothing yet.
+// Only accounts that have a rank are on it, so not those still playing their five
+// placement games.
 //
 // Both tables are readable by everyone, so this needs no database function (the
 // old `leaderboard_top_wins`, db/040, is unused now).
 
 import { supabase } from "./supabase";
+import { PLACEMENT_GAMES } from "./ranked";
 import { normalizeCharacter, randomCharacter, type CharacterConfig } from "./character";
 
 export type LeaderboardEntry = {
@@ -27,7 +28,7 @@ export async function getLeaderboard(limit = 10): Promise<LeaderboardEntry[]> {
   const { data: ranks, error } = await supabase
     .from("account_ranked")
     .select("user_id, tier_index, division, points")
-    .gt("games", 0)
+    .gte("games", PLACEMENT_GAMES)
     .order("tier_index", { ascending: false })
     .order("division", { ascending: true })
     .order("points", { ascending: false })

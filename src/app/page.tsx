@@ -89,7 +89,7 @@ import {
   DEFAULT_UNLOCKED_ROLES,
   type AccountEconomy,
 } from "@/lib/economy";
-import { getMyRanked, formatRank, type RankedState } from "@/lib/ranked";
+import { getMyRanked, rankSentence, type RankedState } from "@/lib/ranked";
 import { ROLES, ROLE_CLASSES, CLASS_PAIRS, type RoleDef } from "@/lib/roles";
 import { HowToPlay } from "@/components/HowToPlay";
 import { RoleIcon } from "@/components/RoleIcon";
@@ -925,7 +925,7 @@ export default function HomePage() {
         <Overlay onClose={() => setModal(null)} wide>
           <GameModePicker
             selected={mode}
-            rankNote={ranked ? formatRank(ranked) : null}
+            rankNote={ranked ? rankSentence(ranked) : null}
             onChoose={chooseMode}
           />
         </Overlay>
