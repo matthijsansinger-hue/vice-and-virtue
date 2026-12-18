@@ -3,12 +3,12 @@
 import { AvatarCard, CARD_RATIO } from "./cosmetics/AvatarCard";
 import { NameBanner, u } from "./cosmetics/NameBanner";
 import { ShowcaseBadges } from "./ShowcaseBadges";
-import { BANNER_H, BANNER_MIN, BANNER_PAD } from "@/lib/frames";
+import { BANNER_H, BANNER_MIN, BANNER_PAD, BANNER_RAIL, CARD_BANNER_Y, CARD_H, CARD_W } from "@/lib/frames";
 import { BannerName } from "./cosmetics/BannerName";
 import type { CharacterConfig } from "@/lib/character";
 
 // One player as their cosmetics show them: the avatar card (the boy or girl
-// drawing in their rank ornament's frame) with their name banner under it — the
+// drawing in their rank ornament's frame) with their name banner over the bottom of it — the
 // same colour + ornament — and their featured badges below that. Nothing about
 // their role or camp. Static: no hover, no motion. Also the live preview in the
 // banner customizer.
@@ -20,7 +20,9 @@ import type { CharacterConfig } from "@/lib/character";
 const BANNER_HEIGHT = BANNER_H / BANNER_MIN;
 const BADGE = 0.15;
 const BADGE_GAP = 0.02;
-export const CARD_HEIGHT = CARD_RATIO + BANNER_HEIGHT + BADGE_GAP + BADGE;
+// How far the banner lies over the bottom of the card.
+const OVERLAP = (CARD_H - CARD_BANNER_Y) / CARD_W + BANNER_RAIL / BANNER_MIN;
+export const CARD_HEIGHT = CARD_RATIO + BANNER_HEIGHT - OVERLAP + BADGE_GAP + BADGE;
 
 const w = (n: number) => `calc(var(--card-w) * ${n})`;
 
@@ -57,7 +59,9 @@ export function PlayerIdentityCard({
         color={bannerColor}
         ornament={ornament}
         unit={`calc(var(--card-w) / ${BANNER_MIN})`}
+        crest={false}
         className="w-full shrink-0"
+        style={{ marginTop: w(-OVERLAP) }}
         contentClassName="justify-center"
       >
         {/* The room for the name is the same in every banner. */}

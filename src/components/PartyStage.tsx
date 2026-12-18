@@ -19,8 +19,7 @@ import { AvatarCard } from "./cosmetics/AvatarCard";
 import { Banner } from "./Banner";
 import { BannerName } from "./cosmetics/BannerName";
 import { useCosmetics, type PlayerCosmetics } from "@/lib/cosmetics";
-import { CARD_ASPECT, CARD_FOOT, CARD_H, CARD_PLAIN_FOOT } from "@/lib/frames";
-import { isOrnament } from "@/lib/ornaments";
+import { BANNER_RAIL, CARD_ASPECT, CARD_BANNER_Y, CARD_H } from "@/lib/frames";
 import { LevelStar } from "./LevelStar";
 import { fadeUp } from "./ui/royal";
 import type { CharacterConfig } from "@/lib/character";
@@ -59,12 +58,9 @@ const ME_H = "[--h:min(13.5rem,56vw)] sm:[--h:20rem] lg:[--h:clamp(8rem,calc(100
 const ME_BOX = "h-[var(--h)]";
 const SLOT_BOX = "h-[min(6rem,25vw)] sm:h-48 lg:h-[clamp(6rem,calc((100cqh_-_6.25rem)*0.66),25rem)]";
 const ME_UNIT = "[--u:0.5px] lg:[--u:0.54px]";
-// Your card stands on your banner: its bottom gem sits where the banner's own
-// crest would be, whatever the frame (a plain card stands on the plain bar).
-const standOn = (ornament: string | null | undefined) =>
-  isOrnament(ornament)
-    ? `calc(var(--u) * -86 - var(--h) * ${CARD_FOOT[ornament] / CARD_H})`
-    : `calc(var(--u) * -62 - var(--h) * ${CARD_PLAIN_FOOT / CARD_H})`;
+// Your banner lies over the bottom of your card; the card's bottom gem rises
+// behind it, where the banner's own crest would be.
+const OVER_CARD = `calc(var(--u) * -${BANNER_RAIL} - var(--h) * ${(CARD_H - CARD_BANNER_Y) / CARD_H})`;
 
 export function PartyStage({
   me,
@@ -103,11 +99,12 @@ export function PartyStage({
       variants={fadeUp}
       className="mx-auto mt-4 max-w-2xl lg:mt-2 lg:flex lg:min-h-[15rem] lg:w-full lg:max-w-6xl lg:flex-1 lg:flex-col lg:justify-center lg:[container-type:size]"
     >
-      {/* Phone: slot · you · slot, your banner across the row under them.
+      {/* Phone: slot · you · slot, the slots at the top, clear of your banner,
+          which lies across the row under them.
           Desktop: the banner is under your card only, the slots stand clear of
           it on both sides. */}
       <div className={`${ME_H} grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center justify-items-center lg:grid-cols-[minmax(0,1fr)_27rem_minmax(0,1fr)] lg:gap-x-6 xl:gap-x-12`}>
-        <div className="col-start-1 row-start-1 lg:row-span-2 lg:justify-self-end">{slot(slots[0])}</div>
+        <div className="col-start-1 row-start-1 self-start lg:row-span-2 lg:self-center lg:justify-self-end">{slot(slots[0])}</div>
 
         <div className="relative z-10 col-start-2 row-start-1">
           {/* Soft spotlight behind your character. */}
@@ -138,14 +135,14 @@ export function PartyStage({
           )}
         </div>
 
-        <div className="col-start-3 row-start-1 lg:row-span-2 lg:justify-self-start">{slot(slots[1])}</div>
+        <div className="col-start-3 row-start-1 self-start lg:row-span-2 lg:self-center lg:justify-self-start">{slot(slots[1])}</div>
 
         {loggedOut ? (
           <span className="col-span-3 row-start-2 mt-3 text-sm text-cream/55 lg:col-span-1 lg:col-start-2">Not signed in</span>
         ) : (
           <div
-            className={`${ME_UNIT} col-span-3 row-start-2 w-full max-w-[23rem] lg:col-span-1 lg:col-start-2 lg:max-w-none`}
-            style={{ marginTop: standOn(me.ornament) }}
+            className={`${ME_UNIT} relative z-20 col-span-3 row-start-2 w-full max-w-[23rem] lg:col-span-1 lg:col-start-2 lg:max-w-none`}
+            style={{ marginTop: OVER_CARD }}
           >
             <Banner
               name={me.name}

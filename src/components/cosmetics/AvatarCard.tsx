@@ -18,7 +18,7 @@ import { BANNER_FILL, bannerFill } from "@/lib/levelColors";
 import { isOrnament } from "@/lib/ornaments";
 
 // No ornament: a plain gold-lined frame around the same drawing.
-const PLAIN = { x: 13.6, top: 12.6, bottom: 8 }; // % of the card
+const PLAIN = { x: 13.6, top: 12.6, bottom: 6 }; // % of the card
 const cq = (n: number) => `${(n / CARD_W) * 100}cqw`; // n art units
 
 export function AvatarCard({
