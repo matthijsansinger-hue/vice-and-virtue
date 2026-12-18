@@ -11,7 +11,7 @@
 // outside it. Geometry and the pictures: lib/frames.ts.
 
 import type { CSSProperties } from "react";
-import { characterArt } from "../CharacterAvatar";
+import { characterArt, characterBackdrop } from "../CharacterAvatar";
 import type { CharacterConfig } from "@/lib/character";
 import { CARD_ASPECT, CARD_FRAME, CARD_H, CARD_PICTURE, CARD_W, FILL_SIZE, frameUrl } from "@/lib/frames";
 import { BANNER_FILL, bannerFill } from "@/lib/levelColors";
@@ -29,6 +29,7 @@ export function AvatarCard({
   ornament,
   className = "",
   textClass = "text-2xl",
+  banner = false,
 }: {
   character: CharacterConfig | null;
   initials: string;
@@ -36,6 +37,7 @@ export function AvatarCard({
   ornament: string | null | undefined;
   className?: string; // a height or a width, from the caller
   textClass?: string; // initials size when there's no character
+  banner?: boolean; // a name banner lies over the bottom: the drawing stands above it
 }) {
   const tier = isOrnament(ornament) ? ornament : null;
   const fill = bannerFill(color);
@@ -74,7 +76,12 @@ export function AvatarCard({
       <span className="absolute inset-0 block" style={{ clipPath: art }}>
         <span
           className="absolute block overflow-hidden bg-black/40"
-          style={{ ...CARD_PICTURE, borderRadius: tier ? undefined : cq(18) }}
+          style={{
+            ...CARD_PICTURE,
+            borderRadius: tier ? undefined : cq(18),
+            // The drawing's own flat background, for where it has moved away.
+            backgroundColor: character ? characterBackdrop(character) : undefined,
+          }}
         >
           {character ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -84,6 +91,7 @@ export function AvatarCard({
               draggable={false}
               decoding="async"
               className="absolute inset-0 h-full w-full select-none object-cover"
+              style={banner ? { transform: "translateY(-9.4%) scale(.91)" } : undefined}
             />
           ) : (
             <span className={`flex h-full w-full items-center justify-center font-semibold text-cream ${textClass}`}>

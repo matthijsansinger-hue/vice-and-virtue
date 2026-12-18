@@ -139,11 +139,14 @@ export const CARD_ASPECT = CARD_W / CARD_H;
 // The drawing's box, in % of the card: the same for every tier.
 export const CARD_PICTURE = { left: "15.8%", top: "17.5%", width: "67.94%", height: "70.1%" };
 
-// Where a name banner lies over the bottom of a card: the top of the banner's
-// rail (BANNER_RAIL of its own units down) at this many card units from the top.
-// Through the bottom gem, under the drawing's feet; the same for every frame, so
-// the banners of a row stay level.
-export const CARD_BANNER_Y = 440;
+// A name banner on a card sits inside the frame, over the bottom of the window:
+// CARD_BANNER_W of the card's width, CARD_BANNER_UNITS banner units wide, its rail
+// (BANNER_RAIL units down) CARD_BANNER_Y card units from the top. The same for
+// every frame, so the banners of a row stay level. The drawing moves up a little
+// to keep its feet above the banner (AvatarCard's `banner`).
+export const CARD_BANNER_W = 0.71;
+export const CARD_BANNER_UNITS = 300;
+export const CARD_BANNER_Y = 365;
 export const BANNER_RAIL = 52;
 
 // Outlines in % of the card: where the colour shows, and where the drawing does.

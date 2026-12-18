@@ -20,7 +20,7 @@ const STAR = 64;
 // The player "banner": their name banner (their rank ornament's frame around
 // their banner colour, cosmetics/NameBanner.tsx) holding, on one line, their
 // avatar, name, featured badges and account level. Used wherever a player is
-// listed: the Play screen, the profile, the lobby, the leaderboard, friends.
+// listed: the profile, the lobby, the leaderboard, friends.
 //
 // Everything inside is sized in the banner's own unit (--u), so one layout
 // serves every size: set --u in `className`, e.g. "[--u:0.46px]" for a row
@@ -39,7 +39,6 @@ export function Banner({
   leader = false,
   note,
   host = false,
-  crest,
   className = "",
   style,
 }: {
@@ -55,7 +54,6 @@ export function Banner({
   leader?: boolean; // party leader: a crown before the name
   note?: string; // small and quiet, after the name ("(you)")
   host?: boolean; // the lobby's host: a "Host" chip after the name
-  crest?: boolean; // see NameBanner
   className?: string;
   style?: CSSProperties;
 }) {
@@ -73,7 +71,6 @@ export function Banner({
     <NameBanner
       color={bannerColor}
       ornament={ornament}
-      crest={crest}
       className={`w-full text-cream ${className || "[--u:0.46px]"}`}
       style={style}
       contentClassName="gap-[calc(var(--u)*12)] [container-type:inline-size]"

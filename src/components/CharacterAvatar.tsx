@@ -792,6 +792,11 @@ export function characterArt(character: CharacterConfig, variant: "badge" | "ful
   return `/characters/${who}-${variant === "full" ? "full" : "head"}.webp?v=${ART_V}`;
 }
 
+// The full-body drawing's own flat background (the same over the whole picture).
+export function characterBackdrop(character: CharacterConfig): string {
+  return character.gender === "female" ? "#e8b154" : "#7bb0e9";
+}
+
 // A player's avatar: the boy or girl drawing. The caller sets the box size (and
 // any ring); "full" boxes should be 2:3 portrait (e.g. `aspect-[2/3] h-64`) so
 // the drawing isn't cropped. The gold frame on "full" is built in.

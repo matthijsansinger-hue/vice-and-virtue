@@ -44,7 +44,8 @@ export function NameBanner({
   color,
   ornament,
   unit,
-  crest = true,
+  gems = true,
+  pad = BANNER_PAD,
   className = "",
   style,
   contentClassName = "",
@@ -53,7 +54,8 @@ export function NameBanner({
   color: string | null | undefined;
   ornament: string | null | undefined;
   unit?: string; // the size of one art unit, e.g. "0.46px" (default: inherits --u)
-  crest?: boolean; // false: no crest on the top rail (something else sits there)
+  gems?: boolean; // false: no crest and no bottom gem (on an avatar card, which has its own)
+  pad?: number; // the space beside the content, in art units
   className?: string; // width and placing (the height follows from the unit)
   style?: CSSProperties;
   contentClassName?: string; // extra layout for the content row
@@ -77,8 +79,8 @@ export function NameBanner({
             <Rail tier={tier} end={f.end} right />
             <End tier={tier} f={f} />
             <End tier={tier} f={f} right />
-            {crest && f.crest && <Gem tier={tier} f={f} piece={f.crest} />}
-            {f.gem && <Gem tier={tier} f={f} piece={f.gem} />}
+            {gems && f.crest && <Gem tier={tier} f={f} piece={f.crest} />}
+            {gems && f.gem && <Gem tier={tier} f={f} piece={f.gem} />}
           </>
         ) : (
           <PlainFrame />
@@ -86,7 +88,7 @@ export function NameBanner({
       </span>
       <span
         className={`absolute flex min-w-0 items-center ${contentClassName}`}
-        style={{ left: u(BANNER_PAD), right: u(BANNER_PAD), top: u(BANNER_MID - CONTENT_H / 2), height: u(CONTENT_H) }}
+        style={{ left: u(pad), right: u(pad), top: u(BANNER_MID - CONTENT_H / 2), height: u(CONTENT_H) }}
       >
         {children}
       </span>

@@ -3,8 +3,9 @@
 // The Play screen's party row: your character in the middle, one party slot on
 // each side (a party is you + up to 2 friends). Every character stands in their
 // avatar card: the frame of that player's rank ornament around their banner
-// colour. Your card stands on your name banner (name, featured badges, account
-// level — 2026-12-18); a party member has their name and level under their card.
+// colour. Your name banner (name, account level) sits inside the bottom of your
+// card's frame with your featured badges under it, as on the Player Reveal
+// (PlayerIdentityCard, 2026-12-18); a party member has their name and level under their card.
 //
 // A slot holds a party member, a friend you've invited (faded, "Invited"), or a
 // "+" that opens the friend picker. The leader has a crown before their name;
@@ -16,10 +17,10 @@ import { motion } from "framer-motion";
 import { IconCrown, IconPlus } from "@tabler/icons-react";
 import { CharacterAvatar } from "./CharacterAvatar";
 import { AvatarCard } from "./cosmetics/AvatarCard";
-import { Banner } from "./Banner";
+import { PlayerIdentityCard } from "./PlayerIdentityCard";
 import { BannerName } from "./cosmetics/BannerName";
 import { useCosmetics, type PlayerCosmetics } from "@/lib/cosmetics";
-import { BANNER_RAIL, CARD_ASPECT, CARD_BANNER_Y, CARD_H } from "@/lib/frames";
+import { CARD_ASPECT } from "@/lib/frames";
 import { LevelStar } from "./LevelStar";
 import { fadeUp } from "./ui/royal";
 import type { CharacterConfig } from "@/lib/character";
@@ -51,16 +52,12 @@ export type StageSlot =
 // Every box is an avatar card (CARD_ASPECT); only the height is set.
 // Mobile: sizes from the screen's width (the page scrolls). Desktop: the stage
 // is a size container that gets whatever height the Play screen has left, so
-// the boxes follow that height (100cqh, minus what the name banner and "Leave
+// the boxes follow that height (100cqh, minus what your badges and "Leave
 // party" take under your card) up to their full size — the screen never has to
 // scroll.
-const ME_H = "[--h:min(15rem,62vw)] sm:[--h:20rem] lg:[--h:clamp(8rem,calc(100cqh_-_6.25rem),38rem)]";
+const ME_H = "[--h:min(17rem,70vw)] sm:[--h:21rem] lg:[--h:clamp(9rem,calc((100cqh_-_2.5rem)*0.9),38rem)]";
 const ME_BOX = "h-[var(--h)]";
-const SLOT_BOX = "h-[min(7rem,29vw)] sm:h-48 lg:h-[clamp(6rem,calc((100cqh_-_6.25rem)*0.66),25rem)]";
-const ME_UNIT = "[--u:0.5px] lg:[--u:0.54px]";
-// Your banner lies over the bottom of your card; the card's bottom gem rises
-// behind it, where the banner's own crest would be.
-const OVER_CARD = `calc(var(--u) * -${BANNER_RAIL} - var(--h) * ${(CARD_H - CARD_BANNER_Y) / CARD_H})`;
+const SLOT_BOX = "h-[min(7rem,29vw)] sm:h-48 lg:h-[clamp(6rem,calc((100cqh_-_2.5rem)*0.58),25rem)]";
 
 export function PartyStage({
   me,
@@ -99,14 +96,12 @@ export function PartyStage({
       variants={fadeUp}
       className="mx-auto mt-4 max-w-2xl lg:mt-2 lg:flex lg:min-h-[15rem] lg:w-full lg:max-w-6xl lg:flex-1 lg:flex-col lg:justify-center lg:[container-type:size]"
     >
-      {/* Phone: slot · you · slot, the slots at the top, clear of your banner,
-          which lies across the row under them.
-          Desktop: the banner is under your card only, the slots stand clear of
-          it on both sides. */}
-      <div className={`${ME_H} grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center justify-items-center lg:grid-cols-[minmax(0,1fr)_27rem_minmax(0,1fr)] lg:gap-x-6 xl:gap-x-12`}>
-        <div className="col-start-1 row-start-1 self-start lg:row-span-2 lg:self-center lg:justify-self-end">{slot(slots[0])}</div>
+      {/* Slot · you · slot: party members at the top on a phone, beside the
+          middle of your card on a desktop. */}
+      <div className={`${ME_H} grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center justify-items-center lg:gap-x-14 xl:gap-x-20`}>
+        <div className="self-start lg:self-center lg:justify-self-end">{slot(slots[0])}</div>
 
-        <div className="relative z-10 col-start-2 row-start-1">
+        <div className="relative z-10" style={{ ["--card-w" as string]: `calc(var(--h) * ${CARD_ASPECT})` }}>
           {/* Soft spotlight behind your character. */}
           <span
             aria-hidden
@@ -114,51 +109,33 @@ export function PartyStage({
             style={{ background: "radial-gradient(circle at 50% 50%, rgba(227,181,16,.22), rgba(227,181,16,0) 68%)" }}
           />
           {loggedOut ? (
-            <span className={`${ME_BOX} block`} style={{ aspectRatio: CARD_ASPECT }}>
-              <CharacterAvatar
-                character={null}
-                initials={initials}
-                variant="full"
-                className="mx-auto h-full w-[78%] border-2 border-gold/35 bg-cream/5 shadow-[0_10px_30px_rgba(0,0,0,.45)]"
-                textClass="text-5xl"
-              />
+            <span className="flex flex-col items-center">
+              <span className={`${ME_BOX} block`} style={{ aspectRatio: CARD_ASPECT }}>
+                <CharacterAvatar
+                  character={null}
+                  initials={initials}
+                  variant="full"
+                  className="mx-auto h-full w-[78%] border-2 border-gold/35 bg-cream/5 shadow-[0_10px_30px_rgba(0,0,0,.45)]"
+                  textClass="text-5xl"
+                />
+              </span>
+              <span className="mt-3 text-sm text-cream/55">Not signed in</span>
             </span>
           ) : (
-            <AvatarCard
+            <PlayerIdentityCard
+              name={me.name}
               character={me.character}
-              initials={initials}
-              color={me.bannerColor}
+              bannerColor={me.bannerColor}
               ornament={me.ornament}
-              className={ME_BOX}
+              featuredBadges={me.featuredBadges}
+              level={me.level}
+              leader={me.leader}
               textClass="text-5xl"
             />
           )}
         </div>
 
-        <div className="col-start-3 row-start-1 self-start lg:row-span-2 lg:self-center lg:justify-self-start">{slot(slots[1])}</div>
-
-        {loggedOut ? (
-          <span className="col-span-3 row-start-2 mt-3 text-sm text-cream/55 lg:col-span-1 lg:col-start-2">Not signed in</span>
-        ) : (
-          <div
-            className={`${ME_UNIT} relative z-20 col-span-3 row-start-2 w-full max-w-[23rem] lg:col-span-1 lg:col-start-2 lg:max-w-none`}
-            style={{ marginTop: OVER_CARD }}
-          >
-            <Banner
-              name={me.name}
-              character={me.character}
-              initials={initials}
-              featuredBadges={me.featuredBadges}
-              bannerColor={me.bannerColor}
-              ornament={me.ornament}
-              level={me.level}
-              leader={me.leader}
-              avatar={false}
-              crest={false}
-              className={ME_UNIT}
-            />
-          </div>
-        )}
+        <div className="self-start lg:self-center lg:justify-self-start">{slot(slots[1])}</div>
       </div>
 
       {onLeave && (
@@ -233,7 +210,7 @@ function Slot({
       <span
         // A fixed width, so a long name never moves the row: it gets a
         // smaller letter, then two lines (BannerName), like in the banners.
-        className={`mt-0.5 -mx-2.5 flex w-0 min-w-[calc(100%+1.25rem)] items-center justify-center gap-1 sm:-mx-8 sm:min-w-[calc(100%+4rem)] lg:-mx-10 lg:min-w-[calc(100%+5rem)] [--u:0.46px] [container-type:inline-size] sm:[--u:0.5px] lg:[--u:0.54px] ${invited ? "opacity-60" : ""}`}
+        className={`mt-0.5 -mx-1.5 flex w-0 min-w-[calc(100%+0.75rem)] items-center justify-center gap-1 sm:-mx-8 sm:min-w-[calc(100%+4rem)] lg:-mx-10 lg:min-w-[calc(100%+5rem)] [--u:0.46px] [container-type:inline-size] sm:[--u:0.5px] lg:[--u:0.54px] ${invited ? "opacity-60" : ""}`}
       >
         {!invited && s.leader && (
           <span className="shrink-0 text-gold" title="Party leader">
