@@ -5,6 +5,7 @@ import { AvatarCard } from "./cosmetics/AvatarCard";
 import { NameBanner, u } from "./cosmetics/NameBanner";
 import { BannerName } from "./cosmetics/BannerName";
 import { LevelStar } from "./LevelStar";
+import { featuredBadgeDefs } from "@/lib/badges";
 import { ShowcaseBadges } from "./ShowcaseBadges";
 import { BANNER_H, BANNER_MID, CARD_BANNER_UNITS, CARD_BANNER_W, CARD_BANNER_Y, CARD_W } from "@/lib/frames";
 import type { CharacterConfig } from "@/lib/character";
@@ -29,7 +30,7 @@ export const CARD_HEIGHT = BANNER_AT + BANNER_H * UNIT;
 // On the line, in the banner's art units.
 const PAD = 36;
 const BADGE = 44;
-const BADGE_GAP = 3;
+const BADGE_GAP = 7; // a badge's wings reach a little outside its box
 const STAR = 48;
 const CROWN = 26;
 const GAP = 6;
@@ -53,10 +54,10 @@ export function PlayerIdentityCard({
   leader?: boolean; // party leader: a crown before the name
   textClass?: string; // initials size when there's no character
 }) {
-  const badges = featuredBadges?.length ?? 0;
+  const badges = featuredBadgeDefs(featuredBadges).length;
   // What the rest of the line takes: the name gets what's left.
   const taken =
-    (badges ? badges * (BADGE + BADGE_GAP) - BADGE_GAP + GAP : 0) +
+    (badges ? badges * (BADGE + BADGE_GAP) - 1 + GAP : 0) +
     (level != null ? STAR + GAP : 0) +
     (leader ? CROWN + GAP : 0);
   return (
@@ -105,7 +106,7 @@ export function PlayerIdentityCard({
         />
         <ShowcaseBadges
           ids={featuredBadges}
-          className="gap-[calc(var(--u)*3)]!"
+          className="mx-[calc(var(--u)*3)] gap-[calc(var(--u)*7)]!"
           sizeClass="h-[calc(var(--u)*44)] w-[calc(var(--u)*44)]"
         />
         {level != null && <LevelStar level={level} size={u(STAR)} />}

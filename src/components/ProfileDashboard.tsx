@@ -4,7 +4,7 @@
 // own) and another player's /profile/[id] (read-only). Identity is shown as the
 // in-game BANNER + the avatar card; when editable, tapping the banner opens the
 // banner customizer (colour + ornament, 2026-12-18) and the card the character
-// picker. Self-contained — loads stats, earned badges and founder rank from
+// picker. Self-contained — loads stats and earned badges from
 // `profile`. Level, current rank and highest rank show for anyone (2026-12-18).
 
 import { useEffect, useState } from "react";
@@ -18,12 +18,7 @@ import { isOrnament, type OrnamentTier } from "@/lib/ornaments";
 import type { CharacterConfig } from "@/lib/character";
 import { getMyEconomy, getAccountXp, levelFromXp } from "@/lib/economy";
 import { getUserStats, type UserStats } from "@/lib/stats";
-import {
-  awardAchievement,
-  getAccountOlderCount,
-  getEarnedBadges,
-  hasAnyAcceptedFriend,
-} from "@/lib/achievements";
+import { computeEarnedBadgeIds } from "@/lib/badges";
 import type { Profile } from "@/lib/types";
 import { Banner } from "@/components/Banner";
 import { AvatarCard } from "@/components/cosmetics/AvatarCard";
@@ -69,7 +64,6 @@ export function ProfileDashboard({
   const [levelProgress, setLevelProgress] = useState(0);
   const [xpInto, setXpInto] = useState<number | undefined>(undefined);
   const [xpForNext, setXpForNext] = useState<number | undefined>(undefined);
-  const [founderRank, setFounderRank] = useState<number | undefined>(undefined);
   // Which customizer is open: the character editor, the banner colors, or none.
   const [customize, setCustomize] = useState<null | "character" | "banner">(null);
 
@@ -109,20 +103,14 @@ export function ProfileDashboard({
     };
   }, [profile.id, editable]);
 
-  // Stats + earned badges + founder rank (public — works for any player).
+  // Stats + earned badges (public — works for any player).
   useEffect(() => {
     let active = true;
     (async () => {
-      if (editable && (await hasAnyAcceptedFriend(profile.id))) {
-        await awardAchievement("friend_added");
-      }
       const s = await getUserStats(profile.id);
       if (!active) return;
       setStats(s);
-      const e = await getEarnedBadges(profile.id, profile.created_at, s);
-      if (active) setEarned(e);
-      const older = await getAccountOlderCount(profile.created_at);
-      if (active && older !== null) setFounderRank(older + 1);
+      setEarned(computeEarnedBadgeIds({ stats: s, accountCreatedAt: profile.created_at }));
     })().catch(() => {
       /* stats/badges are non-critical; leave them blank on error */
     });
@@ -308,7 +296,7 @@ export function ProfileDashboard({
         variants={fadeUp}
         className="rounded-2xl border border-gold/20 bg-[#14132e]/75 p-4 backdrop-blur-sm"
       >
-        <BadgesShowcase earned={earned} founderRank={founderRank} />
+        <BadgesShowcase earned={earned} />
       </motion.div>
 
       {/* Customize modals — separate: the banner opens banner colors, the

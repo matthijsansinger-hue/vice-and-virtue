@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { IconCrown } from "@tabler/icons-react";
 import { ShowcaseBadges } from "./ShowcaseBadges";
 import { LevelStar } from "./LevelStar";
+import { featuredBadgeDefs } from "@/lib/badges";
 import { CharacterAvatar } from "./CharacterAvatar";
 import { NameBanner, u } from "./cosmetics/NameBanner";
 import { BannerName } from "./cosmetics/BannerName";
@@ -15,6 +16,7 @@ const AVATAR = 60;
 const CROWN = 36;
 const HOST = 118;
 const BADGE = 56;
+const BADGE_GAP = 8; // a badge's wings reach a little outside its box
 const STAR = 64;
 
 // The player "banner": their name banner (their rank ornament's frame around
@@ -58,14 +60,14 @@ export function Banner({
   style?: CSSProperties;
 }) {
   const bar = level != null && levelProgress != null;
-  const badges = featuredBadges?.length ?? 0;
+  const badges = featuredBadgeDefs(featuredBadges).length;
   // What the rest of the line takes, in art units: the name gets what's left.
   const taken =
     GAP +
     (avatar ? AVATAR + GAP : 0) +
     (leader ? CROWN + 10 : 0) +
     (host ? HOST + 10 : 0) +
-    (badges ? badges * (BADGE + 4) + GAP : 0) +
+    (badges ? badges * (BADGE + BADGE_GAP) + GAP : 0) +
     (level != null ? STAR + GAP : 0);
   return (
     <NameBanner
@@ -122,7 +124,7 @@ export function Banner({
       </span>
       <ShowcaseBadges
         ids={featuredBadges}
-        className="gap-[calc(var(--u)*4)]!"
+        className="gap-[calc(var(--u)*8)]!"
         sizeClass="h-[calc(var(--u)*56)] w-[calc(var(--u)*56)]"
       />
       {level != null && <LevelStar level={level} size={u(STAR)} />}

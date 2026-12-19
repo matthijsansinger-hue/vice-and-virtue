@@ -13,8 +13,7 @@ export type SeasonRewardKind =
   | "fragment"
   | "lp"
   | "mano"
-  | "badge"
-  | "divine_fragment"; // free tier 50 — a guaranteed Divine Soul Fragment
+  | "divine_fragment"; // tier 50 on both tracks — a guaranteed Divine Soul Fragment
 
 export type SeasonState = {
   tier: number; // 0..50
@@ -25,12 +24,11 @@ export type SeasonState = {
 };
 
 // The reward at a 1-based tier. Rotation fragment -> lp -> mano, except the
-// premium track's tier 50 (First Soul badge) and the free track's tier 50 (a
-// Divine fragment). The premium tier 1 used to be the Spirit banner + First
+// last tier, which is a Divine fragment on both tracks (the premium one was the
+// First Soul badge until migration 165). The premium tier 1 used to be the Spirit banner + First
 // Souls name colour; both were retired in migration 163 (it's a fragment now).
-export function tierReward(tier: number, premium: boolean): SeasonRewardKind {
-  if (premium && tier === SEASON_TIERS) return "badge";
-  if (!premium && tier === SEASON_TIERS) return "divine_fragment";
+export function tierReward(tier: number): SeasonRewardKind {
+  if (tier === SEASON_TIERS) return "divine_fragment";
   return (["fragment", "lp", "mano"] as const)[(tier - 1) % 3];
 }
 
@@ -43,8 +41,6 @@ export function rewardLabel(kind: SeasonRewardKind): string {
       return "100 LP";
     case "mano":
       return "10 Mano";
-    case "badge":
-      return "First Soul badge";
     case "divine_fragment":
       return "Divine Soul Fragment";
   }

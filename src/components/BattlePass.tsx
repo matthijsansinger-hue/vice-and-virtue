@@ -7,7 +7,6 @@ import {
   IconSparkles,
   IconChevronLeft,
   IconChevronRight,
-  IconGhost2,
 } from "@tabler/icons-react";
 import {
   getSeason,
@@ -175,8 +174,8 @@ export function BattlePass({
           <TierPanel
             key={t}
             t={t}
-            freeKind={tierReward(t, false)}
-            premKind={tierReward(t, true)}
+            freeKind={tierReward(t)}
+            premKind={tierReward(t)}
             freeState={stateFor(t, false)}
             premState={stateFor(t, true)}
             onClaim={claim}
@@ -192,8 +191,8 @@ export function BattlePass({
             <TierPanel
               key={t}
               t={t}
-              freeKind={tierReward(t, false)}
-              premKind={tierReward(t, true)}
+              freeKind={tierReward(t)}
+              premKind={tierReward(t)}
               freeState={stateFor(t, false)}
               premState={stateFor(t, true)}
               onClaim={claim}
@@ -309,7 +308,7 @@ function TierNode({
         </span>
       )}
       {state === "needs_premium" && (
-        <span className="absolute right-1 top-1 text-violet-300">
+        <span className={"absolute right-1 top-1 " + (kind === "divine_fragment" ? "text-[#3a2c08]" : "text-violet-300")}>
           <IconLock size={big ? 14 : 12} aria-hidden />
         </span>
       )}
@@ -318,14 +317,6 @@ function TierNode({
 }
 
 function RewardIcon({ kind, big }: { kind: SeasonRewardKind; big: boolean }) {
-  if (kind === "badge") {
-    return (
-      <>
-        <IconGhost2 size={big ? 34 : 24} className="text-violet-200" aria-hidden />
-        <span className={(big ? "text-[10px]" : "text-[8px]") + " font-semibold text-violet-200"}>Badge</span>
-      </>
-    );
-  }
   if (kind === "divine_fragment") {
     return (
       <>

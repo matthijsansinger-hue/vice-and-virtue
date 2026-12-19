@@ -1,7 +1,6 @@
 // The badge catalog. Badges are grouped into five tiers (highest to
 // lowest): Divine, Noble, Primal, Verdant, Earthen. Each badge has an
-// earn condition evaluated against a player's stats + recorded
-// achievement keys + account age.
+// earn condition evaluated against a player's stats + account age.
 
 import { ROLES } from "./roles";
 import type { UserStats } from "./stats";
@@ -55,33 +54,13 @@ export const TIER_META: Record<
   },
 };
 
-export type BadgeIcon =
-  | "trophy"
-  | "medal"
-  | "star"
-  | "eye"
-  | "shield"
-  | "skull"
-  | "mask"
-  | "key"
-  | "user"
-  | "chat"
-  | "link"
-  | "sun"
-  | "ghost";
-
-// Earn conditions. "achievement" keys are recorded in user_achievements
-// (in-game events / claims); everything else is derived live.
 // Launch day. While this is null the game is pre-release, so every account
 // qualifies for the Founder badge. Set it to an ISO date at launch and the
 // badge closes on its own — no migration, no backfill.
 export const RELEASE_DATE: string | null = null;
 
 type BadgeCond =
-  | { kind: "always" }
-  | { kind: "account_rank"; max: number } // among the first `max` accounts
   | { kind: "before_release" } // had an account before launch day
-  | { kind: "achievement"; key: string }
   | { kind: "games_played"; n: number }
   | { kind: "games_won"; n: number }
   | { kind: "role_wins"; role: string; n: number };
@@ -92,9 +71,8 @@ export type BadgeDef = {
   name: string;
   description: string;
   cond: BadgeCond;
-  roleId?: string; // medallion shows this role's card art instead of an icon
-  icon?: BadgeIcon;
-  glyphText?: string; // short text (e.g. "19") shown in the coin instead of an icon
+  roleId?: string; // shows this role's head in the tier's frame
+  art?: string; // the whole badge drawn, frame included: public/badges/<art>.webp
 };
 
 // Per-role win badges: one threshold per tier.
@@ -126,44 +104,28 @@ function roleBadges(): BadgeDef[] {
   return out;
 }
 
+// One picture per threshold, with the number drawn in it: the thresholds and
+// tiers follow the art (2026-12-19). Ids are stored in featured_badges.
 const MISC_BADGES: BadgeDef[] = [
-  // --- Earthen ---
-  { id: "make_account", tier: "earthen", name: "Awakened", description: "Create an account.", cond: { kind: "always" }, icon: "user" },
-  { id: "finish_game", tier: "earthen", name: "First Steps", description: "Finish a game.", cond: { kind: "games_played", n: 1 }, icon: "medal" },
-  { id: "win_game", tier: "earthen", name: "First Victory", description: "Win a game.", cond: { kind: "games_won", n: 1 }, icon: "trophy" },
-  { id: "add_friend", tier: "earthen", name: "Kindred", description: "Add a friend.", cond: { kind: "achievement", key: "friend_added" }, icon: "link" },
-  { id: "discord_joined", tier: "earthen", name: "The Gathering", description: "Join the Discord.", cond: { kind: "achievement", key: "discord_joined" }, icon: "chat" },
-  { id: "minigame_first", tier: "earthen", name: "Sharpest Eye", description: "Finish first in a minigame.", cond: { kind: "achievement", key: "minigame_first" }, icon: "star" },
-
-  // --- Verdant ---
-  { id: "wins_20", tier: "verdant", name: "Proven", description: "Win 20 games in total.", cond: { kind: "games_won", n: 20 }, icon: "trophy" },
-  { id: "plays_50", tier: "verdant", name: "Seasoned", description: "Play 50 games in total.", cond: { kind: "games_played", n: 50 }, icon: "medal" },
-  { id: "justice_protect", tier: "verdant", name: "Guardian", description: "Protect someone from dying with Justice.", cond: { kind: "achievement", key: "justice_protect" }, icon: "shield" },
-  { id: "murder_3", tier: "verdant", name: "Bloodletter", description: "Kill three players in a single game with Murder.", cond: { kind: "achievement", key: "murder_3" }, icon: "skull" },
-  { id: "freed_prison", tier: "verdant", name: "Jailbreak", description: "Get freed from prison.", cond: { kind: "achievement", key: "freed_prison" }, icon: "key" },
-  { id: "murdered_hospital", tier: "verdant", name: "No Mercy", description: "Get murdered while you're hospitalised.", cond: { kind: "achievement", key: "murdered_hospital" }, icon: "skull" },
-  { id: "kill_teammate", tier: "verdant", name: "Betrayer", description: "Kill a teammate.", cond: { kind: "achievement", key: "kill_teammate" }, icon: "skull" },
-
-  // --- Primal ---
-  { id: "plays_100", tier: "primal", name: "Centurion", description: "Play 100 games in total.", cond: { kind: "games_played", n: 100 }, icon: "medal" },
-  { id: "wins_50", tier: "primal", name: "Conqueror", description: "Win 50 games in total.", cond: { kind: "games_won", n: 50 }, icon: "trophy" },
-  { id: "murder_5", tier: "primal", name: "Reaper", description: "Kill five players in a single game with Murder.", cond: { kind: "achievement", key: "murder_5" }, icon: "skull" },
-  { id: "envy_escape", tier: "primal", name: "Face Stealer", description: "Escape death with Envy by swapping faces.", cond: { kind: "achievement", key: "envy_escape" }, icon: "mask" },
-
-  // --- Noble ---
-  { id: "plays_200", tier: "noble", name: "Veteran", description: "Play 200 games in total.", cond: { kind: "games_played", n: 200 }, icon: "medal" },
-  { id: "wins_100", tier: "noble", name: "Champion", description: "Win 100 games in total.", cond: { kind: "games_won", n: 100 }, icon: "trophy" },
-  { id: "minigame_no_unknown", tier: "noble", name: "Unwavering", description: "Don't press a single ? during the minigame in a game.", cond: { kind: "achievement", key: "minigame_no_unknown" }, icon: "eye" },
-  { id: "pass_s1_premium", tier: "noble", name: "First Soul", description: "Unlock the First Souls premium pass.", cond: { kind: "achievement", key: "pass_s1_premium" }, icon: "ghost" },
-
-  // --- Divine ---
   // Open to EVERY pre-launch account (wishlist on Steam or sign up on the
   // site), not just the first 19. The id is deliberately unchanged: it's stored
   // in profiles.featured_badges, so renaming it would blank the showcase of
   // everyone already wearing it.
-  { id: "first_95", tier: "divine", name: "Founder", description: "Create an account before the game launches.", cond: { kind: "before_release" }, icon: "sun" },
-  { id: "plays_500", tier: "divine", name: "Eternal", description: "Play 500 games in total.", cond: { kind: "games_played", n: 500 }, icon: "medal" },
-  { id: "wins_250", tier: "divine", name: "Legend", description: "Win 250 games in total.", cond: { kind: "games_won", n: 250 }, icon: "trophy" },
+  { id: "first_95", tier: "divine", name: "Founder", description: "Create an account before the game launches.", cond: { kind: "before_release" }, art: "founder" },
+
+  // Games won
+  { id: "win_game", tier: "earthen", name: "First Victory", description: "Win a game.", cond: { kind: "games_won", n: 1 }, art: "wins-1" },
+  { id: "wins_50", tier: "verdant", name: "Proven", description: "Win 50 games in total.", cond: { kind: "games_won", n: 50 }, art: "wins-50" },
+  { id: "wins_100", tier: "primal", name: "Conqueror", description: "Win 100 games in total.", cond: { kind: "games_won", n: 100 }, art: "wins-100" },
+  { id: "wins_200", tier: "noble", name: "Champion", description: "Win 200 games in total.", cond: { kind: "games_won", n: 200 }, art: "wins-200" },
+  { id: "wins_500", tier: "divine", name: "Legend", description: "Win 500 games in total.", cond: { kind: "games_won", n: 500 }, art: "wins-500" },
+
+  // Games played
+  { id: "finish_game", tier: "earthen", name: "First Steps", description: "Finish a game.", cond: { kind: "games_played", n: 1 }, art: "games-1" },
+  { id: "plays_50", tier: "verdant", name: "Seasoned", description: "Play 50 games in total.", cond: { kind: "games_played", n: 50 }, art: "games-50" },
+  { id: "plays_100", tier: "primal", name: "Centurion", description: "Play 100 games in total.", cond: { kind: "games_played", n: 100 }, art: "games-100" },
+  { id: "plays_200", tier: "noble", name: "Veteran", description: "Play 200 games in total.", cond: { kind: "games_played", n: 200 }, art: "games-200" },
+  { id: "plays_500", tier: "divine", name: "Eternal", description: "Play 500 games in total.", cond: { kind: "games_played", n: 500 }, art: "games-500" },
 ];
 
 export const BADGES: BadgeDef[] = [...MISC_BADGES, ...roleBadges()];
@@ -176,12 +138,18 @@ export const BADGES_BY_TIER: Record<BadgeTier, BadgeDef[]> = {
   earthen: BADGES.filter((b) => b.tier === "earthen"),
 };
 
+// The badges a player wears by their name, from profiles.featured_badges: up to
+// two. Ids of badges that no longer exist are dropped.
+export function featuredBadgeDefs(ids: string[] | null | undefined): BadgeDef[] {
+  return (ids ?? [])
+    .map((id) => BADGES.find((b) => b.id === id))
+    .filter((b): b is BadgeDef => !!b)
+    .slice(0, 2);
+}
+
 // Inputs needed to evaluate every badge condition.
 export type BadgeContext = {
   stats: UserStats;
-  achievementKeys: Set<string>;
-  // Number of accounts created before this one (null if unknown).
-  accountOlderCount: number | null;
   // ISO timestamp of when this account was created, for the pre-launch badge.
   accountCreatedAt: string | null;
 };
@@ -195,10 +163,6 @@ function roleWins(stats: UserStats): Record<string, number> {
 export function isBadgeEarned(badge: BadgeDef, ctx: BadgeContext): boolean {
   const c = badge.cond;
   switch (c.kind) {
-    case "always":
-      return true;
-    case "account_rank":
-      return ctx.accountOlderCount !== null && ctx.accountOlderCount < c.max;
     case "before_release":
       // Before launch RELEASE_DATE is null and everyone with an account earns
       // it — that IS the offer. Setting the date at launch freezes it: accounts
@@ -206,8 +170,6 @@ export function isBadgeEarned(badge: BadgeDef, ctx: BadgeContext): boolean {
       // loses it, because their created_at doesn't change.
       if (!RELEASE_DATE) return ctx.accountCreatedAt !== null;
       return ctx.accountCreatedAt !== null && ctx.accountCreatedAt < RELEASE_DATE;
-    case "achievement":
-      return ctx.achievementKeys.has(c.key);
     case "games_played":
       return ctx.stats.totalGames >= c.n;
     case "games_won":
@@ -223,30 +185,16 @@ export function computeEarnedBadgeIds(ctx: BadgeContext): Set<string> {
 
 // --- Categorization + progress (for the profile badge UI) ---
 
-// Achievement-key badges that stay visible as goals even when locked.
-// Every OTHER achievement-key badge is a SECRET (hidden until earned).
-const GOAL_ACHIEVEMENT_KEYS = new Set([
-  "friend_added",
-  "discord_joined",
-  "minigame_first",
-  "minigame_no_unknown",
-]);
-
-export type BadgeCategory = "character" | "milestone" | "goal" | "secret";
+export type BadgeCategory = "character" | "milestone" | "goal";
 
 // How a badge is surfaced on the profile:
-//  - character: per-role win badge → shown under "Wins per character" with progress
+//  - character: per-role win badge → shown in the role's popup with progress
 //  - milestone: total wins / total games → shown with progress
-//  - goal: always visible, even when locked (account / Founder / friend / Discord / minigame)
-//  - secret: hidden until earned (role-ability event badges)
+//  - goal: always visible, even when locked (Founder)
 export function badgeCategory(b: BadgeDef): BadgeCategory {
   if (b.roleId) return "character";
   const c = b.cond;
   if (c.kind === "games_won" || c.kind === "games_played") return "milestone";
-  if (c.kind === "achievement") {
-    return GOAL_ACHIEVEMENT_KEYS.has(c.key) ? "goal" : "secret";
-  }
-  // "always" (make_account) + "before_release" (Founder) stay visible as goals.
   return "goal";
 }
 

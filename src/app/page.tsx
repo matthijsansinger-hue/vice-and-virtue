@@ -73,7 +73,6 @@ import {
 import { useAuth } from "@/lib/useAuth";
 import { useFirstHowToPlay } from "@/lib/firstHowToPlay";
 import { signOut } from "@/lib/auth";
-import { awardAchievement } from "@/lib/achievements";
 import { getUserStats } from "@/lib/stats";
 import { roleBadgeProgress } from "@/lib/badges";
 import type { Profile } from "@/lib/types";
@@ -885,9 +884,6 @@ export default function HomePage() {
               title="Discord"
               note="Join the community, find games and share feedback."
               href={DISCORD_URL}
-              onClick={() => {
-                if (profile) void awardAchievement("discord_joined");
-              }}
             />
             {/* Legal — the privacy notice lives here (no longer a forced popup on entry). */}
             <SettingsRow

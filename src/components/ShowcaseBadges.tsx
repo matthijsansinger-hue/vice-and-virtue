@@ -1,4 +1,4 @@
-import { BADGES } from "@/lib/badges";
+import { featuredBadgeDefs } from "@/lib/badges";
 import { Medallion } from "./BadgesShowcase";
 
 // Renders a player's featured badges (up to 2) as small medallions, shown
@@ -13,13 +13,10 @@ export function ShowcaseBadges({
   sizeClass?: string;
   className?: string;
 }) {
-  const badges = (ids ?? [])
-    .map((id) => BADGES.find((b) => b.id === id))
-    .filter((b): b is NonNullable<typeof b> => !!b)
-    .slice(0, 2);
+  const badges = featuredBadgeDefs(ids);
   if (badges.length === 0) return null;
   return (
-    <span className={"inline-flex shrink-0 items-center gap-0.5 " + className}>
+    <span className={"inline-flex shrink-0 items-center gap-1 " + className}>
       {badges.map((b) => (
         <Medallion key={b.id} badge={b} earned sizeClass={sizeClass} />
       ))}

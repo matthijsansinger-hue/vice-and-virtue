@@ -46,7 +46,7 @@ export function GameOver({
   useEffect(() => {
     if (!profile || myPlayer?.user_id !== profile.id) return;
     let active = true;
-    getNewlyEarnedBadges(profile.id, profile.created_at, room.id, room.created_at)
+    getNewlyEarnedBadges(profile.id, profile.created_at, room.id)
       .then((b) => active && setNewBadges(b))
       .catch(() => {});
     return () => {

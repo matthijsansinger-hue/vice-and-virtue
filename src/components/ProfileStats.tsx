@@ -64,7 +64,7 @@ export function ProfileStats({ stats }: { stats: UserStats | null }) {
 // next (unearned) target shows dimmed; badges beyond the next one aren't shown.
 export function BadgeProgressStrip({ progress }: { progress: BadgeProgress }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       {progress.earned.map((b) => (
         <Medallion key={b.id} badge={b} earned sizeClass="h-8 w-8" />
       ))}
