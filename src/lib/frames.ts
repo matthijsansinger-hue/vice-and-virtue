@@ -27,13 +27,22 @@ export const FILL_SIZE = 240;
 // art is ever stretched: the two ends keep their shape and the rails between
 // them repeat. The right half's rails mirror the left's, so they always meet.
 //
-// Every tier has the same box and the same window, so switching frames never
-// moves anything: the box is BANNER_H units high, the window's middle is
-// BANNER_MID units from the top, and content stays BANNER_PAD units away from
-// both sides (clear of the wings, horns, rocks and leaves).
+// Every tier has the same box: BANNER_H units high, the window's middle
+// BANNER_MID units from the top. How far the window reaches to the sides differs
+// (wings take more room than a plain bar), so content stays bannerPad() units
+// away from both sides: as close to the frame as it can without touching.
 export const BANNER_H = 187;
 export const BANNER_MID = 107.5;
-export const BANNER_PAD = 60;
+const BANNER_PAD: Record<ColorTier | "plain", number> = {
+  plain: 29,
+  earthen: 37,
+  verdant: 37,
+  primal: 36,
+  noble: 34,
+  divine: 40,
+};
+export const bannerPad = (ornament: string | null | undefined) =>
+  BANNER_PAD[(ornament ?? "plain") as ColorTier] ?? BANNER_PAD.plain;
 // Narrower than this and the two ends would touch the crest.
 export const BANNER_MIN = 350;
 // The repeating rail's length, and how far the ends lie over it.

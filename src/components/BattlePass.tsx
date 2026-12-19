@@ -21,22 +21,21 @@ import {
   type SeasonRewardKind,
 } from "@/lib/season";
 import { type AccountEconomy } from "@/lib/economy";
-import { plaqueStyle, PlaqueLayers, CornerFrame } from "@/components/ui/royal";
+import { heading } from "@/components/ui/royal";
 import { SoulShardIcon, LifeProficiencyIcon, ManoIcon } from "./CurrencyIcons";
 
 type NodeState = "locked" | "claimable" | "claimed" | "needs_premium";
 
 const PER_PAGE = 5; // tiers shown per desktop page
-const PAGE_BG =
-  "linear-gradient(rgba(10,9,28,.55), rgba(10,9,28,.72)), url('/spirit-bg.png?v=1') center / cover";
 // Free tier 50's guaranteed Divine fragment gets a divine-gold widget.
 const DIVINE_GOLD = "linear-gradient(160deg,#ffe8a3 0%,#e3b510 45%,#8a6a16 100%)";
 
 // The season pass, a tab of its own on the hub since 2026-12-18 (it was an
-// overlay behind a ribbon on the Play screen). Two tracks (free + premium); each tier's reward is
-// claimable once reached. Desktop shows 5 bigger tiers per page (arrow-paged)
-// with the premium row on top; mobile scrolls all tiers with premium on the
-// right. Every tier is a brown-plaque panel like the hub's Play cards.
+// overlay behind a ribbon on the Play screen), on the hub's castle in the void.
+// Two tracks, each its own glass panel (2026-12-19) with the tier numbers on a
+// line between them; a reward is claimable once its tier is reached. Desktop:
+// the premium panel above the free one, 5 tiers a page with arrows. Mobile: the
+// free panel left of the premium one, all tiers in one scroll.
 export function BattlePass({
   econ,
   onChanged,
@@ -119,15 +118,12 @@ export function BattlePass({
 
   return (
     <div className="flex flex-1 flex-col text-cream">
-      {/* The season's own sky, over the hub's castle (which is at -1 too). */}
-      <div aria-hidden className="fixed inset-0 -z-[1]" style={{ background: PAGE_BG }} />
       {/* Header: stays in view on a phone while the tiers scroll. */}
-      <div className="sticky top-0 z-10 shrink-0 border-b border-gold/20 bg-black/30 px-4 py-3 backdrop-blur-md sm:px-6 lg:static lg:backdrop-blur-sm">
+      <div className="sticky top-0 z-10 shrink-0 border-b border-cream/10 bg-[#131222]/45 px-4 py-3 backdrop-blur-md sm:px-6 lg:static lg:bg-[#131222]/25">
           <div className="min-w-0">
             <p className="text-[11px] uppercase tracking-[0.3em] text-cream/55">Season 1</p>
             <h1
-              className="truncate text-2xl font-bold"
-              style={{ color: "#c9b8ff", textShadow: "0 1px 3px rgba(40,30,80,.9)", fontFamily: "var(--font-uncial), serif" }}
+              className={`${heading} truncate text-2xl font-bold text-gold drop-shadow-[0_1px_3px_rgba(0,0,0,.8)]`}
             >
               {SEASON_NAME}
             </h1>
@@ -166,43 +162,120 @@ export function BattlePass({
           )}
           {error && <span className="text-xs text-red-200">{error}</span>}
         </div>
+
+        {/* Mobile: the two columns' names, in view while they scroll. */}
+        <div className="mt-3 grid grid-cols-[1fr_2.5rem_1fr] gap-2 text-center lg:hidden">
+          <TrackName />
+          <span />
+          <TrackName premium locked={!season?.premium} />
+        </div>
       </div>
 
-      {/* Mobile: vertical scroll of all tiers (premium on the right). */}
-      <div className="flex flex-1 flex-col gap-3.5 p-3 lg:hidden">
-        {allTiers.map((t) => (
-          <TierPanel
-            key={t}
-            t={t}
-            freeKind={tierReward(t)}
-            premKind={tierReward(t)}
-            freeState={stateFor(t, false)}
-            premState={stateFor(t, true)}
-            onClaim={claim}
-          />
-        ))}
-      </div>
-
-      {/* Desktop: 5 bigger tiers per page with left/right arrows. */}
-      <div className="hidden flex-1 items-center gap-3 px-4 py-6 lg:flex">
-        <PageArrow dir="left" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))} />
-        <div className="flex flex-1 items-stretch justify-center gap-4">
-          {pageTiers.map((t) => (
-            <TierPanel
-              key={t}
-              t={t}
-              freeKind={tierReward(t)}
-              premKind={tierReward(t)}
-              freeState={stateFor(t, false)}
-              premState={stateFor(t, true)}
-              onClaim={claim}
-              desktop
-            />
+      {/* Mobile: the two tracks side by side, every tier in one scroll. */}
+      <div className="grid flex-1 grid-cols-[1fr_2.5rem_1fr] gap-2 p-3 lg:hidden">
+        <div className={GLASS + " flex flex-col items-center gap-4 py-4"} style={glass(false)}>
+          {allTiers.map((t) => (
+            <TierNode key={t} kind={tierReward(t)} state={stateFor(t, false)} onClaim={() => claim(t, false)} />
           ))}
+        </div>
+        <div className="relative flex flex-col items-center gap-4 py-4">
+          <TierLine vertical />
+          {allTiers.map((t) => (
+            <span key={t} className="flex h-16 items-center">
+              <TierNumber t={t} reached={t <= tier} />
+            </span>
+          ))}
+        </div>
+        <div className={GLASS + " flex flex-col items-center gap-4 py-4"} style={glass(true)}>
+          {allTiers.map((t) => (
+            <TierNode key={t} kind={tierReward(t)} state={stateFor(t, true)} premium onClaim={() => claim(t, true)} />
+          ))}
+        </div>
+      </div>
+
+      {/* Desktop: the premium track above the free one, 5 tiers a page. */}
+      <div className="mx-auto hidden w-full max-w-7xl flex-1 items-center gap-4 px-5 py-5 lg:flex">
+        <PageArrow dir="left" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))} />
+        <div className="mx-auto flex max-w-6xl flex-1 flex-col gap-3">
+          <section className={GLASS + " px-5 pb-5 pt-3 backdrop-blur-xs"} style={glass(true)}>
+            <TrackName premium locked={!season?.premium} />
+            <div className="mt-2 grid grid-cols-5 justify-items-center">
+              {pageTiers.map((t) => (
+                <TierNode key={t} kind={tierReward(t)} state={stateFor(t, true)} premium big onClaim={() => claim(t, true)} />
+              ))}
+            </div>
+          </section>
+          <div className="relative grid grid-cols-5 justify-items-center px-5 py-1">
+            <TierLine />
+            {pageTiers.map((t) => (
+              <TierNumber key={t} t={t} reached={t <= tier} big />
+            ))}
+          </div>
+          <section className={GLASS + " px-5 pb-5 pt-3 backdrop-blur-xs"} style={glass(false)}>
+            <TrackName />
+            <div className="mt-2 grid grid-cols-5 justify-items-center">
+              {pageTiers.map((t) => (
+                <TierNode key={t} kind={tierReward(t)} state={stateFor(t, false)} big onClaim={() => claim(t, false)} />
+              ))}
+            </div>
+          </section>
         </div>
         <PageArrow dir="right" disabled={page >= pageCount - 1} onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))} />
       </div>
     </div>
+  );
+}
+
+// A track's panel: clear night glass, so the castle shows through. The premium
+// one has a breath of violet. (Blurred on desktop only: on a phone the panels
+// are as long as the whole pass.)
+const GLASS = "rounded-2xl border";
+function glass(premium: boolean) {
+  return {
+    borderColor: premium ? "rgba(196,181,253,.34)" : "rgba(255,239,197,.2)",
+    background: premium
+      ? "linear-gradient(160deg, rgba(167,139,250,.2), rgba(60,50,120,.12))"
+      : "linear-gradient(160deg, rgba(255,255,255,.1), rgba(120,130,190,.07))",
+    boxShadow: "inset 0 1px 0 rgba(255,255,255,.14), 0 10px 30px rgba(0,0,0,.28)",
+  };
+}
+
+function TrackName({ premium = false, locked = false }: { premium?: boolean; locked?: boolean }) {
+  return (
+    <h2
+      className={
+        heading +
+        " flex items-center justify-center gap-1.5 text-sm uppercase tracking-[0.2em] drop-shadow-[0_1px_2px_rgba(0,0,0,.8)] lg:justify-start " +
+        (premium ? "text-violet-200" : "text-cream/85")
+      }
+    >
+      {premium ? "Premium" : "Free"}
+      {locked && <IconLock size={14} aria-label="locked" />}
+    </h2>
+  );
+}
+
+// The thin line the tier numbers stand on, between the two panels.
+function TierLine({ vertical = false }: { vertical?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={"absolute bg-gold/25 " + (vertical ? "inset-y-6 left-1/2 w-px" : "inset-x-5 top-1/2 h-px")}
+    />
+  );
+}
+
+function TierNumber({ t, reached, big = false }: { t: number; reached: boolean; big?: boolean }) {
+  return (
+    <span
+      className={
+        "relative flex shrink-0 items-center justify-center rounded-full border font-bold " +
+        (big ? "h-9 w-9 text-base " : "h-8 w-8 text-sm ") +
+        (reached ? "border-gold bg-gold text-home-bg" : "border-gold/45 bg-[#1b1a33] text-gold")
+      }
+    >
+      {t}
+    </span>
   );
 }
 
@@ -212,55 +285,10 @@ function PageArrow({ dir, disabled, onClick }: { dir: "left" | "right"; disabled
       onClick={onClick}
       disabled={disabled}
       aria-label={dir === "left" ? "Previous tiers" : "Next tiers"}
-      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-gold/50 bg-black/40 text-gold transition-colors hover:bg-black/60 disabled:opacity-25"
+      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gold/45 bg-white/5 text-gold backdrop-blur-md transition-colors hover:bg-white/15 disabled:opacity-25"
     >
       {dir === "left" ? <IconChevronLeft size={26} aria-hidden /> : <IconChevronRight size={26} aria-hidden />}
     </button>
-  );
-}
-
-function TierPanel({
-  t,
-  freeKind,
-  premKind,
-  freeState,
-  premState,
-  onClaim,
-  desktop = false,
-}: {
-  t: number;
-  freeKind: SeasonRewardKind;
-  premKind: SeasonRewardKind;
-  freeState: NodeState;
-  premState: NodeState;
-  onClaim: (t: number, premium: boolean) => void;
-  desktop?: boolean;
-}) {
-  return (
-    <div
-      className={
-        "group relative overflow-hidden rounded-2xl border border-gold/30 " +
-        (desktop ? "flex flex-1 flex-col items-center justify-center gap-3 p-4" : "flex flex-row-reverse items-center justify-center gap-4 px-3 py-5")
-      }
-      style={plaqueStyle()}
-    >
-      <PlaqueLayers />
-      <CornerFrame />
-      <div className="relative">
-        <TierNode kind={premKind} state={premState} premium big={desktop} onClaim={() => onClaim(t, true)} />
-      </div>
-      <span
-        className={
-          "relative flex shrink-0 items-center justify-center rounded-full border border-gold/50 bg-black/40 font-bold text-gold " +
-          (desktop ? "h-9 w-9 text-base" : "h-7 w-7 text-xs")
-        }
-      >
-        {t}
-      </span>
-      <div className="relative">
-        <TierNode kind={freeKind} state={freeState} big={desktop} onClaim={() => onClaim(t, false)} />
-      </div>
-    </div>
   );
 }
 
@@ -283,10 +311,10 @@ function TierNode({
     state === "claimable"
       ? "border-gold bg-gold/20 shadow-[0_0_14px_rgba(227,181,16,.6)] cursor-pointer"
       : state === "claimed"
-        ? "border-cream/20 bg-black/35 opacity-65"
+        ? "border-cream/25 bg-black/25 opacity-70"
         : state === "needs_premium"
-          ? "border-violet-400/50 bg-black/30 opacity-75"
-          : "border-cream/15 bg-black/25 opacity-50";
+          ? "border-violet-300/45 bg-[#131222]/45 opacity-80"
+          : "border-cream/25 bg-[#131222]/45 opacity-60";
   return (
     <button
       type="button"
@@ -296,7 +324,7 @@ function TierNode({
       style={isDivine ? { background: DIVINE_GOLD, borderColor: "#ffe49a", boxShadow: "0 0 16px rgba(255,213,94,.6)" } : undefined}
       className={
         "relative flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 transition-shadow " +
-        (big ? "h-20 w-20 " : "h-16 w-16 ") +
+        (big ? "h-[clamp(5rem,14vh,7.5rem)] w-[clamp(5rem,14vh,7.5rem)] " : "h-16 w-16 ") +
         (premium ? "ring-1 ring-violet-400/40 " : "") +
         ring
       }
@@ -320,7 +348,7 @@ function RewardIcon({ kind, big }: { kind: SeasonRewardKind; big: boolean }) {
   if (kind === "divine_fragment") {
     return (
       <>
-        <SoulShardIcon size={big ? 34 : 24} />
+        <SoulShardIcon size={big ? 42 : 24} />
         <span className={(big ? "text-[10px]" : "text-[8px]") + " font-bold text-[#3a2c08]"}>Divine</span>
       </>
     );
@@ -328,7 +356,7 @@ function RewardIcon({ kind, big }: { kind: SeasonRewardKind; big: boolean }) {
   if (kind === "fragment") {
     return (
       <>
-        <SoulShardIcon size={big ? 32 : 22} />
+        <SoulShardIcon size={big ? 42 : 22} />
         <span className={(big ? "text-[10px]" : "text-[8px]") + " font-semibold text-cream/75"}>Fragment</span>
       </>
     );
@@ -336,14 +364,14 @@ function RewardIcon({ kind, big }: { kind: SeasonRewardKind; big: boolean }) {
   if (kind === "lp") {
     return (
       <>
-        <LifeProficiencyIcon size={big ? 28 : 20} />
+        <LifeProficiencyIcon size={big ? 38 : 20} />
         <span className={(big ? "text-[11px]" : "text-[9px]") + " font-semibold text-violet-300"}>100</span>
       </>
     );
   }
   return (
     <>
-      <ManoIcon size={big ? 28 : 20} />
+      <ManoIcon size={big ? 38 : 20} />
       <span className={(big ? "text-[11px]" : "text-[9px]") + " font-semibold text-gold"}>10</span>
     </>
   );

@@ -16,7 +16,8 @@ const AVATAR = 60;
 const CROWN = 36;
 const HOST = 118;
 const BADGE = 56;
-const BADGE_GAP = 8; // a badge's wings reach a little outside its box
+const BADGE_GAP = 6;
+const NAME_GAP = 28; // at least this much free after the name, before the badges and level
 const STAR = 64;
 
 // The player "banner": their name banner (their rank ornament's frame around
@@ -63,12 +64,12 @@ export function Banner({
   const badges = featuredBadgeDefs(featuredBadges).length;
   // What the rest of the line takes, in art units: the name gets what's left.
   const taken =
-    GAP +
     (avatar ? AVATAR + GAP : 0) +
     (leader ? CROWN + 10 : 0) +
     (host ? HOST + 10 : 0) +
-    (badges ? badges * (BADGE + BADGE_GAP) + GAP : 0) +
-    (level != null ? STAR + GAP : 0);
+    (badges ? badges * (BADGE + BADGE_GAP) - BADGE_GAP + GAP : 0) +
+    (level != null ? STAR + GAP : 0) +
+    (badges || level != null ? NAME_GAP - GAP : 0);
   return (
     <NameBanner
       color={bannerColor}
@@ -124,7 +125,7 @@ export function Banner({
       </span>
       <ShowcaseBadges
         ids={featuredBadges}
-        className="gap-[calc(var(--u)*8)]!"
+        className="gap-[calc(var(--u)*6)]!"
         sizeClass="h-[calc(var(--u)*56)] w-[calc(var(--u)*56)]"
       />
       {level != null && <LevelStar level={level} size={u(STAR)} />}

@@ -1,10 +1,10 @@
-// Season pass "The First Souls" (migration 083). Tiers come from season XP
+// Season pass "Ancient Japan" (migration 083; called "The First Souls" until 2026-12-19). Tiers come from season XP
 // (account XP since launch); rewards are claimed per tier on the free + premium
 // tracks. All mutations go through SECURITY DEFINER RPCs.
 
 import { supabase } from "./supabase";
 
-export const SEASON_NAME = "The First Souls";
+export const SEASON_NAME = "Ancient Japan";
 export const SEASON_TIERS = 50;
 export const SEASON_XP_PER_TIER = 300;
 export const SEASON_PREMIUM_PRICE = 1000; // Mano

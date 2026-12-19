@@ -19,10 +19,10 @@ import {
   BANNER_H,
   BANNER_MID,
   BANNER_MIN,
-  BANNER_PAD,
   FILL_SIZE,
   RAIL_UNDER,
   RAIL_W,
+  bannerPad,
   frameUrl,
   type BannerFrame,
   type Piece,
@@ -45,7 +45,7 @@ export function NameBanner({
   ornament,
   unit,
   crest = true,
-  pad = BANNER_PAD,
+  inset = 14,
   className = "",
   style,
   contentClassName = "",
@@ -55,7 +55,7 @@ export function NameBanner({
   ornament: string | null | undefined;
   unit?: string; // the size of one art unit, e.g. "0.46px" (default: inherits --u)
   crest?: boolean; // false: no crest on the top rail (on an avatar card, under the drawing's feet)
-  pad?: number; // the space beside the content, in art units
+  inset?: number; // extra space beside the content, in art units, on top of the frame's own (bannerPad)
   className?: string; // width and placing (the height follows from the unit)
   style?: CSSProperties;
   contentClassName?: string; // extra layout for the content row
@@ -63,6 +63,7 @@ export function NameBanner({
 }) {
   const tier = isOrnament(ornament) ? ornament : null;
   const f = tier ? BANNER_FRAME[tier] : null;
+  const pad = bannerPad(tier) + inset;
   return (
     <span
       className={`relative isolate block ${className}`}

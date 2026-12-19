@@ -7,7 +7,7 @@ import { BannerName } from "./cosmetics/BannerName";
 import { LevelStar } from "./LevelStar";
 import { featuredBadgeDefs } from "@/lib/badges";
 import { ShowcaseBadges } from "./ShowcaseBadges";
-import { BANNER_H, BANNER_MID, CARD_BANNER_UNITS, CARD_BANNER_W, CARD_BANNER_Y, CARD_W } from "@/lib/frames";
+import { BANNER_H, BANNER_MID, CARD_BANNER_UNITS, CARD_BANNER_W, CARD_BANNER_Y, CARD_W, bannerPad } from "@/lib/frames";
 import type { CharacterConfig } from "@/lib/character";
 
 // One player as their cosmetics show them: the avatar card (the boy or girl
@@ -28,12 +28,13 @@ const UNIT = CARD_BANNER_W / CARD_BANNER_UNITS;
 const BANNER_AT = CARD_BANNER_Y / CARD_W - BANNER_MID * UNIT;
 export const CARD_HEIGHT = BANNER_AT + BANNER_H * UNIT;
 // On the line, in the banner's art units.
-const PAD = 36;
 const BADGE = 44;
-const BADGE_GAP = 7; // a badge's wings reach a little outside its box
+const BADGE_GAP = 4;
 const STAR = 48;
 const CROWN = 26;
 const GAP = 6;
+const STAR_GAP = 8;
+const NAME_GAP = 20; // at least this much free after the name, before the badges and level
 
 export function PlayerIdentityCard({
   name,
@@ -55,10 +56,15 @@ export function PlayerIdentityCard({
   textClass?: string; // initials size when there's no character
 }) {
   const badges = featuredBadgeDefs(featuredBadges).length;
+  // The name stands on the left and the badges + level on the right, as far apart
+  // as the banner allows; a name alone stands in the middle.
+  const aside = badges > 0 || level != null;
   // What the rest of the line takes: the name gets what's left.
   const taken =
-    (badges ? badges * (BADGE + BADGE_GAP) - 1 + GAP : 0) +
-    (level != null ? STAR + GAP : 0) +
+    (badges ? badges * (BADGE + BADGE_GAP) - BADGE_GAP : 0) +
+    (level != null ? STAR : 0) +
+    (badges && level != null ? STAR_GAP : 0) +
+    (aside ? NAME_GAP : 0) +
     (leader ? CROWN + GAP : 0);
   return (
     <div className="relative" style={{ width: "var(--card-w)", height: w(CARD_HEIGHT) }}>
@@ -81,7 +87,7 @@ export function PlayerIdentityCard({
         ornament={ornament}
         unit={w(UNIT)}
         crest={false}
-        pad={PAD}
+        inset={0}
         className="text-cream"
         style={{
           position: "absolute",
@@ -90,7 +96,7 @@ export function PlayerIdentityCard({
           width: w(CARD_BANNER_W),
           minWidth: 0,
         }}
-        contentClassName="justify-center gap-[calc(var(--u)*6)]"
+        contentClassName={`gap-[calc(var(--u)*6)] ${aside ? "" : "justify-center"}`}
       >
         {leader && (
           <span className="flex shrink-0 text-gold drop-shadow-[0_1px_1px_rgba(0,0,0,.9)]" title="Party leader">
@@ -99,17 +105,21 @@ export function PlayerIdentityCard({
         )}
         <BannerName
           name={name}
-          room={u(CARD_BANNER_UNITS - 2 * PAD - taken)}
+          room={u(CARD_BANNER_UNITS - 2 * bannerPad(ornament) - taken)}
           one={35}
           two={27}
-          className="text-center"
+          className={aside ? "text-left" : "text-center"}
         />
-        <ShowcaseBadges
-          ids={featuredBadges}
-          className="mx-[calc(var(--u)*3)] gap-[calc(var(--u)*7)]!"
-          sizeClass="h-[calc(var(--u)*44)] w-[calc(var(--u)*44)]"
-        />
-        {level != null && <LevelStar level={level} size={u(STAR)} />}
+        {aside && (
+          <span className="ml-auto flex shrink-0 items-center gap-[calc(var(--u)*8)]">
+            <ShowcaseBadges
+              ids={featuredBadges}
+              className="gap-[calc(var(--u)*4)]!"
+              sizeClass="h-[calc(var(--u)*44)] w-[calc(var(--u)*44)]"
+            />
+            {level != null && <LevelStar level={level} size={u(STAR)} />}
+          </span>
+        )}
       </NameBanner>
     </div>
   );
